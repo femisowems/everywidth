@@ -69,6 +69,15 @@ export interface WorkspaceData {
   recent: string[];
   customW: number;
   customH: number;
+  /**
+   * Opt-in visibility for the Custom width & sweep section. Hidden by
+   * default; only an explicit `true` (user enabled it, or a share link
+   * created while it was enabled) shows the section. Payloads saved
+   * before this field existed sanitize to `false`, so stale state never
+   * forces the section open. Disabling hides the section and stops the
+   * sweep; custom frames already on the canvas are kept.
+   */
+  customEnabled: boolean;
 }
 
 export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
@@ -90,4 +99,5 @@ export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
   recent: [],
   customW: 768,
   customH: 1024,
+  customEnabled: false,
 };

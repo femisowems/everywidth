@@ -27,10 +27,17 @@ or separate modes.
 - **Frame controls** — add, duplicate, focus, reorder, pause (unmounts the
   iframe), reload, per-frame rotate, global landscape, zoom (fit/25–100%),
   density, grid/ruler/safe-area overlays, dark canvas.
-- **Breakpoint sweep** — animated 320→1920 sweep in a compact,
-  height-capped preview stage (one resizable viewport, not a device
-  frame) with play/pause, −40/+40px steppers, pin-this-width, breakpoint
-  chips, and reduced-motion manual stepping.
+- **Custom width & sweep (opt-in)** — hidden by default so the sidebar
+  stays clean; enable it from the **Custom width & sweep** toolbar toggle
+  (or `S` / the command palette). The section holds custom width/height,
+  add-as-frame, breakpoint chips, and the animated 320→1920 breakpoint
+  sweep in a compact, height-capped preview stage (one resizable
+  viewport, not a device frame) with play/pause, −40/+40px steppers,
+  pin-this-width, readout, and reduced-motion manual stepping. Disabling
+  hides the section and stops the sweep; custom frames already on the
+  canvas are kept. The enabled/disabled choice persists locally and in
+  share links — older saved setups and share links without the flag keep
+  the section hidden rather than forcing it open.
 - **Screencapture** — capture the canvas, the focused/selected frame,
   every frame as a contact sheet or individual images, or a **full
   page**: auto-scroll through the whole page and stitch one tall image
@@ -111,7 +118,7 @@ everywhere); every action is also reachable by pointer.
 | `⇧⌘Z` / `Ctrl+Shift+Z` | Redo layout change |
 | `]` / `[` | Zoom in / out |
 | `R` | Rotate phones & tablets (landscape) |
-| `S` | Play / pause breakpoint sweep |
+| `S` | Enable custom width & sweep, then play / pause the sweep |
 | `C` | Copy share link |
 | `P` | Capture canvas as PNG |
 | `⇧P` | Capture all frames as a contact sheet |
