@@ -16,6 +16,7 @@ interface FrameToolbarProps {
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
   onCapture: () => void;
+  onCaptureFullPage: () => void;
 }
 
 /** Per-frame actions. Every button is labelled with the device name. */
@@ -76,6 +77,15 @@ export function FrameToolbar(props: FrameToolbarProps) {
         onClick={props.onCapture}
       >
         Capture
+      </button>
+      <button
+        type="button"
+        className="mini-btn"
+        aria-label={`Capture full page of ${deviceName} frame`}
+        title="Auto-scroll and stitch the full page into one tall image"
+        onClick={props.onCaptureFullPage}
+      >
+        Full page
       </button>
       <button type="button" className="mini-btn" aria-label={`Remove ${deviceName} from canvas`} onClick={props.onRemove}>
         Remove

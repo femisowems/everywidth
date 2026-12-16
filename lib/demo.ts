@@ -88,6 +88,24 @@ export const DEMO_HTML = `<!doctype html>
     </form>
   </div>
 </section>
+<section class="cols">
+  <div>
+    <h2>Field notes</h2>
+    <div class="row"><b>Alpine start</b><span>4:30 AM</span></div>
+    <div class="row"><b>Ridge traverse</b><span>2,400 m</span></div>
+    <div class="row"><b>River crossing</b><span>Knee-deep</span></div>
+    <div class="row"><b>Camp</b><span>Lake shore</span></div>
+    <div class="row"><b>Summit window</b><span>Clear by 9</span></div>
+    <div class="row"><b>Descent</b><span>Scree, then pine</span></div>
+  </div>
+  <div>
+    <h2>Why it matters</h2>
+    <p style="color:#5d5a6b;margin:0 0 12px">This demo page is deliberately long, with a sticky header, so full-page capture can auto-scroll, stitch every section into one tall image, and show the header only once — hero through footer, no repeats.</p>
+    <div class="row"><b>Sections</b><span>Hero to footer</span></div>
+    <div class="row"><b>Header</b><span>Sticky</span></div>
+    <div class="row"><b>Capture</b><span>Full page, Alt+P</span></div>
+  </div>
+</section>
 <footer><span>© Acme Store (demo)</span><span>Shipping</span><span>Returns</span><span>Privacy</span><span>Everywidth demo page</span></footer>
 <script>
   function vp(){document.getElementById('vp').textContent=window.innerWidth+' × '+window.innerHeight+' CSS px'}

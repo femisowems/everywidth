@@ -175,3 +175,117 @@ describe("capture metadata", () => {
     expect(meta.notes).toEqual(["example note"]);
   });
 });
+
+import {
+  buildPdf,
+  filenameForFormat,
+  formatExtension,
+  fullPageFilename,
+  fullPageScale,
+  pdfPagePlan,
+  planFullPageSegments,
+  FULLPAGE_MAX_CSS_HEIGHT,
+} from "../capture";
+
+describe("full-page capture planning", () => {
+  it("builds the documented full-page filename", () => {
+    expect(fullPageFilename("iPhone 16 Pro", 402, 5210, DATE)).toBe(
+      "everywidth-iphone-16-pro-402x5210-fullpage-20261216-065855.png",
+    );
+    expect(fullPageFilename("Desktop 1440", 1440, 9876, DATE)).toContain(
+      "-1440x9876-fullpage-",
+    );
+  });
+
+  it("plans overlapping segments that cover the page exactly once", () => {
+    const plan = planFullPageSegments(5210, 874);
+    expect(plan.capped).toBe(false);
+    expect(plan.capturedHeight).toBe(5210);
+    const covered = plan.segments.reduce((sum, seg) => sum + seg.height, 0);
+    expect(covered).toBe(5210);
+    // Segments advance monotonically; overlap rows are deduped via cropTop.
+    let at = 0;
+    for (const seg of plan.segments) {
+      expect(seg.scrollY + seg.cropTop).toBe(at);
+      at += seg.height;
+    }
+    expect(at).toBe(5210);
+    // Final segment anchors to the bottom so the footer is exact.
+    const last = plan.segments[plan.segments.length - 1];
+    expect(last.scrollY).toBe(5210 - 874);
+  });
+
+  it("single segment when the page fits the viewport", () => {
+    const plan = planFullPageSegments(600, 874);
+    expect(plan.segments).toEqual([{ scrollY: 0, cropTop: 0, height: 600 }]);
+  });
+
+  it("caps very tall pages and says so", () => {
+    const plan = planFullPageSegments(120000, 900);
+    expect(plan.capped).toBe(true);
+    expect(plan.capturedHeight).toBeLessThanOrEqual(FULLPAGE_MAX_CSS_HEIGHT);
+    expect(plan.segments.length).toBeLessThanOrEqual(60);
+  });
+
+  it("scales tall images under canvas caps, up to 2x", () => {
+    expect(fullPageScale(402, 3000)).toBe(2);
+    const tall = fullPageScale(1440, 20000);
+    expect(1440 * tall).toBeLessThanOrEqual(2560);
+    expect(20000 * tall).toBeLessThanOrEqual(16000);
+    expect(fullPageScale(402, 30000)).toBeLessThan(1);
+  });
+});
+
+describe("export formats", () => {
+  it("maps formats to extensions and rewrites filenames", () => {
+    expect(formatExtension("jpeg")).toBe("jpg");
+    const base = "everywidth-iphone-16-pro-402x5210-fullpage-20261216-065855.png";
+    expect(filenameForFormat(base, "jpeg")).toBe(base.replace(".png", ".jpg"));
+    expect(filenameForFormat(base, "webp")).toBe(base.replace(".png", ".webp"));
+    expect(filenameForFormat(base, "pdf")).toBe(base.replace(".png", ".pdf"));
+    expect(filenameForFormat(base.replace(".png", ".jpg"), "png")).toBe(base);
+  });
+
+  it("plans a single tall PDF page at image aspect", () => {
+    const plan = pdfPagePlan(804, 10420, "single");
+    expect(plan).toHaveLength(1);
+    expect(plan[0].pageW).toBe(804);
+    expect(plan[0].pageH).toBe(10420);
+    expect(plan[0].srcH).toBe(10420);
+  });
+
+  it("scales single-page PDFs under the 14400pt limit", () => {
+    const plan = pdfPagePlan(2880, 16000, "single");
+    expect(plan[0].pageH).toBeLessThanOrEqual(14400);
+    expect(plan[0].pageW / plan[0].pageH).toBeCloseTo(2880 / 16000, 2);
+  });
+
+  it("paginates A4/Letter preserving the final partial page", () => {
+    const a4 = pdfPagePlan(1000, 10000, "a4");
+    expect(a4.length).toBeGreaterThan(1);
+    expect(a4.reduce((sum, page) => sum + page.srcH, 0)).toBe(10000);
+    expect(a4[0].pageW).toBeCloseTo(595.28);
+    expect(a4[a4.length - 1].pageH).toBeLessThanOrEqual(841.89);
+    const letter = pdfPagePlan(1000, 10000, "letter");
+    expect(letter[0].pageW).toBe(612);
+    expect(letter.reduce((sum, page) => sum + page.srcH, 0)).toBe(10000);
+  });
+
+  it("builds a valid PDF with correct signature and page count", () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+    const pdf = buildPdf([
+      { jpeg, imgW: 100, imgH: 5000, pageW: 100, pageH: 5000 },
+      { jpeg, imgW: 100, imgH: 800, pageW: 595.28, pageH: 841.89 },
+    ]);
+    const text = new TextDecoder("latin1").decode(pdf);
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text.trimEnd().endsWith("%%EOF")).toBe(true);
+    expect(text.match(/\/Type \/Page[^s]/g)).toHaveLength(2);
+    expect(text).toContain("/Count 2");
+    expect(text).toContain("/MediaBox [0 0 100 5000]");
+    expect(text).toContain("/Filter /DCTDecode");
+    // xref offsets point at real objects.
+    const xrefAt = Number(/startxref\n(\d+)/.exec(text)?.[1]);
+    expect(text.slice(xrefAt, xrefAt + 4)).toBe("xref");
+  });
+});

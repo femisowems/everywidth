@@ -22,7 +22,7 @@
 
 export type CaptureMethod = "render" | "tab";
 
-export type CaptureKind = "frame" | "canvas" | "contact-sheet" | "individual";
+export type CaptureKind = "frame" | "canvas" | "contact-sheet" | "individual" | "full-page";
 
 export interface CaptureMetadata {
   kind: CaptureKind;
@@ -79,6 +79,255 @@ export function frameFilename(deviceName: string, w: number, h: number, date: Da
 /** Canvas and contact-sheet captures share the canvas filename shape. */
 export function canvasFilename(date: Date): string {
   return `everywidth-canvas-${formatTimestamp(date)}.png`;
+}
+
+/** everywidth-iphone-16-pro-402x5210-fullpage-20261216-065855.png */
+export function fullPageFilename(
+  deviceName: string,
+  w: number,
+  fullHeight: number,
+  date: Date,
+): string {
+  return (
+    `everywidth-${slugifyDevice(deviceName)}-${Math.round(w)}x${Math.round(fullHeight)}` +
+    `-fullpage-${formatTimestamp(date)}.png`
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Full-page capture planning                                          */
+/* ------------------------------------------------------------------ */
+
+/** Safety caps so a runaway/infinite page cannot hang the tab. */
+export const FULLPAGE_MAX_CSS_HEIGHT = 30000;
+export const FULLPAGE_MAX_SEGMENTS = 60;
+/** Browsers cap canvas height/area; stay safely under both. */
+export const FULLPAGE_MAX_CANVAS_HEIGHT = 16000;
+export const FULLPAGE_MAX_CANVAS_AREA = 64_000_000;
+
+export interface FullPageSegment {
+  /** Scroll position (CSS px) to render this segment at. */
+  scrollY: number;
+  /** Offset into the rendered viewport where this segment's new rows start. */
+  cropTop: number;
+  /** New CSS rows this segment contributes to the stitched image. */
+  height: number;
+}
+
+export interface FullPagePlan {
+  segments: FullPageSegment[];
+  /** CSS height that will be captured (<= fullHeight, <= cap). */
+  capturedHeight: number;
+  capped: boolean;
+}
+
+/**
+ * Plan scroll segments for a full-page capture. Each step advances by
+ * `viewportH - overlap`, so consecutive segments overlap; the overlap
+ * rows are captured twice but stitched once (dedupe), which keeps
+ * seams invisible even if lazy content settles between segments. The
+ * final segment is anchored to the page bottom so the footer is
+ * preserved exactly, contributing only its not-yet-covered rows.
+ */
+export function planFullPageSegments(
+  fullHeight: number,
+  viewportH: number,
+  options: { overlap?: number; maxHeight?: number; maxSegments?: number } = {},
+): FullPagePlan {
+  const overlap = Math.max(0, Math.min(options.overlap ?? 64, Math.floor(viewportH / 3)));
+  const maxHeight = options.maxHeight ?? FULLPAGE_MAX_CSS_HEIGHT;
+  const maxSegments = options.maxSegments ?? FULLPAGE_MAX_SEGMENTS;
+  const target = Math.max(1, Math.min(Math.round(fullHeight), maxHeight));
+  const step = Math.max(1, viewportH - overlap);
+  const segments: FullPageSegment[] = [];
+  let covered = 0;
+  while (covered < target && segments.length < maxSegments) {
+    const remaining = target - covered;
+    if (remaining <= viewportH) {
+      // Final segment: anchor to the bottom, crop the already-covered rows.
+      const scrollY = Math.max(0, target - viewportH);
+      segments.push({
+        scrollY,
+        cropTop: covered - scrollY,
+        height: remaining,
+      });
+      covered = target;
+      break;
+    }
+    const scrollY = covered === 0 ? 0 : covered - overlap;
+    const height = Math.min(step, remaining);
+    segments.push({ scrollY, cropTop: covered - scrollY, height });
+    covered += height;
+  }
+  return {
+    segments,
+    capturedHeight: covered,
+    capped: covered < Math.round(fullHeight),
+  };
+}
+
+/**
+ * Output scale for a full-page image: up to 2x, but reduced so the
+ * stitched canvas stays under browser height/area caps. Very tall
+ * pages therefore export below 1x rather than failing — the preview
+ * metadata says so.
+ */
+export function fullPageScale(w: number, capturedHeight: number): number {
+  const scale = Math.min(
+    2,
+    2560 / Math.max(1, w),
+    FULLPAGE_MAX_CANVAS_HEIGHT / Math.max(1, capturedHeight),
+    Math.sqrt(FULLPAGE_MAX_CANVAS_AREA / Math.max(1, w * capturedHeight)),
+  );
+  return Math.max(0.1, scale);
+}
+
+/* ------------------------------------------------------------------ */
+/* Export formats: PNG / JPEG / WebP / PDF                             */
+/* ------------------------------------------------------------------ */
+
+export type CaptureFormat = "png" | "jpeg" | "webp" | "pdf";
+export type PdfMode = "single" | "a4" | "letter";
+
+export function formatExtension(format: CaptureFormat): string {
+  return format === "jpeg" ? "jpg" : format;
+}
+
+export function formatMime(format: Exclude<CaptureFormat, "pdf">): string {
+  return format === "png" ? "image/png" : format === "jpeg" ? "image/jpeg" : "image/webp";
+}
+
+/** Swap a capture filename's extension for the chosen format. */
+export function filenameForFormat(filename: string, format: CaptureFormat): string {
+  const base = filename.replace(/\.(png|jpg|jpeg|webp|pdf)$/i, "");
+  return `${base}.${formatExtension(format)}`;
+}
+
+export interface PdfPageSlice {
+  /** Source rows in the image this page shows. */
+  srcY: number;
+  srcH: number;
+  /** Page size in PDF points. */
+  pageW: number;
+  pageH: number;
+}
+
+/** PDF user-space limit: 14,400pt (200in) per side. */
+export const PDF_MAX_PAGE_PT = 14400;
+export const PDF_PAGE_SIZES: Record<Exclude<PdfMode, "single">, { w: number; h: number }> = {
+  a4: { w: 595.28, h: 841.89 },
+  letter: { w: 612, h: 792 },
+};
+
+/**
+ * Page plan for PDF export. "single" is one tall page at the image's
+ * aspect (scaled down proportionally if it would exceed the PDF page
+ * limit); "a4"/"letter" slice the image into full-bleed pages of that
+ * size, preserving the final partial page (the footer).
+ */
+export function pdfPagePlan(
+  imageW: number,
+  imageH: number,
+  mode: PdfMode,
+): PdfPageSlice[] {
+  if (mode === "single") {
+    const scale = Math.min(1, PDF_MAX_PAGE_PT / Math.max(1, imageH), PDF_MAX_PAGE_PT / Math.max(1, imageW));
+    return [
+      {
+        srcY: 0,
+        srcH: imageH,
+        pageW: Math.max(1, Math.round(imageW * scale * 100) / 100),
+        pageH: Math.max(1, Math.round(imageH * scale * 100) / 100),
+      },
+    ];
+  }
+  const page = PDF_PAGE_SIZES[mode];
+  const rowsPerPage = Math.max(1, Math.floor((page.h / page.w) * imageW));
+  const slices: PdfPageSlice[] = [];
+  for (let y = 0; y < imageH; y += rowsPerPage) {
+    const srcH = Math.min(rowsPerPage, imageH - y);
+    slices.push({
+      srcY: y,
+      srcH,
+      pageW: page.w,
+      // Last page shrinks to its content instead of padding with blank.
+      pageH: Math.round(((srcH / imageW) * page.w) * 100) / 100,
+    });
+  }
+  return slices.length ? slices : [{ srcY: 0, srcH: imageH, pageW: page.w, pageH: page.h }];
+}
+
+/**
+ * Minimal, dependency-free PDF writer: each page is one JPEG image
+ * (DCTDecode) drawn full-bleed. Pure byte assembly so it is
+ * unit-testable outside a browser.
+ */
+export function buildPdf(
+  pages: { jpeg: Uint8Array; imgW: number; imgH: number; pageW: number; pageH: number }[],
+): Uint8Array {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  const push = (data: Uint8Array | string) => {
+    const bytes = typeof data === "string" ? encoder.encode(data) : data;
+    chunks.push(bytes);
+    length += bytes.length;
+  };
+  // Object ids: 1 catalog, 2 pages, then per page: page, content, image.
+  const pageIds = pages.map((_, i) => 3 + i * 3);
+  const offsets: number[] = [];
+  const beginObject = (id: number) => {
+    offsets[id] = length;
+    push(`${id} 0 obj\n`);
+  };
+  push("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n");
+  beginObject(1);
+  push("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  beginObject(2);
+  push(
+    `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] ` +
+      `/Count ${pages.length} >>\nendobj\n`,
+  );
+  pages.forEach((page, i) => {
+    const pageId = pageIds[i];
+    const contentId = pageId + 1;
+    const imageId = pageId + 2;
+    const w = Math.round(page.pageW * 100) / 100;
+    const h = Math.round(page.pageH * 100) / 100;
+    beginObject(pageId);
+    push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] ` +
+        `/Resources << /XObject << /Im${i} ${imageId} 0 R >> >> ` +
+        `/Contents ${contentId} 0 R >>\nendobj\n`,
+    );
+    const content = `q ${w} 0 0 ${h} 0 0 cm /Im${i} Do Q\n`;
+    beginObject(contentId);
+    push(`<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+    beginObject(imageId);
+    push(
+      `<< /Type /XObject /Subtype /Image /Width ${page.imgW} /Height ${page.imgH} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode ` +
+        `/Length ${page.jpeg.length} >>\nstream\n`,
+    );
+    push(page.jpeg);
+    push("\nendstream\nendobj\n");
+  });
+  const xrefAt = length;
+  const objectCount = 3 + pages.length * 3;
+  push(`xref\n0 ${objectCount}\n0000000000 65535 f \n`);
+  for (let id = 1; id < objectCount; id += 1) {
+    push(`${String(offsets[id] ?? 0).padStart(10, "0")} 00000 n \n`);
+  }
+  push(
+    `trailer\n<< /Size ${objectCount} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF\n`,
+  );
+  const out = new Uint8Array(length);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
 }
 
 export function isSameOrigin(url: string, origin: string): boolean {
@@ -329,6 +578,7 @@ export async function renderIframeToCanvas(
   iframe: HTMLIFrameElement,
   w: number,
   h: number,
+  options: { hideFixedSticky?: boolean; scale?: number } = {},
 ): Promise<{ canvas: HTMLCanvasElement; notes: string[] }> {
   const doc = iframe.contentDocument;
   const win = iframe.contentWindow;
@@ -358,7 +608,14 @@ export async function renderIframeToCanvas(
     }
     // Fixed/sticky elements are pinned to the visible viewport; place
     // them at their current visual position inside the static render.
-    if (computed.position === "fixed" || computed.position === "sticky") {
+    // Full-page segments after the first hide them instead, so a sticky
+    // header appears once (segment 1) rather than repeating per segment.
+    if (
+      options.hideFixedSticky &&
+      (computed.position === "fixed" || computed.position === "sticky")
+    ) {
+      css += "display:none !important;visibility:hidden !important;";
+    } else if (computed.position === "fixed" || computed.position === "sticky") {
       const rect = original.getBoundingClientRect();
       css += `position:absolute;top:${rect.top + scrollY}px;left:${rect.left + scrollX}px;` +
         `width:${rect.width}px;height:${rect.height}px;margin:0;`;
@@ -408,7 +665,7 @@ export async function renderIframeToCanvas(
     `${cloneBody.getAttribute("style") || ""}width:${w}px;margin:0;position:relative;`,
   );
 
-  const scale = Math.max(1, Math.min(2, 2560 / Math.max(w, h)));
+  const scale = options.scale ?? Math.max(1, Math.min(2, 2560 / Math.max(w, h)));
   const outW = Math.round(w * scale);
   const outH = Math.round(h * scale);
   const wrapper =
@@ -491,9 +748,20 @@ export interface TabCaptureResult {
  * and crop it to `element` (or take the visible tab when null).
  * Throws CaptureCancelledError when the user dismisses the picker.
  */
-export async function captureTabRegion(
-  element: HTMLElement | null,
-): Promise<TabCaptureResult> {
+export interface TabCaptureSession {
+  video: HTMLVideoElement;
+  stream: MediaStream;
+  surface: string | undefined;
+  stop: () => void;
+}
+
+/**
+ * Start a tab-capture session (permission picker). Guided full-page
+ * capture keeps the session open across segments; single captures use
+ * captureTabRegion, which starts and stops one. Cancelling the picker
+ * throws CaptureCancelledError — nothing is taken.
+ */
+export async function startTabCapture(): Promise<TabCaptureSession> {
   if (!tabCaptureSupported()) {
     throw new Error(
       "This browser does not offer tab capture (getDisplayMedia). " +
@@ -518,8 +786,7 @@ export async function captureTabRegion(
         "Open Everywidth in its own tab and try again.",
     );
   }
-
-  const notes: string[] = [];
+  const stop = () => stream.getTracks().forEach((track) => track.stop());
   try {
     const video = document.createElement("video");
     video.muted = true;
@@ -532,53 +799,94 @@ export async function captureTabRegion(
     await video.play();
     // Let the compositor deliver a settled frame (picker UI gone).
     await new Promise((resolve) => window.setTimeout(resolve, 180));
-
     const track = stream.getVideoTracks()[0];
     const settings = track?.getSettings() as MediaTrackSettings & {
       displaySurface?: string;
     };
-    const surface = settings?.displaySurface;
-    const videoSize = { w: video.videoWidth, h: video.videoHeight };
-    if (!videoSize.w || !videoSize.h) {
-      throw new Error("The capture stream produced no frame. Try again.");
-    }
-
-    let crop: CropRect | null = null;
-    if (element) {
-      crop = cropRectForElement(
-        element.getBoundingClientRect(),
-        { innerWidth: window.innerWidth, innerHeight: window.innerHeight },
-        videoSize,
-        surface,
-      );
-      if (!crop && surface && surface !== "browser") {
-        notes.push(
-          "You shared a window or screen rather than this tab, so the full shared surface was captured without cropping.",
-        );
-      } else if (!crop) {
-        notes.push("The target was not visible, so the full tab was captured.");
-      }
-    }
-    if (crop?.truncated) {
-      notes.push(
-        "Part of the target was outside the visible tab area; only the visible portion is in the image. Zoom out or focus the frame and retake for the whole thing.",
-      );
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = crop ? crop.sw : videoSize.w;
-    canvas.height = crop ? crop.sh : videoSize.h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas is not available in this browser.");
-    if (crop) {
-      ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.sw, crop.sh);
-    } else {
-      ctx.drawImage(video, 0, 0);
-    }
-    return { canvas, notes, truncated: Boolean(crop?.truncated) };
-  } finally {
-    stream.getTracks().forEach((track) => track.stop());
+    return { video, stream, surface: settings?.displaySurface, stop };
+  } catch (error) {
+    stop();
+    throw error;
   }
+}
+
+/** Grab one frame from a live session, cropped to `element` if given. */
+export function grabTabRegion(
+  session: TabCaptureSession,
+  element: HTMLElement | null,
+): TabCaptureResult {
+  const notes: string[] = [];
+  const { video, surface } = session;
+  const videoSize = { w: video.videoWidth, h: video.videoHeight };
+  if (!videoSize.w || !videoSize.h) {
+    throw new Error("The capture stream produced no frame. Try again.");
+  }
+  let crop: CropRect | null = null;
+  if (element) {
+    crop = cropRectForElement(
+      element.getBoundingClientRect(),
+      { innerWidth: window.innerWidth, innerHeight: window.innerHeight },
+      videoSize,
+      surface,
+    );
+    if (!crop && surface && surface !== "browser") {
+      notes.push(
+        "You shared a window or screen rather than this tab, so the full shared surface was captured without cropping.",
+      );
+    } else if (!crop) {
+      notes.push("The target was not visible, so the full tab was captured.");
+    }
+  }
+  if (crop?.truncated) {
+    notes.push(
+      "Part of the target was outside the visible tab area; only the visible portion is in the image. Zoom out or focus the frame and retake for the whole thing.",
+    );
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = crop ? crop.sw : videoSize.w;
+  canvas.height = crop ? crop.sh : videoSize.h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas is not available in this browser.");
+  if (crop) {
+    ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.sw, crop.sh);
+  } else {
+    ctx.drawImage(video, 0, 0);
+  }
+  return { canvas, notes, truncated: Boolean(crop?.truncated) };
+}
+
+/**
+ * Ask the browser for screen/tab capture permission, grab one frame,
+ * and crop it to `element` (or take the visible tab when null).
+ * Throws CaptureCancelledError when the user dismisses the picker.
+ */
+export async function captureTabRegion(
+  element: HTMLElement | null,
+): Promise<TabCaptureResult> {
+  const session = await startTabCapture();
+  try {
+    return grabTabRegion(session, element);
+  } finally {
+    session.stop();
+  }
+}
+
+/** Append a segment below a stitched canvas, growing it (guided mode). */
+export function appendSegmentCanvas(
+  existing: HTMLCanvasElement | null,
+  segment: HTMLCanvasElement,
+): HTMLCanvasElement {
+  if (!existing) return segment;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(existing.width, segment.width);
+  canvas.height = existing.height + segment.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return existing;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(existing, 0, 0);
+  ctx.drawImage(segment, 0, existing.height);
+  return canvas;
 }
 
 /* ------------------------------------------------------------------ */
@@ -737,12 +1045,18 @@ export function composeWorkspace(
 /* Output: download / clipboard                                        */
 /* ------------------------------------------------------------------ */
 
-export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+export function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  mime = "image/png",
+  quality?: number,
+): Promise<Blob> {
   return new Promise((resolve, reject) => {
     try {
       canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("PNG encoding failed."))),
-        "image/png",
+        (blob) =>
+          blob ? resolve(blob) : reject(new Error(`${mime} encoding failed.`)),
+        mime,
+        quality,
       );
     } catch {
       reject(
@@ -780,4 +1094,356 @@ export async function copyImageBlob(blob: Blob): Promise<void> {
     throw new Error("Copying images is not supported in this browser — download the PNG instead.");
   }
   await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Full-page capture (rendered: demo / same-origin)                    */
+/* ------------------------------------------------------------------ */
+
+export interface FullPageProgress {
+  segment: number;
+  totalSegments: number;
+  percent: number;
+  coveredHeight: number;
+  fullHeight: number;
+}
+
+export interface FullPageResult {
+  canvas: HTMLCanvasElement;
+  notes: string[];
+  /** Measured page height in CSS px. */
+  fullHeight: number;
+  /** CSS height actually captured (less when capped). */
+  capturedHeight: number;
+  segments: number;
+  capped: boolean;
+  scale: number;
+}
+
+function measurePageHeight(doc: Document, win: Window): number {
+  const de = doc.documentElement;
+  const body = doc.body;
+  return Math.max(
+    de?.scrollHeight ?? 0,
+    de?.offsetHeight ?? 0,
+    body?.scrollHeight ?? 0,
+    body?.offsetHeight ?? 0,
+    win.innerHeight,
+  );
+}
+
+/** Let lazy images, fonts and scroll-triggered animations settle. */
+async function settleFrame(doc: Document, win: Window): Promise<void> {
+  await new Promise((resolve) => window.setTimeout(resolve, 220));
+  const deadline = Date.now() + 1400;
+  for (;;) {
+    const pending = Array.from(doc.images ?? []).some(
+      (img) => !img.complete && img.getAttribute("src"),
+    );
+    if (!pending || Date.now() > deadline) break;
+    await new Promise((resolve) => window.setTimeout(resolve, 120));
+  }
+  try {
+    const fonts = (doc as Document & { fonts?: { ready: Promise<unknown> } }).fonts;
+    if (fonts?.ready) {
+      await Promise.race([
+        fonts.ready,
+        new Promise((resolve) => window.setTimeout(resolve, 500)),
+      ]);
+    }
+  } catch {
+    // Font readiness is best-effort.
+  }
+  await new Promise<void>((resolve) =>
+    win.requestAnimationFrame(() => win.requestAnimationFrame(() => resolve())),
+  );
+}
+
+/**
+ * Full-page capture for a scriptable frame: auto-scrolls step by step
+ * (with overlap), waits for lazy content per segment, renders each
+ * viewport, and stitches one tall image. Fixed/sticky elements render
+ * in the first segment only. The original scroll position is always
+ * restored, including on cancel. Cross-origin frames cannot be
+ * scrolled or read by script — callers route those to guided tab
+ * capture instead; this throws for them.
+ */
+export async function captureFullPageRendered(
+  iframe: HTMLIFrameElement,
+  w: number,
+  h: number,
+  options: {
+    onProgress?: (progress: FullPageProgress) => void;
+    shouldCancel?: () => boolean;
+  } = {},
+): Promise<FullPageResult> {
+  const doc = iframe.contentDocument;
+  const win = iframe.contentWindow;
+  if (!doc || !win || !doc.body) {
+    throw new Error(
+      "This frame cannot be scrolled or read by script (cross-origin). " +
+        "Use guided full-page tab capture instead.",
+    );
+  }
+  const notes: string[] = [];
+  const originalScrollX = win.scrollX || 0;
+  const originalScrollY = win.scrollY || 0;
+  const rootStyle = doc.documentElement.style;
+  const originalScrollBehavior = rootStyle.scrollBehavior;
+  const checkCancel = () => {
+    if (options.shouldCancel?.()) throw new CaptureCancelledError();
+  };
+
+  try {
+    rootStyle.scrollBehavior = "auto";
+    win.scrollTo(0, 0);
+    await settleFrame(doc, win);
+    checkCancel();
+
+    let fullHeight = measurePageHeight(doc, win);
+    let target = Math.min(fullHeight, FULLPAGE_MAX_CSS_HEIGHT);
+    const scale = fullPageScale(w, target);
+    const outW = Math.max(2, Math.round(w * scale));
+    let stitch = document.createElement("canvas");
+    stitch.width = outW;
+    stitch.height = Math.max(2, Math.round(target * scale));
+    let ctx = stitch.getContext("2d");
+    if (!ctx) throw new Error("Canvas is not available in this browser.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, stitch.width, stitch.height);
+
+    const overlap = Math.max(0, Math.min(64, Math.floor(h / 3)));
+    const step = Math.max(1, h - overlap);
+    let covered = 0;
+    let segment = 0;
+    const renderNotes = new Set<string>();
+
+    while (covered < target && segment < FULLPAGE_MAX_SEGMENTS) {
+      checkCancel();
+      const remaining = target - covered;
+      let scrollY: number;
+      let cropTop: number;
+      let height: number;
+      if (remaining <= h) {
+        scrollY = Math.max(0, target - h);
+        cropTop = covered - scrollY;
+        height = remaining;
+      } else {
+        scrollY = covered === 0 ? 0 : covered - overlap;
+        cropTop = covered - scrollY;
+        height = Math.min(step, remaining);
+      }
+      win.scrollTo(0, scrollY);
+      await settleFrame(doc, win);
+      checkCancel();
+
+      // Lazy content may have grown the page; extend the target.
+      const measured = measurePageHeight(doc, win);
+      if (measured > fullHeight) {
+        fullHeight = measured;
+        target = Math.min(fullHeight, FULLPAGE_MAX_CSS_HEIGHT);
+        const neededH = Math.round(target * scale);
+        if (neededH > stitch.height && neededH <= FULLPAGE_MAX_CANVAS_HEIGHT) {
+          const grown = document.createElement("canvas");
+          grown.width = outW;
+          grown.height = neededH;
+          const grownCtx = grown.getContext("2d");
+          if (grownCtx) {
+            grownCtx.fillStyle = "#ffffff";
+            grownCtx.fillRect(0, 0, grown.width, grown.height);
+            grownCtx.drawImage(stitch, 0, 0);
+            stitch = grown;
+            ctx = grownCtx;
+          }
+        }
+      }
+
+      const rendered = await renderIframeToCanvas(iframe, w, h, {
+        hideFixedSticky: segment > 0,
+        scale,
+      });
+      rendered.notes.forEach((note) => renderNotes.add(note));
+      checkCancel();
+
+      const destY = Math.round(covered * scale);
+      const destH = Math.max(1, Math.round((covered + height) * scale) - destY);
+      ctx.drawImage(
+        rendered.canvas,
+        0,
+        cropTop * scale,
+        rendered.canvas.width,
+        height * scale,
+        0,
+        destY,
+        outW,
+        destH,
+      );
+      covered += height;
+      segment += 1;
+      const totalSegments = Math.min(
+        FULLPAGE_MAX_SEGMENTS,
+        segment + Math.ceil(Math.max(0, target - covered) / step),
+      );
+      options.onProgress?.({
+        segment,
+        totalSegments: Math.max(segment, totalSegments),
+        percent: Math.min(100, Math.round((covered / Math.max(1, target)) * 100)),
+        coveredHeight: covered,
+        fullHeight,
+      });
+    }
+
+    const capped = covered < fullHeight;
+    // Trim any preallocated rows below the captured height.
+    const finalH = Math.max(2, Math.round(covered * scale));
+    let canvas = stitch;
+    if (stitch.height !== finalH) {
+      canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = finalH;
+      const finalCtx = canvas.getContext("2d");
+      if (finalCtx) finalCtx.drawImage(stitch, 0, 0);
+    }
+
+    notes.push(
+      `Full page: ${segment} segment${segment === 1 ? "" : "s"} auto-scrolled and stitched ` +
+        `(${w} × ${covered} CSS px). Fixed/sticky headers render once, in the first segment, ` +
+        "and are hidden in later segments so they do not repeat.",
+    );
+    if (capped) {
+      notes.push(
+        `Page is ${fullHeight} CSS px tall; capture stopped at the ${covered}px safety cap ` +
+          `(${FULLPAGE_MAX_CSS_HEIGHT}px / ${FULLPAGE_MAX_SEGMENTS} segments). ` +
+          "The bottom of the page is not in this image.",
+      );
+    }
+    if (scale < 1) {
+      notes.push(
+        `Exported at ${Math.round(scale * 100)}% scale so the tall image stays within ` +
+          "browser canvas limits.",
+      );
+    }
+    renderNotes.forEach((note) => notes.push(note));
+    return {
+      canvas,
+      notes,
+      fullHeight,
+      capturedHeight: covered,
+      segments: segment,
+      capped,
+      scale,
+    };
+  } finally {
+    try {
+      win.scrollTo(originalScrollX, originalScrollY);
+      rootStyle.scrollBehavior = originalScrollBehavior;
+    } catch {
+      // Frame may have navigated mid-capture; nothing to restore.
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Format export (preview modal)                                       */
+/* ------------------------------------------------------------------ */
+
+export function webpSupported(): boolean {
+  if (typeof document === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2;
+    canvas.height = 2;
+    return canvas.toDataURL("image/webp").startsWith("data:image/webp");
+  } catch {
+    return false;
+  }
+}
+
+/** Composite onto a solid background (JPEG/PDF have no transparency). */
+export function flattenCanvas(
+  canvas: HTMLCanvasElement,
+  background: string,
+): HTMLCanvasElement {
+  if (!background || background === "transparent") return canvas;
+  const out = document.createElement("canvas");
+  out.width = canvas.width;
+  out.height = canvas.height;
+  const ctx = out.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(canvas, 0, 0);
+  return out;
+}
+
+export function resizeCanvasToWidth(
+  canvas: HTMLCanvasElement,
+  targetW: number,
+): HTMLCanvasElement {
+  const width = Math.max(2, Math.round(targetW));
+  if (width === canvas.width) return canvas;
+  const out = document.createElement("canvas");
+  out.width = width;
+  out.height = Math.max(2, Math.round((canvas.height * width) / canvas.width));
+  const ctx = out.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(canvas, 0, 0, out.width, out.height);
+  return out;
+}
+
+export interface FormatOptions {
+  /** 0.5–1 for JPEG/WebP/PDF image quality. */
+  quality: number;
+  /** Background fill for formats without transparency. */
+  background: string;
+  pdfMode: PdfMode;
+}
+
+/** Convert a captured canvas to the chosen download format. */
+export async function canvasToFormatBlob(
+  canvas: HTMLCanvasElement,
+  format: CaptureFormat,
+  options: FormatOptions,
+): Promise<Blob> {
+  if (format === "png") return canvasToBlob(canvas, "image/png");
+  if (format === "jpeg" || format === "webp") {
+    const mime = formatMime(format);
+    const blob = await canvasToBlob(
+      flattenCanvas(canvas, options.background),
+      mime,
+      options.quality,
+    );
+    if (blob.type !== mime) {
+      throw new Error(
+        format === "webp"
+          ? "This browser cannot encode WebP — choose PNG or JPG instead."
+          : "JPEG encoding is not supported in this browser.",
+      );
+    }
+    return blob;
+  }
+  // PDF: slice per plan, embed each slice as a JPEG page image.
+  const flat = flattenCanvas(canvas, options.background);
+  const slices = pdfPagePlan(flat.width, flat.height, options.pdfMode);
+  const pages: { jpeg: Uint8Array; imgW: number; imgH: number; pageW: number; pageH: number }[] = [];
+  for (const slice of slices) {
+    const pageCanvas = document.createElement("canvas");
+    pageCanvas.width = flat.width;
+    pageCanvas.height = Math.max(2, slice.srcH);
+    const ctx = pageCanvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas is not available in this browser.");
+    ctx.drawImage(flat, 0, slice.srcY, flat.width, slice.srcH, 0, 0, flat.width, slice.srcH);
+    const jpegBlob = await canvasToBlob(pageCanvas, "image/jpeg", options.quality);
+    pages.push({
+      jpeg: new Uint8Array(await jpegBlob.arrayBuffer()),
+      imgW: pageCanvas.width,
+      imgH: pageCanvas.height,
+      pageW: slice.pageW,
+      pageH: slice.pageH,
+    });
+  }
+  const bytes = buildPdf(pages);
+  return new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
 }
