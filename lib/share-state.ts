@@ -54,6 +54,7 @@ export function encodeShareState(data: WorkspaceData): string {
     darkCanvas: data.darkCanvas,
     customW: data.customW,
     customH: data.customH,
+    customEnabled: data.customEnabled,
   };
   return `#s=${toBase64Url(JSON.stringify(payload))}`;
 }
@@ -90,7 +91,7 @@ export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
         isRecord(f) && (typeof f.d === "string" || isRecord(f.c)),
     );
   }
-  const boolKeys = ["landscape", "grid", "ruler", "safe", "sync", "darkCanvas", "reduceMotion"] as const;
+  const boolKeys = ["landscape", "grid", "ruler", "safe", "sync", "darkCanvas", "reduceMotion", "customEnabled"] as const;
   for (const key of boolKeys) {
     if (typeof input[key] === "boolean") data[key] = input[key] as boolean;
   }

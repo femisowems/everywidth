@@ -29,13 +29,15 @@ export interface WorkspaceAppProps {
 
 /**
  * The Everywidth workspace — the whole product: URL bar, presets,
- * device library, canvas, and custom widths + breakpoint sweep.
+ * device library, canvas, and the opt-in custom widths + breakpoint
+ * sweep section (hidden until enabled from the toolbar).
  *
  * Hydration precedence on load: share-state fragment > deep link
  * (preset/add/url) > saved local setup > defaults. Persistence is
  * debounced localStorage; theme/motion preferences apply to <html>.
  */
 function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceAppProps) {
+  const customEnabled = useEverywidthStore((s) => s.customEnabled);
   const theme = useEverywidthStore((s) => s.theme);
   const reduceMotion = useEverywidthStore((s) => s.reduceMotion);
   const { toast } = useToasts();
@@ -136,7 +138,19 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           store.setLandscape(!store.landscape);
           break;
         case "sweep":
-          setSweepCommand((value) => value + 1);
+          if (!store.customEnabled) {
+            // S first enables (and reveals) the section; pressing it
+            // again plays/pauses the sweep.
+            store.setCustomEnabled(true);
+            toast("Custom width & sweep enabled — press S again to play the sweep.");
+            requestAnimationFrame(() => {
+              const heading = document.getElementById("custom-viewport-title");
+              heading?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              heading?.focus({ preventScroll: true });
+            });
+          } else {
+            setSweepCommand((value) => value + 1);
+          }
           break;
         case "share": {
           const hash = encodeShareState(toWorkspaceData(store));
@@ -208,11 +222,38 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       { id: "undo", label: "Undo layout change", hint: "history", run: () => store().undo() },
       { id: "redo", label: "Redo layout change", hint: "history", run: () => store().redo() },
       {
-        id: "sweep",
-        label: "Play / pause breakpoint sweep",
-        hint: "sweep",
-        run: () => setSweepCommand((value) => value + 1),
+        id: "custom-section",
+        label: customEnabled
+          ? "Disable custom width & sweep"
+          : "Enable custom width & sweep",
+        hint: "panel",
+        run: () => {
+          const next = !store().customEnabled;
+          store().setCustomEnabled(next);
+          toast(
+            next
+              ? "Custom width & sweep enabled — dial a width, pin it, or play the sweep."
+              : "Custom width & sweep disabled — section hidden, sweep stopped, custom frames kept.",
+          );
+          if (next) {
+            requestAnimationFrame(() => {
+              const heading = document.getElementById("custom-viewport-title");
+              heading?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              heading?.focus({ preventScroll: true });
+            });
+          }
+        },
       },
+      ...(customEnabled
+        ? [
+            {
+              id: "sweep",
+              label: "Play / pause breakpoint sweep",
+              hint: "sweep",
+              run: () => setSweepCommand((value) => value + 1),
+            },
+          ]
+        : []),
       { id: "settings", label: "Open settings & shortcuts", hint: "settings", run: () => setSettingsOpen(true) },
       {
         id: "theme",
@@ -243,7 +284,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       });
     }
     return actions;
-  }, [toast]);
+  }, [toast, customEnabled]);
 
   return (
     <>
