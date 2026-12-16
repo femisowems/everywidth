@@ -25,11 +25,25 @@ export default function OpenGraphImage() {
           <div style={{ width: "84px", height: "112px", border: "6px solid #8b5cf6", borderRadius: "12px" }} />
           <div style={{ width: "170px", height: "104px", border: "6px solid #ffffff", borderRadius: "12px" }} />
         </div>
+        <div
+          style={{
+            display: "flex",
+            gap: "0px",
+            fontSize: "44px",
+            fontWeight: 800,
+            letterSpacing: "-1.76px",
+            lineHeight: 1,
+            marginBottom: "28px",
+          }}
+        >
+          <span style={{ color: "#ffffff" }}>Every</span>
+          <span style={{ color: "#8b5cf6", marginLeft: "-0.88px" }}>width</span>
+        </div>
         <div style={{ fontSize: "76px", fontWeight: 800, letterSpacing: "-2px", lineHeight: 1.05 }}>
           See your site at every width.
         </div>
         <div style={{ fontSize: "32px", color: "#a7a3b8", marginTop: "24px" }}>
-          Everywidth — free responsive preview. No account, nothing gated.
+          Free responsive preview. No account, nothing gated.
         </div>
       </div>
     ),

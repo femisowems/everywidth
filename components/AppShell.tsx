@@ -16,7 +16,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="site-footer">
-        <span>Everywidth — see your site at every width. Viewport simulation, not physical hardware.</span>
+        <span>
+          <span className="wm">
+            Every<em>width</em>
+          </span>{" "}
+          — see your site at every width. Viewport simulation, not physical hardware.
+        </span>
         <span className="mono">Free · no account · nothing gated</span>
       </footer>
     </>

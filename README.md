@@ -1,5 +1,12 @@
 # Everywidth
 
+> **Wordmark:** one word, one text unit — “Every” (white on dark / ink on
+> light) tight against “width” in violet `#8B5CF6`, zero gap between the
+> halves, `-0.04em` tracking plus a `-0.02em` kern into the “w”. Never
+> “Every Width” / “EveryWidth”, and never separate flex items (a flex gap
+> between the halves is what made it read as two words). Applied in the
+> site header, footer and Open Graph image.
+
 **See your site at every width.** A free responsive preview workspace:
 phones, tablets, laptops and desktops at exact CSS viewport sizes, side by
 side. The workspace is the whole product — no landing pages, tool pages,
