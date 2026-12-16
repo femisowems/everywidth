@@ -39,6 +39,20 @@ tool, research, developer, FAQ, privacy, or support pages.
 > request. Until then CI cannot run on GitHub; the identical checks
 > (`npm ci`, typecheck, lint, tests, build) are run locally before
 > every merge and recorded in each PR.
+>
+> Update 2026-12-16: breakpoint-ruler edge-label clipping fix shipped.
+> Fix PR #6 merged into `develop` (`f6ba6f4`); release PR #7 merged
+> `develop → main` (`f075fa5`). Vercel production deployment
+> `dpl_36aySR8sSBbZavabqRDzeSh3e8rW` is READY from `main` @ `f075fa5`
+> with alias https://everywidth-xi.vercel.app. Live verification:
+> `/`, `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` return
+> 200; live screenshot shows full ruler labels; production-asset
+> headless geometry at 1440/1024/768/390/320px confirms 18px track
+> insets, “320”/“1920” fully inside ruler and viewport, no visible-label
+> collisions, zero horizontal overflow, 8 default frames. Local checks
+> before merge: `npm ci`, typecheck, lint, 30/30 tests, build. GitHub
+> Actions still has not run because `ci.yml` creation returns 403
+> through the Muse GitHub App.
 
 ## Branch & PR protocol (standing developer-channel standard)
 
