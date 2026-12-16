@@ -52,8 +52,18 @@ export const PRESETS: Preset[] = [
   {
     id: "launch",
     label: "Launch check",
-    description: "The everyday set: flagship phone, Android, tablet, laptop.",
-    specs: [d("iphone16pro"), d("galaxys24"), d("ipadair"), d("macbookpro14")],
+    description:
+      "The default set — two per category: iPhone + Galaxy, iPad + Galaxy Tab, MacBook + Windows laptop, 1440 + Full HD desktops.",
+    specs: [
+      d("iphone16pro"),
+      d("galaxys24"),
+      d("ipadair"),
+      d("galaxytab"),
+      d("macbookpro14"),
+      d("laptop1366"),
+      d("desktop1440"),
+      d("desktop1920"),
+    ],
   },
   {
     id: "core",
