@@ -18,6 +18,7 @@ export function BreakpointRuler() {
           <span
             key={width}
             className="ruler-tick"
+            data-w={width}
             style={{ left: `${((width - min) / (max - min)) * 100}%` }}
             title={`${width}px — ${bandFor(width)}`}
           >

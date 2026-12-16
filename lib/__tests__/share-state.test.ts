@@ -8,6 +8,7 @@ const sample: WorkspaceData = {
   mode: "url",
   url: "https://example.com/ünïcode?q=✓",
   preset: "",
+  framesCustomized: true,
   frames: [{ d: "iphone16pro" }, { c: { name: "Edge 768", w: 768, h: 1024, dpr: 2, kind: "custom" } }],
   landscape: true,
   zoom: "0.5",
@@ -61,11 +62,69 @@ describe("share-state round trip", () => {
   });
 });
 
+describe("schema v3 stale-launch migration", () => {
+  const encode = (payload: unknown) =>
+    `#s=${btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+
+  it("restores the 8-frame two-per-category default from a stale launch layout", () => {
+    // The reported defect: one saved frame still claiming the launch preset.
+    const restored = decodeShareState(
+      encode({ v: 2, mode: "url", url: "https://starterdev.com/", preset: "launch", frames: [{ d: "macbookpro14" }] }),
+    );
+    expect(restored?.frames).toHaveLength(8);
+    expect(restored?.url).toBe("https://starterdev.com/");
+  });
+
+  it("migrates stale launch layouts from persisted storage too", () => {
+    const stored = JSON.stringify({
+      schemaVersion: 2,
+      savedAt: "2026-12-15T00:00:00.000Z",
+      data: { mode: "demo", preset: "launch", frames: [{ d: "macbookpro14" }] },
+    });
+    expect(parsePersisted(stored)?.frames).toHaveLength(8);
+  });
+
+  it("respects intentional removals (preset cleared, customized)", () => {
+    const restored = decodeShareState(
+      encode({ v: 3, mode: "demo", preset: "", framesCustomized: true, frames: [{ d: "macbookpro14" }] }),
+    );
+    expect(restored?.frames).toEqual([{ d: "macbookpro14" }]);
+  });
+
+  it("respects a customized layout even if it still names launch", () => {
+    const restored = decodeShareState(
+      encode({ v: 3, mode: "demo", preset: "launch", framesCustomized: true, frames: [{ d: "macbookpro14" }] }),
+    );
+    expect(restored?.frames).toEqual([{ d: "macbookpro14" }]);
+  });
+
+  it("respects other presets and legacy payloads without a preset claim", () => {
+    const core = decodeShareState(
+      encode({ v: 2, mode: "demo", preset: "core", frames: [{ d: "iphone16pro" }] }),
+    );
+    expect(core?.frames).toEqual([{ d: "iphone16pro" }]);
+    const legacy = decodeShareState(encode({ v: 1, mode: "demo", frames: [{ d: "ipadair" }] }));
+    expect(legacy?.frames).toEqual([{ d: "ipadair" }]);
+  });
+});
+
 describe("persistence", () => {
-  it("round-trips through the v2 wrapper", () => {
-    const restored = parsePersisted(serializeWorkspace(sample));
+  it("round-trips through the v3 wrapper", () => {
+    const serialized = serializeWorkspace(sample);
+    expect(JSON.parse(serialized).schemaVersion).toBe(3);
+    const restored = parsePersisted(serialized);
     expect(restored?.url).toBe(sample.url);
     expect(restored?.recent).toEqual(sample.recent);
+    expect(restored?.framesCustomized).toBe(true);
+  });
+
+  it("still reads v2 wrappers", () => {
+    const v2 = JSON.stringify({
+      schemaVersion: 2,
+      savedAt: "2026-12-15T00:00:00.000Z",
+      data: { mode: "demo", preset: "", frames: [{ d: "ipadair" }] },
+    });
+    expect(parsePersisted(v2)?.frames).toEqual([{ d: "ipadair" }]);
   });
 
   it("reads legacy v1 flat payloads", () => {

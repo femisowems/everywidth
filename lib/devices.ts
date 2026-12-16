@@ -152,3 +152,25 @@ export function frameDims(
   const swap = rotatable && (landscape !== Boolean(frame.rotated));
   return swap ? { w: device.h, h: device.w, device } : { w: device.w, h: device.h, device };
 }
+
+/** Structural equality for frame-spec lists (order matters). */
+export function frameSpecsEqual(a: FrameSpec[], b: FrameSpec[]): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * A saved layout claiming the "launch" preset but no longer matching it,
+ * without the customized flag, is stale state from an older default
+ * (e.g. a single frame) — not a choice the user made. Intentional
+ * removals/additions/reorders clear the preset and set framesCustomized,
+ * so they are never migrated away.
+ */
+export function isStaleLaunchLayout(
+  preset: string,
+  frames: FrameSpec[],
+  framesCustomized: boolean,
+): boolean {
+  if (preset !== "launch" || framesCustomized) return false;
+  const launch = presetById("launch");
+  return launch !== null && !frameSpecsEqual(frames, launch.specs);
+}

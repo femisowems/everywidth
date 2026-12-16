@@ -66,7 +66,7 @@ export function DeviceLibrary() {
       <div className="library-list">
         {groups.length === 0 && <p className="sub">No devices match “{query}”.</p>}
         {groups.map((group) => (
-          <div key={group.kind}>
+          <div key={group.kind} className="library-group-items">
             <p className="library-group">{KIND_LABELS[group.kind]}</p>
             {group.devices.map((device) => {
               const onCanvas = counts.get(device.id ?? "") ?? 0;

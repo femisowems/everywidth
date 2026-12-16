@@ -7,23 +7,26 @@ import type { WorkspaceData } from "./types";
  * The visitor's setup and preferences live
  * only in their browser. Nothing is uploaded and there is no account.
  * Schema v1 stored the workspace data flat; v2 wraps it with a version
- * stamp. Migrations must never lose user data silently: unparseable
+ * stamp; v3 adds framesCustomized so stale "launch" layouts from older
+ * defaults migrate to the current two-per-category default while
+ * intentional layouts are respected. Migrations must never lose user
+ * data silently: unparseable
  * payloads return null and the app starts from defaults, leaving the
  * stored value untouched until the next save.
  */
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = "everywidth-v2";
 export const LEGACY_STORAGE_KEY = "everywidth-v1";
 
-interface PersistedV2 {
-  schemaVersion: 2;
+interface PersistedV3 {
+  schemaVersion: 3;
   savedAt: string;
   data: WorkspaceData;
 }
 
 export function serializeWorkspace(data: WorkspaceData): string {
-  const payload: PersistedV2 = {
+  const payload: PersistedV3 = {
     schemaVersion: SCHEMA_VERSION,
     savedAt: new Date().toISOString(),
     data,
@@ -31,14 +34,18 @@ export function serializeWorkspace(data: WorkspaceData): string {
   return JSON.stringify(payload);
 }
 
-/** Parse a stored or imported payload (v2 wrapper or legacy v1 flat object). */
+/** Parse a stored or imported payload (v3/v2 wrapper or legacy v1 flat object). */
 export function parsePersisted(raw: string | null): WorkspaceData | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return null;
     const record = parsed as Record<string, unknown>;
-    if (record.schemaVersion === 2 && typeof record.data === "object" && record.data !== null) {
+    if (
+      (record.schemaVersion === 3 || record.schemaVersion === 2) &&
+      typeof record.data === "object" &&
+      record.data !== null
+    ) {
       return sanitizeWorkspaceData(record.data);
     }
     // Legacy v1: the workspace data was stored flat, without a wrapper.

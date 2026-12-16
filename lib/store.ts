@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { presetById, PRESETS } from "./devices";
+import { isStaleLaunchLayout, presetById, PRESETS } from "./devices";
 import { clampCustomHeight, clampCustomWidth } from "./engine";
 import {
   DEFAULT_WORKSPACE_DATA,
@@ -38,6 +38,7 @@ function initialFrames(): Frame[] {
 interface LayoutSnapshot {
   frames: Frame[];
   preset: string;
+  framesCustomized: boolean;
   landscape: boolean;
   zoom: Zoom;
   density: Density;
@@ -53,6 +54,7 @@ export interface SessionSlice {
 export interface FramesSlice {
   frames: Frame[];
   preset: string;
+  framesCustomized: boolean;
   applyPreset: (presetId: string) => void;
   addFrame: (spec: FrameSpec) => void;
   removeFrame: (uid: number) => void;
@@ -115,6 +117,7 @@ function snapshot(state: EverywidthStore): LayoutSnapshot {
   return {
     frames: structuredClone(state.frames),
     preset: state.preset,
+    framesCustomized: state.framesCustomized,
     landscape: state.landscape,
     zoom: state.zoom,
     density: state.density,
@@ -148,17 +151,23 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
     // ---- frames ----
     frames: initialFrames(),
     preset: "launch",
+    framesCustomized: false,
     applyPreset: (presetId) => {
       const preset = presetById(presetId);
       if (!preset) return;
       pushHistory();
-      set({ frames: makeFrames(preset.specs), preset: presetId });
+      set({
+        frames: makeFrames(preset.specs),
+        preset: presetId,
+        framesCustomized: presetId !== "launch",
+      });
     },
     addFrame: (spec) => {
       pushHistory();
       set((state) => ({
         frames: [...state.frames, { uid: nextUid++, spec: structuredClone(spec) }],
         preset: "",
+        framesCustomized: true,
       }));
     },
     removeFrame: (uid) => {
@@ -166,6 +175,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
       set((state) => ({
         frames: state.frames.filter((f) => f.uid !== uid),
         preset: "",
+        framesCustomized: true,
       }));
     },
     duplicateFrame: (uid) => {
@@ -177,7 +187,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         const copy: Frame = { ...structuredClone(source), uid: nextUid++, paused: false };
         const frames = [...state.frames];
         frames.splice(index + 1, 0, copy);
-        return { frames, preset: "" };
+        return { frames, preset: "", framesCustomized: true };
       });
     },
     moveFrame: (uid, direction) => {
@@ -187,7 +197,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
       if (index < 0 || target < 0 || target >= frames.length) return;
       pushHistory();
       [frames[index], frames[target]] = [frames[target], frames[index]];
-      set({ frames, preset: "" });
+      set({ frames, preset: "", framesCustomized: true });
     },
     toggleRotate: (uid) =>
       set((state) => ({
@@ -265,13 +275,23 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
 
     // ---- root ----
     hydrate: (data) => {
-      const frames = data.frames.length > 0 ? makeFrames(data.frames) : initialFrames();
+      // Defence in depth (sanitizeWorkspaceData already migrates): a stale
+      // "launch" layout from an older default restores the current
+      // two-per-category default; customized layouts are respected.
+      const staleLaunch = isStaleLaunchLayout(
+        data.preset,
+        data.frames,
+        data.framesCustomized,
+      );
+      const frames =
+        data.frames.length > 0 && !staleLaunch ? makeFrames(data.frames) : initialFrames();
       set({
         mode: data.mode,
         url: data.url,
         recent: data.recent,
         frames,
         preset: data.preset,
+        framesCustomized: staleLaunch ? false : data.framesCustomized,
         landscape: data.landscape,
         zoom: data.zoom,
         density: data.density,
@@ -301,6 +321,7 @@ export function toWorkspaceData(state: EverywidthStore): WorkspaceData {
     url: state.url,
     preset: state.preset,
     frames: state.frames.map((f) => structuredClone(f.spec)),
+    framesCustomized: state.framesCustomized,
     landscape: state.landscape,
     zoom: state.zoom,
     density: state.density,
