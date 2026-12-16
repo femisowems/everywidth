@@ -39,6 +39,13 @@ export interface Frame {
 }
 
 export type PreviewMode = "demo" | "url";
+/**
+ * Hybrid preview router mode (see lib/router.ts). Auto routes by the
+ * header verdict; the rest are explicit overrides. The experimental
+ * proxy *gate* is deliberately not part of this persisted shape — it
+ * is per-session only and always starts off.
+ */
+export type RouterMode = "auto" | "live" | "screenshot" | "extension" | "proxy";
 export type Zoom = "fit" | "0.25" | "0.5" | "0.75" | "1";
 export type Density = "comfortable" | "compact";
 export type ThemePref = "system" | "light" | "dark";
@@ -78,6 +85,8 @@ export interface WorkspaceData {
    * sweep; custom frames already on the canvas are kept.
    */
   customEnabled: boolean;
+  /** Hybrid preview router mode; payloads without it sanitize to "auto". */
+  routerMode: RouterMode;
 }
 
 export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
@@ -100,4 +109,5 @@ export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
   customW: 768,
   customH: 1024,
   customEnabled: false,
+  routerMode: "auto",
 };

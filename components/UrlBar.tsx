@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl, previewLabel } from "@/lib/url";
+import { effectiveRouterMode, knownVerdict, routerModeLabel } from "@/lib/router";
+import { PreviewRouter } from "./PreviewRouter";
 import { copyText, useToasts } from "./Toasts";
 
 /**
@@ -35,10 +37,17 @@ export function UrlBar() {
     setError("");
     setInput(result.url);
     setPreview("url", result.url);
+    const verdict = knownVerdict(result.url);
+    const routerMode = useEverywidthStore.getState().routerMode;
+    const effective = effectiveRouterMode(routerMode, "url", verdict.status);
     toast(
       result.isLocal
         ? `Previewing ${result.host} — your dev server, at every width.`
-        : `Previewing ${result.host} at every width. If frames stay blank, the site blocks embedding — see the note below.`,
+        : effective === "screenshot"
+          ? `${result.host} blocks embedding — routed to Screenshot mode (guided capture ready).`
+          : effective === "proxy"
+            ? `${result.host} · Proxy experimental is gated — frames show the gate, not a fake preview.`
+            : `Previewing ${result.host} at every width (${routerModeLabel(effective)}).`,
     );
   };
 
@@ -132,15 +141,20 @@ export function UrlBar() {
         )}
       </div>
 
+      <PreviewRouter />
+
       {mode === "url" && (
         <div className="notice amber">
           <span aria-hidden="true">⚠</span>
           <p>
             <b>Blank frames?</b> Some sites send <span className="mono">X-Frame-Options</span> or a CSP{" "}
             <span className="mono">frame-ancestors</span> rule that forbids embedding in any other page — no
-            website can override that browser security rule. Use “Open original”, preview a staging or
-            localhost copy, or relax the header on your own dev server. Everywidth labels slow-or-blocked
-            frames instead of faking a preview.
+            website can override that browser security rule from a normal web page. Use “Open original”,
+            preview a staging or localhost copy, or relax the header on your own dev server. The
+            preview-mode router above handles this honestly: <b>Auto route</b> sends blocked sites to{" "}
+            <b>Screenshot</b> mode, <b>Extension unblock</b> strips those headers locally in your own
+            browser if you install the companion, and <b>Proxy</b> stays experimental and off by
+            default. Everywidth labels slow-or-blocked frames instead of faking a preview.
           </p>
         </div>
       )}

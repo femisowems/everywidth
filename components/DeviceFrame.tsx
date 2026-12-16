@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEMO_HTML } from "@/lib/demo";
 import { frameDims } from "@/lib/devices";
 import { capScaleToWidth, frameScale, scaledSize } from "@/lib/engine";
+import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
 import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
@@ -35,6 +36,16 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const { frame, index, total, focused } = props;
   const mode = useEverywidthStore((s) => s.mode);
   const url = useEverywidthStore((s) => s.url);
+  const routerMode = useEverywidthStore((s) => s.routerMode);
+  const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const proxyEnabled = useEverywidthStore((s) => s.proxyEnabled);
+  const setRouterMode = useEverywidthStore((s) => s.setRouterMode);
+  const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
+  const placeholderMode =
+    mode === "url" && (effective === "screenshot" || effective === "proxy")
+      ? effective
+      : null;
   const landscape = useEverywidthStore((s) => s.landscape);
   const zoom = useEverywidthStore((s) => s.zoom);
   const density = useEverywidthStore((s) => s.density);
@@ -66,13 +77,13 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const scrollCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    if (frame.paused) return;
+    if (frame.paused || placeholderMode) return;
     setLoadState("loading");
     const timer = window.setTimeout(() => {
       setLoadState((current) => (current === "loading" ? "slow" : current));
     }, 7000);
     return () => window.clearTimeout(timer);
-  }, [mode, url, frame.reloadKey, frame.paused]);
+  }, [mode, url, frame.reloadKey, frame.paused, placeholderMode]);
 
   useEffect(() => {
     return () => {
@@ -91,7 +102,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
     });
     return () => capture.registerFrame(frame.uid, null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [frame.uid, frame.paused, frame.reloadKey]);
+  }, [frame.uid, frame.paused, frame.reloadKey, placeholderMode]);
 
   const handleLoad = () => {
     setLoadState("live");
@@ -119,11 +130,26 @@ export function DeviceFrame(props: DeviceFrameProps) {
 
   const badge = frame.paused
     ? { text: "Paused", className: "frame-badge paused" }
-    : loadState === "live"
-      ? { text: "Live", className: "frame-badge live" }
-      : loadState === "slow"
-        ? { text: "Slow or blocked — check frame", className: "frame-badge slow" }
-        : { text: "Loading…", className: "frame-badge" };
+    : placeholderMode === "screenshot"
+      ? { text: "Screenshot mode", className: "frame-badge paused" }
+      : placeholderMode === "proxy"
+        ? {
+            text: proxyEnabled ? "Proxy · endpoint required" : "Proxy · gated off",
+            className: "frame-badge slow",
+          }
+        : loadState === "live"
+          ? {
+              text:
+                effective === "extension"
+                  ? extensionDetected
+                    ? "Live · extension unblock"
+                    : "Responded — blank means extension inactive"
+                  : "Live",
+              className: "frame-badge live",
+            }
+          : loadState === "slow"
+            ? { text: "Slow or blocked — check frame", className: "frame-badge slow" }
+            : { text: "Loading…", className: "frame-badge" };
 
   return (
     <article className={`frame-card${focused ? " focused" : ""}`} aria-label={`${device.name} frame`}>
@@ -159,7 +185,65 @@ export function DeviceFrame(props: DeviceFrameProps) {
         }}
       />
       <div className="frame-viewport" ref={viewportRef} style={{ width: display.w + 12 }}>
-        {frame.paused ? (
+        {placeholderMode && !frame.paused ? (
+          <div
+            className="mode-placeholder"
+            style={{ width: display.w, height: Math.min(display.h, 520), minHeight: 220 }}
+          >
+            {placeholderMode === "screenshot" ? (
+              <>
+                <strong>Screenshot mode</strong>
+                <span>
+                  {w} × {h} CSS px · exact-width headless rendering needs the screenshot
+                  service (not configured here), so this frame is a capture placeholder —
+                  not a fake preview. Use guided tab capture, or open the original.
+                </span>
+                <span className="btnrow" style={{ justifyContent: "center", marginTop: 4 }}>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => capture.captureFullPage(frame.uid)}
+                  >
+                    Guided capture this frame
+                  </button>
+                  <a className="btn ghost small" href={url} target="_blank" rel="noreferrer">
+                    Open original ↗
+                  </a>
+                </span>
+              </>
+            ) : (
+              <>
+                <strong>Proxy · experimental</strong>
+                <span>
+                  {proxyEnabled
+                    ? "Gate enabled for this session, but no proxy endpoint is run here — Everywidth does not ship an open public proxy. A live proxy route needs an allowlist, SSRF guards, timeouts, size caps and no credential forwarding."
+                    : "Proxy mode is off. Enable the experimental gate in the preview-mode panel to review its limits — it never turns on from a share link or saved state."}
+                </span>
+                <span className="btnrow" style={{ justifyContent: "center", marginTop: 4 }}>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => {
+                      document
+                        .getElementById("router-panel")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      document.getElementById("proxy-gate")?.focus({ preventScroll: true });
+                    }}
+                  >
+                    Review proxy gate
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => setRouterMode("screenshot")}
+                  >
+                    Use Screenshot instead
+                  </button>
+                </span>
+              </>
+            )}
+          </div>
+        ) : frame.paused ? (
           <div className="frame-paused" style={{ width: display.w, height: Math.min(display.h, 420) }}>
             <p>
               <strong>{device.name} paused.</strong>

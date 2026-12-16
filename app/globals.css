@@ -161,6 +161,7 @@ a { color: var(--violet); }
 }
 .pill.ok { color: var(--green); border-color: var(--green); background: var(--green-soft); }
 .pill.warn { color: var(--amber); border-color: var(--amber); background: var(--amber-soft); }
+.pill.bad { color: var(--red); border-color: var(--red); background: var(--red-soft); }
 .btn {
   background: var(--violet); color: var(--violet-ink); border: 1px solid var(--violet);
   border-radius: 11px; padding: 9px 18px; font-weight: 800; text-decoration: none;
@@ -531,3 +532,39 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
 @media (max-width: 640px) {
   dialog.app-dialog { padding: 16px; }
 }
+
+/* ---------- hybrid preview router ---------- */
+.router {
+  margin-top: 12px; border: 1px solid var(--line); border-radius: 14px;
+  padding: 13px 16px; background: var(--bg);
+  min-width: 0; max-width: 100%;
+}
+.router-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; min-width: 0; }
+.router-head strong { font-size: 0.98rem; }
+.router-head .spacer { flex: 1; }
+.router-verdict { font-size: 0.88rem; color: var(--muted); overflow-wrap: anywhere; min-width: 0; flex: 1 1 260px; }
+.router-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.router-detail {
+  margin-top: 11px; border-top: 1px solid var(--line); padding-top: 11px;
+  font-size: 0.92rem; min-width: 0; overflow-wrap: anywhere;
+}
+.router-detail p { margin: 0 0 8px; color: var(--muted); }
+.router-detail p b { color: var(--ink); }
+.router-detail .btnrow { margin-top: 10px; }
+.router-detail label.proxy-gate {
+  display: flex; gap: 10px; align-items: flex-start;
+  font-weight: 700; cursor: pointer; min-width: 0;
+}
+.router-detail label.proxy-gate input {
+  width: 20px; height: 20px; flex: none; margin-top: 2px;
+  accent-color: var(--violet); min-height: 20px;
+}
+.mode-placeholder {
+  display: flex; flex-direction: column; gap: 8px;
+  align-items: center; justify-content: center; text-align: center;
+  background: var(--surface-2); color: var(--ink);
+  border-radius: 9px; padding: 18px; font-size: 0.9rem;
+  overflow: auto; min-width: 0; max-width: 100%;
+}
+.mode-placeholder strong { font-size: 1rem; }
+.mode-placeholder > span { color: var(--muted); max-width: 42ch; overflow-wrap: anywhere; }

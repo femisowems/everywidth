@@ -2,8 +2,9 @@ import type { NextConfig } from "next";
 
 /**
  * Everywidth is workspace-only: the root route is the client canvas.
- * There is no server
- * state, database, or account system in this codebase.
+ * The only server routes are the hybrid-router APIs (/api/embed-check,
+ * /api/screenshot, /api/proxy); there is no database or account system,
+ * and those routes store nothing.
  *
  * Security headers are set here so they ship with every deployment.
  * `frame-src https: http:` is deliberate — previewing arbitrary sites in

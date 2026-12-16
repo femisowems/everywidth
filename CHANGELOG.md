@@ -6,6 +6,30 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Hybrid preview router: **Auto route** (default; Live iframe for
+  embeddable/localhost/staging/demo, Screenshot mode for header-blocked
+  sites), explicit **Live / Screenshot / Extension unblock / Proxy
+  experimental** modes (`M` cycles, command-palette entries), verdict
+  pill from the verified Dec 16, 2026 embed test list refreshed by the
+  new SSRF-guarded `GET /api/embed-check` endpoint (Check headers button
+  + automatic check for unlisted hosts; http/https and default ports
+  only, every resolved address must be public, pinned-IP connect against
+  DNS rebinding, per-hop redirect re-validation, headers-only, timeout,
+  rate limit, brief cache). Screenshot mode wires guided tab capture of
+  the original site's tab plus PNG/JPG/WebP/PDF export, with labelled
+  placeholders and a `service-required` `POST /api/screenshot` contract
+  for exact-width headless rendering — screenshots are never faked.
+  Extension mode adds the Everywidth Unblock detection handshake and
+  downloadable prototype files (also in `extension/everywidth-unblock/`),
+  scoped to Everywidth-initiated sub-frames. Proxy is gated off by
+  default behind a per-session toggle with an `endpoint-required`
+  `/api/proxy` — no open public proxy. Mode persists locally and in
+  share links; the proxy gate never persists. Unit tests cover verdict
+  logic, SSRF classification/validation, redirect handling, and router
+  state. See `docs/HYBRID-ROUTER.md`.
+
 ### Fixed
 
 - Wordmark spacing tightened: “Every” and “width” now render as one text
