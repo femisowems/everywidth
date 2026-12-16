@@ -22,9 +22,11 @@ tool, research, developer, FAQ, privacy, or support pages.
 > files. So the source lands on `main` without `ci.yml` first (59
 > files), and `ci.yml` follows once the Muse GitHub App's Workflows
 > permission is approved (or the file is added manually). Remaining
-> finish items are
-> the unchecked boxes below: `develop` branch, CI verification, Vercel
-> redeploy-from-`main` confirmation, and the Settings-only items.
+> finish items are the unchecked boxes below: landing `ci.yml` (needs
+> the Workflows permission approval at
+> <https://github.com/apps/meta-muse-ai/installations/new>), the first
+> CI run, and the Settings-only items. `develop` is created and Vercel
+> production is verified redeploying from `main`.
 
 ## Branch & PR protocol (standing developer-channel standard)
 
@@ -50,7 +52,7 @@ tool, research, developer, FAQ, privacy, or support pages.
       codebase commit (conventional commit, Copilot co-author trailer),
       replacing the initial empty README. `package-lock.json` is included
       so CI's `npm ci` works.
-- [ ] Create `develop` from `main` after the upload.
+- [x] Create `develop` from `main` after the upload. (Done 2026-12-15 at `894bba0`.)
 - [ ] Set the default branch to `develop` so PRs target integration by
       default. (Production still deploys from `main` — a Vercel setting.)
 
@@ -82,8 +84,10 @@ Settings, or leave this list as the record until applied:
 - [x] **Production Branch** `main`; PR/`develop` previews enabled.
 - [x] `NEXT_PUBLIC_SITE_URL=https://everywidth-xi.vercel.app`
       (production + preview). No secrets are required.
-- [ ] After the source push, confirm Vercel redeploys production from
+- [x] After the source push, confirm Vercel redeploys production from
       `main` automatically and the deployment's commit matches `main`.
+      (Done 2026-12-15: production READY from `main` @ `894bba0`;
+      `/`, `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest` 200.)
 
 ## 4. Verify before announcing
 
