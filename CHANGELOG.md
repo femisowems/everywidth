@@ -8,6 +8,19 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- Full-page capture: auto-scrolls the focused frame (or every frame)
+  step by step with overlap, waits for lazy content per segment, and
+  stitches one tall image — sticky/fixed headers once, footer exact,
+  scroll position restored, progress with segment/percent and cancel,
+  30,000px / 60-segment safety cap. Cross-origin sites use guided
+  tab capture (you scroll, Everywidth stitches), labelled honestly.
+  `Alt+P`, per-frame Full page button, tall scrollable preview,
+  `everywidth-<device>-<width>x<fullHeight>-fullpage-<timestamp>.png`.
+- Capture download formats: PNG, JPG, WebP (where supported) and PDF
+  (single tall page or paginated A4/Letter), with quality slider,
+  1×/2× scale, background fill for JPG/PDF, and filename preview per
+  format. Copy image remains PNG. Unit tests cover segment planning,
+  caps, scale, format filenames, PDF page plans and PDF bytes.
 - Screencapture: PNG capture of the canvas, focused/selected frame,
   all frames as a contact sheet, or all frames as individual PNGs —
   toolbar Capture menu, per-frame Capture button, sweep capture, and

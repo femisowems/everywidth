@@ -21,6 +21,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "share", keys: "C", label: "Copy share link" },
   { id: "capture", keys: "P", label: "Capture canvas as PNG" },
   { id: "capture-sheet", keys: "⇧P", label: "Capture all frames as a contact sheet" },
+  { id: "capture-fullpage", keys: "Alt+P", label: "Capture full page of focused frame" },
   { id: "help", keys: "?", label: "Show keyboard shortcuts" },
   { id: "escape", keys: "Esc", label: "Close dialog / clear focus" },
 ];
@@ -37,8 +38,9 @@ export function matchShortcut(event: KeyboardEvent): string | null {
   const key = event.key.toLowerCase();
   if (mod && key === "k") return "palette";
   if (mod && key === "z") return event.shiftKey ? "redo" : "undo";
-  if (mod || event.altKey) return null;
   if (isTypingTarget(event.target)) return null;
+  if (event.altKey && !mod && key === "p") return "capture-fullpage";
+  if (mod || event.altKey) return null;
   switch (key) {
     case "]":
       return "zoom-in";

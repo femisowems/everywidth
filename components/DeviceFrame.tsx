@@ -75,7 +75,13 @@ export function DeviceFrame(props: DeviceFrameProps) {
   }, [mode, url, frame.reloadKey, frame.paused]);
 
   useEffect(() => {
-    return () => scrollCleanupRef.current?.();
+    return () => {
+      try {
+        scrollCleanupRef.current?.();
+      } catch {
+        // Cross-origin navigation already detached it.
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -91,7 +97,12 @@ export function DeviceFrame(props: DeviceFrameProps) {
     setLoadState("live");
     const iframe = iframeRef.current;
     if (!iframe) return;
-    scrollCleanupRef.current?.();
+    try {
+      scrollCleanupRef.current?.();
+    } catch {
+      // Previous document navigated cross-origin; nothing to detach.
+    }
+    scrollCleanupRef.current = null;
     try {
       const win = iframe.contentWindow;
       const doc = iframe.contentDocument;
@@ -141,6 +152,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
         }}
         onMove={(direction) => moveFrame(frame.uid, direction)}
         onCapture={() => capture.captureFrame(frame.uid)}
+        onCaptureFullPage={() => capture.captureFullPage(frame.uid)}
         onRemove={() => {
           removeFrame(frame.uid);
           toast(`${device.name} removed — undo restores it.`);

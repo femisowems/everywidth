@@ -152,6 +152,9 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         case "capture-sheet":
           captureRef.current.captureContactSheet();
           break;
+        case "capture-fullpage":
+          captureRef.current.captureFullPageFocused();
+          break;
         case "help":
           setSettingsOpen(true);
           break;
@@ -200,6 +203,8 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       { id: "capture-focused", label: "Capture focused frame as PNG", hint: "capture", run: () => captureRef.current.captureFocused() },
       { id: "capture-sheet", label: "Capture all frames — contact sheet", hint: "capture · ⇧P", run: () => captureRef.current.captureContactSheet() },
       { id: "capture-individual", label: "Capture all frames — individual PNGs", hint: "capture", run: () => captureRef.current.captureIndividual() },
+      { id: "capture-fullpage", label: "Capture full page — focused frame", hint: "capture · Alt+P", run: () => captureRef.current.captureFullPageFocused() },
+      { id: "capture-fullpage-all", label: "Capture full page — all frames", hint: "capture", run: () => captureRef.current.captureFullPageAll() },
       { id: "undo", label: "Undo layout change", hint: "history", run: () => store().undo() },
       { id: "redo", label: "Redo layout change", hint: "history", run: () => store().redo() },
       {
@@ -255,7 +260,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           <span className="pill">Nothing gated</span>
           <span className="pill">Localhost works</span>
           <span className="pill warn">Viewport simulation, labelled</span>
-          <span className="pill">PNG capture — P</span>
+          <span className="pill">Capture + full page — P / Alt+P</span>
         </div>
         <div className="btnrow no-print">
           <button type="button" className="btn ghost small" onClick={() => setPaletteOpen(true)}>

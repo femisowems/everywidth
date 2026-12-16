@@ -31,15 +31,23 @@ or separate modes.
   height-capped preview stage (one resizable viewport, not a device
   frame) with play/pause, −40/+40px steppers, pin-this-width, breakpoint
   chips, and reduced-motion manual stepping.
-- **Screencapture** — PNG capture of the canvas, the focused/selected
-  frame, every frame as a contact sheet, or every frame as individual
-  PNGs (toolbar Capture menu, per-frame Capture button, sweep capture,
-  `P` / `⇧P`). Labelled captures add a device/viewport/URL/timestamp
-  header and breakpoint ruler; clean captures are image-only. Filenames:
-  `everywidth-<device>-<width>x<height>-<timestamp>.png` and
-  `everywidth-canvas-<timestamp>.png`. Preview modal with metadata,
-  Download PNG, Copy image (where supported), Retake and Cancel. See
-  "Screencapture, honestly" below for the two methods and their limits.
+- **Screencapture** — capture the canvas, the focused/selected frame,
+  every frame as a contact sheet or individual images, or a **full
+  page**: auto-scroll through the whole page and stitch one tall image
+  (hero through footer, sticky headers once) for the focused frame or
+  every frame. Toolbar Capture menu, per-frame Capture / Full page
+  buttons, sweep capture, `P` / `⇧P` / `Alt+P`. Labelled captures add
+  a device/viewport/URL/timestamp header and breakpoint ruler; clean
+  captures are image-only. Preview modal (tall scrollable preview for
+  full pages) with metadata and **download format options: PNG, JPG,
+  WebP (where supported) or PDF** — quality slider for JPG/WebP/PDF,
+  1×/2× scale, PDF as a single tall page or paginated A4/Letter,
+  background fill for JPG/PDF transparency, filename preview updating
+  per format. Copy image stays PNG (clipboard limit). Filenames:
+  `everywidth-<device>-<width>x<height>-<timestamp>.png`,
+  `everywidth-<device>-<width>x<fullHeight>-fullpage-<timestamp>.png`
+  and `everywidth-canvas-<timestamp>.png` (extension follows the
+  chosen format). See "Screencapture, honestly" below.
 - **Share state** — versioned `#s=…` fragment links restore the exact
   setup; v1 links still restore, and retired fields in older payloads are
   ignored. Schema-versioned localStorage persistence with migration;
@@ -107,6 +115,7 @@ everywhere); every action is also reachable by pointer.
 | `C` | Copy share link |
 | `P` | Capture canvas as PNG |
 | `⇧P` | Capture all frames as a contact sheet |
+| `Alt+P` | Capture full page of focused frame |
 | `?` | Show keyboard shortcuts |
 | `Esc` | Close dialog / clear focus |
 
@@ -202,7 +211,7 @@ lib/                  # framework-agnostic core, unit-tested
   demo.ts             #   built-in responsive demo page (srcdoc)
   shortcuts.ts        #   keyboard shortcut map
   capture.ts          #   screencapture: rendered + tab-capture methods,
-                      #   filenames, contact-sheet layout, metadata
+                      #   full-page scroll/stitch, PNG/JPG/WebP/PDF export
   __tests__/          #   Vitest specs for the modules above
 public/               # manifest.webmanifest, icon.svg
 .github/              # CI, PR template, issue templates, Dependabot
@@ -266,6 +275,16 @@ Key rules:
     Contact sheets and all-frames individual PNGs need rendered frames,
     so for cross-origin sites Everywidth captures the visible canvas
     instead and says so, or captures frames one permission at a time.
+  - *Full page* (rendered): auto-scrolls with overlap, waits for lazy
+    images/fonts/animations per segment, stitches one tall image,
+    renders fixed/sticky headers once (hidden in later segments),
+    restores your scroll position, and stops at a safety cap
+    (30,000 CSS px / 60 segments) with a clear note. Very tall images
+    scale down to stay within browser canvas limits, also noted.
+    Cross-origin full page is *guided*: browsers cannot scroll another
+    site, so you scroll the frame one screen at a time and Everywidth
+    stitches each tab-capture segment — seams follow your scroll step
+    and sticky headers repeat, both labelled in the preview.
     Some browsers (notably iOS Safari) and some embedding pages block
     tab capture entirely; rendered capture still works there for the
     demo. Paused frames capture as labelled placeholders, never as

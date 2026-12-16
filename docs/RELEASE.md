@@ -171,8 +171,10 @@ No account, no tiers, nothing gated. The workspace is the whole product.
 - Versioned share-state links and local persistence with migration; state
   import/export/reset.
 - Screencapture (canvas / focused frame / contact sheet / individual
-  PNGs; rendered for demo + same-origin, tab-capture permission flow
-  for cross-origin; labelled or clean; `P` / `⇧P`).
+  images / full-page auto-scroll-and-stitch; rendered for demo +
+  same-origin, tab-capture permission flow — guided for cross-origin
+  full page; labelled or clean; `P` / `⇧P` / `Alt+P`; PNG/JPG/WebP/
+  PDF downloads with quality, scale and PDF page modes).
 - ⌘K command palette, layout undo/redo, keyboard shortcuts, light/dark/
   system themes, reduced-motion support, labelled controls and live
   regions throughout.
