@@ -15,6 +15,7 @@ interface FrameToolbarProps {
   onDuplicate: () => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
+  onCapture: () => void;
 }
 
 /** Per-frame actions. Every button is labelled with the device name. */
@@ -66,6 +67,15 @@ export function FrameToolbar(props: FrameToolbarProps) {
         disabled={isLast}
       >
         →
+      </button>
+      <button
+        type="button"
+        className="mini-btn"
+        aria-label={`Capture ${deviceName} frame as PNG`}
+        title="Capture this frame as a PNG"
+        onClick={props.onCapture}
+      >
+        Capture
       </button>
       <button type="button" className="mini-btn" aria-label={`Remove ${deviceName} from canvas`} onClick={props.onRemove}>
         Remove

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEverywidthStore } from "@/lib/store";
+import { CaptureMenu } from "./Capture";
 import type { Density, Zoom } from "@/lib/types";
 
 /**
@@ -107,6 +108,8 @@ export function CanvasControls() {
           ))}
         </div>
       </div>
+
+      <CaptureMenu />
 
       <div className="ctl-group">
         <span className="lbl">Layout history</span>

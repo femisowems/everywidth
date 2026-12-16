@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { liveFrameBudget } from "@/lib/engine";
 import { useEverywidthStore } from "@/lib/store";
 import { BreakpointRuler } from "./BreakpointRuler";
+import { useCapture } from "./Capture";
 import { DeviceFrame } from "./DeviceFrame";
 
 /**
@@ -22,7 +23,9 @@ export function Canvas() {
   const darkCanvas = useEverywidthStore((s) => s.darkCanvas);
   const mode = useEverywidthStore((s) => s.mode);
 
-  const [focusedUid, setFocusedUid] = useState<number | null>(null);
+  const capture = useCapture();
+  const focusedUid = capture.focusedUid;
+  const setFocusedUid = capture.setFocusedUid;
   // Measured canvas width: frames cap their display scale to this, so no
   // frame can ever be wider than its column (the overlap in the wild).
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -88,6 +91,7 @@ export function Canvas() {
     <section
       className={`canvas-shell${darkCanvas ? " dark" : ""}`}
       aria-label="Device preview canvas"
+      ref={capture.registerCanvasShell}
     >
       {ruler && <BreakpointRuler />}
       <p className={`budget-note ${budget.level === "ok" ? "" : budget.level}`} role="status">
@@ -113,7 +117,7 @@ export function Canvas() {
               total={frames.length}
               focused={focusedUid === frame.uid}
               availableWidth={availableWidth}
-              onFocusToggle={(uid) => setFocusedUid((current) => (current === uid ? null : uid))}
+              onFocusToggle={(uid) => setFocusedUid(focusedUid === uid ? null : uid)}
               registerIframe={registerIframe}
               onFrameScroll={onFrameScroll}
             />
