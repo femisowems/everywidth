@@ -1,0 +1,84 @@
+/**
+ * Shared types for Everywidth.
+ *
+ * Everything in this file is serializable on purpose: the same shapes are
+ * used by the Zustand store, localStorage persistence, share-state links,
+ * and state import/export.
+ */
+
+export type DeviceKind = "phone" | "tablet" | "laptop" | "desktop" | "custom";
+
+export interface DeviceSpec {
+  /** Stable catalogue id; absent for custom viewports. */
+  id?: string;
+  name: string;
+  /** CSS viewport width in px. */
+  w: number;
+  /** CSS viewport height in px. */
+  h: number;
+  /** Device pixel ratio label shown in the frame header. */
+  dpr: number;
+  kind: DeviceKind;
+}
+
+/**
+ * A frame is either a catalogue device (by id, so catalogue corrections
+ * propagate to saved setups) or an inline custom viewport.
+ */
+export type FrameSpec = { d: string } | { c: DeviceSpec };
+
+export interface Frame {
+  uid: number;
+  spec: FrameSpec;
+  /** Per-frame rotation override (phones/tablets swap w/h). */
+  rotated?: boolean;
+  /** Paused frames render a placeholder instead of a live iframe. */
+  paused?: boolean;
+  /** Bumped to force the iframe to reload. */
+  reloadKey?: number;
+}
+
+export type PreviewMode = "demo" | "url";
+export type Zoom = "fit" | "0.25" | "0.5" | "0.75" | "1";
+export type Density = "comfortable" | "compact";
+export type ThemePref = "system" | "light" | "dark";
+/** The full serializable workspace state (persistence + share + import). */
+export interface WorkspaceData {
+  mode: PreviewMode;
+  url: string;
+  preset: string;
+  frames: FrameSpec[];
+  landscape: boolean;
+  zoom: Zoom;
+  density: Density;
+  grid: boolean;
+  ruler: boolean;
+  safe: boolean;
+  sync: boolean;
+  darkCanvas: boolean;
+  theme: ThemePref;
+  reduceMotion: boolean;
+  recent: string[];
+  customW: number;
+  customH: number;
+}
+
+export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
+  mode: "demo",
+  url: "",
+  preset: "launch",
+  frames: [],
+  landscape: false,
+  zoom: "fit",
+  density: "comfortable",
+  grid: false,
+  ruler: true,
+  safe: false,
+  sync: true,
+  darkCanvas: false,
+  theme: "system",
+  reduceMotion: false,
+  recent: [],
+  customW: 768,
+  customH: 1024,
+};

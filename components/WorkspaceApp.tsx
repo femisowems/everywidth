@@ -1,0 +1,283 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { DEVICES, PRESETS } from "@/lib/devices";
+import { loadWorkspace, saveWorkspace } from "@/lib/persistence";
+import { matchShortcut } from "@/lib/shortcuts";
+import { decodeShareState, encodeShareState } from "@/lib/share-state";
+import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
+import { normalizeUrl } from "@/lib/url";
+import { Canvas } from "./Canvas";
+import { CanvasControls } from "./CanvasControls";
+import { CommandPalette, type PaletteAction } from "./CommandPalette";
+import { CustomViewportPanel } from "./CustomViewportPanel";
+import { DeviceLibrary } from "./DeviceLibrary";
+import { PresetBar } from "./PresetBar";
+import { SettingsPanel } from "./SettingsPanel";
+import { ToastProvider, copyText, useToasts } from "./Toasts";
+import { UrlBar } from "./UrlBar";
+
+export interface WorkspaceAppProps {
+  /** Preset from a deep link (?preset=…). */
+  initialPreset?: string;
+  /** Device id to add from a deep link (?add=…). */
+  initialAdd?: string;
+  /** URL to preview from a deep link (?url=…). */
+  initialUrl?: string;
+}
+
+/**
+ * The Everywidth workspace — the whole product: URL bar, presets,
+ * device library, canvas, and custom widths + breakpoint sweep.
+ *
+ * Hydration precedence on load: share-state fragment > deep link
+ * (preset/add/url) > saved local setup > defaults. Persistence is
+ * debounced localStorage; theme/motion preferences apply to <html>.
+ */
+function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceAppProps) {
+  const theme = useEverywidthStore((s) => s.theme);
+  const reduceMotion = useEverywidthStore((s) => s.reduceMotion);
+  const { toast } = useToasts();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sweepCommand, setSweepCommand] = useState(0);
+  const hydratedRef = useRef(false);
+
+  // ---- initial hydration (once) ----
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    const store = useEverywidthStore.getState();
+
+    const shared = decodeShareState(window.location.hash);
+    if (shared) {
+      store.hydrate(shared);
+      toast(
+        `Shared setup restored — ${shared.frames.length} frames.`,
+      );
+      return;
+    }
+
+    const saved = loadWorkspace();
+    if (saved) store.hydrate(saved);
+
+    if (initialPreset) {
+      useEverywidthStore.getState().applyPreset(initialPreset);
+    }
+    if (initialAdd && DEVICES.some((device) => device.id === initialAdd)) {
+      useEverywidthStore.getState().addFrame({ d: initialAdd });
+    }
+    if (initialUrl) {
+      const result = normalizeUrl(initialUrl);
+      if (result.ok) useEverywidthStore.getState().setPreview("url", result.url);
+    }
+    if (saved && !initialPreset && !initialUrl) {
+      toast("Welcome back — your last Everywidth setup was restored from this browser.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- persistence (debounced) ----
+  useEffect(() => {
+    let timer: number | undefined;
+    const unsubscribe = useEverywidthStore.subscribe((state) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => saveWorkspace(toWorkspaceData(state)), 250);
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, []);
+
+  // ---- theme + motion preferences on <html> ----
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "system") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (reduceMotion) root.setAttribute("data-motion", "reduced");
+    else root.removeAttribute("data-motion");
+  }, [reduceMotion]);
+
+  // ---- keyboard shortcuts ----
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = matchShortcut(event);
+      if (!action) return;
+      const store = useEverywidthStore.getState();
+      switch (action) {
+        case "palette":
+          event.preventDefault();
+          setPaletteOpen((value) => !value);
+          break;
+        case "undo":
+          event.preventDefault();
+          store.undo();
+          break;
+        case "redo":
+          event.preventDefault();
+          store.redo();
+          break;
+        case "zoom-in":
+          store.cycleZoom(1);
+          break;
+        case "zoom-out":
+          store.cycleZoom(-1);
+          break;
+        case "rotate":
+          store.setLandscape(!store.landscape);
+          break;
+        case "sweep":
+          setSweepCommand((value) => value + 1);
+          break;
+        case "share": {
+          const hash = encodeShareState(toWorkspaceData(store));
+          const link = `${window.location.origin}${window.location.pathname}${hash}`;
+          void copyText(link).then((ok) =>
+            toast(ok ? "Share link copied." : `Share link: ${link}`),
+          );
+          break;
+        }
+        case "help":
+          setSettingsOpen(true);
+          break;
+        default:
+          break;
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toast]);
+
+  // ---- command palette actions ----
+  const paletteActions = useMemo<PaletteAction[]>(() => {
+    const store = () => useEverywidthStore.getState();
+    const actions: PaletteAction[] = [
+      {
+        id: "demo",
+        label: "Load the demo page",
+        hint: "preview",
+        run: () => store().setPreview("demo", ""),
+      },
+      {
+        id: "share",
+        label: "Copy share link",
+        hint: "share",
+        run: () => {
+          const hash = encodeShareState(toWorkspaceData(store()));
+          const link = `${window.location.origin}${window.location.pathname}${hash}`;
+          void copyText(link).then((ok) => toast(ok ? "Share link copied." : link));
+        },
+      },
+      {
+        id: "landscape",
+        label: "Toggle landscape",
+        hint: "canvas",
+        run: () => store().setLandscape(!store().landscape),
+      },
+      { id: "zoom-fit", label: "Zoom: fit each frame", hint: "canvas", run: () => store().setZoom("fit") },
+      { id: "zoom-100", label: "Zoom: 100% true size", hint: "canvas", run: () => store().setZoom("1") },
+      { id: "grid", label: "Toggle layout grid", hint: "overlay", run: () => store().toggleCanvasFlag("grid") },
+      { id: "safe", label: "Toggle safe-area overlay", hint: "overlay", run: () => store().toggleCanvasFlag("safe") },
+      { id: "ruler", label: "Toggle breakpoint ruler", hint: "overlay", run: () => store().toggleCanvasFlag("ruler") },
+      { id: "sync", label: "Toggle sync scroll", hint: "canvas", run: () => store().toggleCanvasFlag("sync") },
+      { id: "reload-all", label: "Reload all frames", hint: "canvas", run: () => store().reloadAll() },
+      { id: "undo", label: "Undo layout change", hint: "history", run: () => store().undo() },
+      { id: "redo", label: "Redo layout change", hint: "history", run: () => store().redo() },
+      {
+        id: "sweep",
+        label: "Play / pause breakpoint sweep",
+        hint: "sweep",
+        run: () => setSweepCommand((value) => value + 1),
+      },
+      { id: "settings", label: "Open settings & shortcuts", hint: "settings", run: () => setSettingsOpen(true) },
+      {
+        id: "theme",
+        label: "Cycle theme (system / light / dark)",
+        hint: "settings",
+        run: () => {
+          const current = store().theme;
+          store().setTheme(current === "system" ? "light" : current === "light" ? "dark" : "system");
+        },
+      },
+    ];
+    for (const preset of PRESETS) {
+      actions.push({
+        id: `preset-${preset.id}`,
+        label: `Preset: ${preset.label}`,
+        hint: "preset",
+        run: () => store().applyPreset(preset.id),
+      });
+    }
+    for (const device of DEVICES) {
+      if (!device.id) continue;
+      const id = device.id;
+      actions.push({
+        id: `add-${id}`,
+        label: `Add ${device.name} (${device.w}×${device.h})`,
+        hint: "device",
+        run: () => store().addFrame({ d: id }),
+      });
+    }
+    return actions;
+  }, [toast]);
+
+  return (
+    <>
+      <section className="hero" style={{ paddingBottom: 0 }}>
+        <h1>
+          See your site at <em>every width</em>.
+        </h1>
+        <p className="lede">
+          Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
+          Paste a URL, sweep the breakpoints, and share the exact setup.
+        </p>
+        <div className="pill-row">
+          <span className="pill ok">Free — no account</span>
+          <span className="pill">Nothing gated</span>
+          <span className="pill">Localhost works</span>
+          <span className="pill warn">Viewport simulation, labelled</span>
+        </div>
+        <div className="btnrow no-print">
+          <button type="button" className="btn ghost small" onClick={() => setPaletteOpen(true)}>
+            Command palette <kbd>⌘K</kbd>
+          </button>
+          <button type="button" className="btn ghost small" onClick={() => setSettingsOpen(true)}>
+            Settings &amp; shortcuts
+          </button>
+        </div>
+      </section>
+
+      <UrlBar />
+
+      <div className="toolbar" aria-label="Canvas toolbar">
+        <PresetBar />
+        <CanvasControls />
+      </div>
+
+      <div className="workspace-grid">
+        <div className="side-stack no-print">
+          <DeviceLibrary />
+          <CustomViewportPanel sweepCommand={sweepCommand} />
+        </div>
+        <Canvas />
+      </div>
+
+
+      <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+    </>
+  );
+}
+
+export function WorkspaceApp(props: WorkspaceAppProps) {
+  return (
+    <ToastProvider>
+      <WorkspaceAppInner {...props} />
+    </ToastProvider>
+  );
+}

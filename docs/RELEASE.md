@@ -1,0 +1,155 @@
+# Release checklist — GitHub + Vercel launch
+
+Decided launch target: **public repository `femisowems/everywidth`** (MIT),
+deployed on **Vercel** with `main` as the production branch. Everywidth is
+workspace-only: the root route is the canvas, and there are no landing,
+tool, research, developer, FAQ, privacy, or support pages.
+
+- Repository description: “See your site at every width — a free responsive
+  preview workspace.”
+- Topics: `responsive-design`, `viewport`, `nextjs`, `react`,
+  `typescript`, `accessibility`, `web-development`.
+
+> Upload status 2026-12-15: resolved. Earlier pushes returned
+> `403 Resource not accessible by integration` at tree creation even
+> though the Muse GitHub App covers **All repositories** and the repo
+> was readable. After Femi updated the README / write permissions, the
+> detailed README landed first as commit
+> `e7d3fd52c810b2118facbc9cba2928c780c6a39e`. The full 60-file push
+> still returned 403 at tree creation, while the README-only push
+> succeeded — the difference is `.github/workflows/ci.yml`: GitHub Apps
+> need the separate **Workflows** write permission to create workflow
+> files. So the source lands on `main` without `ci.yml` first (59
+> files), and `ci.yml` follows once the Muse GitHub App's Workflows
+> permission is approved (or the file is added manually). Remaining
+> finish items are
+> the unchecked boxes below: `develop` branch, CI verification, Vercel
+> redeploy-from-`main` confirmation, and the Settings-only items.
+
+## Branch & PR protocol (standing developer-channel standard)
+
+- `main` is release-only; production deploys from `main` only.
+- `develop` is the long-lived integration branch.
+- Follow-up work happens on short-lived `feature/<slug>`, `fix/<slug>`, or
+  `docs/<slug>` branches off `develop`, merged by PR into `develop`.
+- Releases are PRs `develop → main`. Delete head branches after merge
+  (auto-delete merged heads on); after a release merge, verify `develop`
+  still exists and recreate it from `main` if auto-delete removed it.
+- Conventional, scoped commits; PR commits carry the Copilot co-author
+  trailer. PRs fill in the template: summary, screenshots/video, test plan,
+  accessibility checks, performance/iframe-budget notes, rollback.
+- CI (`.github/workflows/ci.yml`, `verify` job) must pass: `npm ci`,
+  placeholder-marker check, typecheck, lint, unit tests, production build.
+- Vercel: previews for PRs and `develop`; production only from `main`.
+
+## 1. Repository
+
+- [x] Create public repo `femisowems/everywidth` (maintainer-created; the
+      Muse GitHub App cannot create repositories).
+- [x] Push the verified workspace-only source to `main` as the initial
+      codebase commit (conventional commit, Copilot co-author trailer),
+      replacing the initial empty README. `package-lock.json` is included
+      so CI's `npm ci` works.
+- [ ] Create `develop` from `main` after the upload.
+- [ ] Set the default branch to `develop` so PRs target integration by
+      default. (Production still deploys from `main` — a Vercel setting.)
+
+## 2. Repository settings (Settings-only; exact values)
+
+These cannot be set through the GitHub connector — apply them in
+Settings, or leave this list as the record until applied:
+
+- [ ] Description and topics as above (Settings → General / About gear).
+- [ ] Enable **auto-delete head branches** (Settings → General → Pull
+      Requests → “Automatically delete head branches”).
+- [ ] Protect `main` and `develop` (Settings → Branches / Rulesets):
+      - Require a pull request before merging
+      - Require status checks to pass (CI `verify` job:
+        “Typecheck, lint, test, build”)
+      - Require branches to be up to date before merging
+      - Block force pushes and deletions
+      - Do not allow bypassing (including administrators, where possible)
+- [ ] Enable private vulnerability reporting (Settings → Security) so
+      `SECURITY.md`'s reporting path works.
+- [ ] Confirm issue templates and the PR template render correctly.
+- [ ] Confirm Dependabot opens PRs against `develop`.
+
+## 3. Vercel
+
+- [x] Project `everywidth` created and Git-linked to
+      `femisowems/everywidth`; framework preset **Next.js** (pinned in
+      `vercel.json`), install `npm install`, build `npm run build`.
+- [x] **Production Branch** `main`; PR/`develop` previews enabled.
+- [x] `NEXT_PUBLIC_SITE_URL=https://everywidth-xi.vercel.app`
+      (production + preview). No secrets are required.
+- [ ] After the source push, confirm Vercel redeploys production from
+      `main` automatically and the deployment's commit matches `main`.
+
+## 4. Verify before announcing
+
+- [ ] Production URL loads the workspace at `/`; preview URL loads too.
+- [ ] Smoke test: demo preview, a public URL preview, a bare domain,
+      localhost preview, each preset, landscape, zoom levels, custom width,
+      breakpoint sweep, device library add/remove/duplicate/focus/reorder/
+      pause/reload/rotate. No clipped frames, no mobile overflow,
+      dimensions accurate.
+- [ ] Share link restores the exact setup in a fresh browser profile;
+      saved setup restores on reload.
+- [ ] Blocked-embedding site shows honest guidance, not a fake preview.
+- [ ] Metadata: title/description/OG; `/sitemap.xml` (root only) and
+      `/robots.txt` return the production origin; `/manifest.webmanifest`
+      (start URL `/`) and icon resolve.
+- [ ] Security headers present and iframe previews still work under the
+      deployed CSP (`frame-src https: http:`).
+- [ ] No console errors; keyboard-only pass (⌘K palette, dialogs, focus
+      visibility); light/dark/system themes; reduced-motion sweep stepping.
+- [ ] Analytics/privacy stance confirmed: no URL capture, no tracking
+      pixels. If analytics are added later, they must be aggregate-only.
+
+## 5. Custom domain (after verification only)
+
+- [ ] Verify domain availability/ownership and trademark position for the
+      Everywidth name before committing to a domain.
+- [ ] Add the domain in Vercel; create exactly the DNS records Vercel
+      shows at the registrar; wait for certificate issuance.
+- [ ] Update `NEXT_PUBLIC_SITE_URL` to the final `https://` origin and
+      redeploy production.
+- [ ] 301-redirect any old-domain URLs; re-check sitemap/robots/OG URLs.
+
+## 6. Tag and publish the release
+
+- [ ] After the production smoke test passes, tag `v1.0.0` on `main`.
+- [ ] Publish GitHub release notes (draft below).
+- [ ] Announce once, with the free promise intact: free, no account,
+      nothing gated.
+
+---
+
+## Draft release notes — v1.0.0
+
+### Everywidth v1.0.0 — See your site at every width
+
+First public release of Everywidth, a free responsive preview workspace.
+No account, no tiers, nothing gated. The workspace is the whole product.
+
+- Live preview of any URL, bare domain, or localhost dev server across
+  phones, tablets, laptops and desktops at exact CSS viewport sizes
+  (23-device library, 6 presets, custom widths 240–2560px).
+- Breakpoint sweep 320→1920 with pin-this-width; grid, ruler and safe-area
+  overlays; landscape, zoom, density, dark canvas; per-frame focus, rotate,
+  pause, reload, duplicate, reorder.
+- Versioned share-state links and local persistence with migration; state
+  import/export/reset.
+- ⌘K command palette, layout undo/redo, keyboard shortcuts, light/dark/
+  system themes, reduced-motion support, labelled controls and live
+  regions throughout.
+- Honest handling of embedding-blocked sites, sync-scroll limits, and the
+  live-frame budget.
+- React 19 + TypeScript + Next.js App Router; unit-tested preview engine;
+  Zustand store slices; minimal dependencies; MIT licence.
+- CI on every PR: typecheck, lint, tests, production build.
+
+**Known limits** — viewport simulation in your browser's engine, not
+physical hardware; embedding-blocked sites cannot be framed by any website;
+no cross-origin screenshots or sync scroll (browser security rules),
+labelled plainly in the product.

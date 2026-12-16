@@ -1,0 +1,33 @@
+name: Bug report
+description: Something broke, rendered wrong, or lied about a width.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Preview target
+      description: Demo page, or the kind of URL (public site / localhost / staging). Never paste private URLs or share links containing client work.
+      placeholder: "Demo page / public URL / localhost:5173"
+  - type: input
+    id: frames
+    attributes:
+      label: Frames involved
+      description: Devices/widths, orientation, zoom — the exact setup that breaks.
+      placeholder: "iPhone 16 Pro + MacBook Pro 14, landscape, fit zoom"
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: "Chrome 138 on macOS 15 / Safari 18 on iOS 18"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshot or short video if you can. For viewport-size corrections, cite the source of the correct size.

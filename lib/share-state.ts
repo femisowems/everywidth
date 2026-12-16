@@ -1,0 +1,113 @@
+import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "./types";
+
+/**
+ * Versioned share-state encoding.
+ *
+ * A share link carries the whole setup in the URL fragment (`#s=…`), so
+ * sharing needs no account, no database, and no upload — the fragment
+ * never reaches a server. Current version is 2; version 1 links (from
+ * the first public build) must keep restoring, so decoding migrates
+ * forward and sanitizes anything unexpected instead of throwing.
+ */
+
+export const SHARE_STATE_VERSION = 2;
+
+interface SharePayloadV2 extends Omit<WorkspaceData, "recent" | "theme" | "reduceMotion"> {
+  v: 2;
+}
+
+function toBase64Url(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(encoded: string): string {
+  const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/** Encode workspace data as a `#s=…` fragment. Recent URLs and theme stay private to the sender. */
+export function encodeShareState(data: WorkspaceData): string {
+  const payload: SharePayloadV2 = {
+    v: SHARE_STATE_VERSION,
+    mode: data.mode,
+    url: data.url,
+    preset: data.preset,
+    frames: data.frames,
+    landscape: data.landscape,
+    zoom: data.zoom,
+    density: data.density,
+    grid: data.grid,
+    ruler: data.ruler,
+    safe: data.safe,
+    sync: data.sync,
+    darkCanvas: data.darkCanvas,
+    customW: data.customW,
+    customH: data.customH,
+  };
+  return `#s=${toBase64Url(JSON.stringify(payload))}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Merge an untrusted decoded payload over the defaults, keeping only
+ * fields with the expected shape. Unknown or malformed fields fall back
+ * to defaults rather than breaking restoration.
+ */
+export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
+  const data: WorkspaceData = { ...DEFAULT_WORKSPACE_DATA };
+  if (!isRecord(input)) return data;
+
+  if (input.mode === "demo" || input.mode === "url") data.mode = input.mode;
+  if (typeof input.url === "string") data.url = input.url;
+  if (data.mode === "url" && !data.url) data.mode = "demo";
+  if (typeof input.preset === "string") data.preset = input.preset;
+  if (Array.isArray(input.frames)) {
+    data.frames = input.frames.filter(
+      (f): f is WorkspaceData["frames"][number] =>
+        isRecord(f) && (typeof f.d === "string" || isRecord(f.c)),
+    );
+  }
+  const boolKeys = ["landscape", "grid", "ruler", "safe", "sync", "darkCanvas", "reduceMotion"] as const;
+  for (const key of boolKeys) {
+    if (typeof input[key] === "boolean") data[key] = input[key] as boolean;
+  }
+  if (input.zoom === "fit" || input.zoom === "0.25" || input.zoom === "0.5" || input.zoom === "0.75" || input.zoom === "1") {
+    data.zoom = input.zoom;
+  }
+  if (input.density === "comfortable" || input.density === "compact") data.density = input.density;
+  if (input.theme === "system" || input.theme === "light" || input.theme === "dark") data.theme = input.theme;
+  if (Array.isArray(input.recent)) {
+    data.recent = input.recent.filter((r): r is string => typeof r === "string").slice(0, 8);
+  }
+  if (typeof input.customW === "number") data.customW = input.customW;
+  if (typeof input.customH === "number") data.customH = input.customH;
+  return data;
+}
+
+/**
+ * Decode a `#s=…` fragment (or a full URL containing one). Returns null
+ * when there is no share payload; never throws on malformed input.
+ * Version 1 payloads are migrated by the sanitizer's defaults.
+ */
+export function decodeShareState(hash: string): WorkspaceData | null {
+  const match = /#s=([A-Za-z0-9\-_]+)/.exec(hash ?? "");
+  if (!match) return null;
+  try {
+    const parsed: unknown = JSON.parse(fromBase64Url(match[1]));
+    if (!isRecord(parsed)) return null;
+    return sanitizeWorkspaceData(parsed);
+  } catch {
+    return null;
+  }
+}

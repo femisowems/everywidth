@@ -1,0 +1,164 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { DEMO_HTML } from "@/lib/demo";
+import { frameDims } from "@/lib/devices";
+import { frameScale, scaledSize } from "@/lib/engine";
+import { useEverywidthStore } from "@/lib/store";
+import type { Frame } from "@/lib/types";
+import { previewLabel } from "@/lib/url";
+import { FrameToolbar } from "./FrameToolbar";
+import { useToasts } from "./Toasts";
+
+interface DeviceFrameProps {
+  frame: Frame;
+  index: number;
+  total: number;
+  focused: boolean;
+  onFocusToggle: (uid: number) => void;
+  registerIframe: (uid: number, element: HTMLIFrameElement | null) => void;
+  onFrameScroll: (uid: number) => void;
+}
+
+type LoadState = "loading" | "live" | "slow";
+
+/**
+ * One device frame. The iframe always renders at the true CSS viewport
+ * size; only a CSS transform scales it for display, so media queries
+ * inside the preview respond to the real width. Paused frames unmount
+ * their iframe entirely, returning the browsing context's resources.
+ */
+export function DeviceFrame(props: DeviceFrameProps) {
+  const { frame, index, total, focused } = props;
+  const mode = useEverywidthStore((s) => s.mode);
+  const url = useEverywidthStore((s) => s.url);
+  const landscape = useEverywidthStore((s) => s.landscape);
+  const zoom = useEverywidthStore((s) => s.zoom);
+  const density = useEverywidthStore((s) => s.density);
+  const grid = useEverywidthStore((s) => s.grid);
+  const safe = useEverywidthStore((s) => s.safe);
+  const removeFrame = useEverywidthStore((s) => s.removeFrame);
+  const duplicateFrame = useEverywidthStore((s) => s.duplicateFrame);
+  const moveFrame = useEverywidthStore((s) => s.moveFrame);
+  const toggleRotate = useEverywidthStore((s) => s.toggleRotate);
+  const togglePause = useEverywidthStore((s) => s.togglePause);
+  const reloadFrame = useEverywidthStore((s) => s.reloadFrame);
+  const { toast } = useToasts();
+
+  const { w, h, device } = frameDims(frame, landscape);
+  const scale = frameScale({ w, h, kind: device.kind, zoom, density, landscape, focused });
+  const display = scaledSize(w, h, scale);
+
+  const [loadState, setLoadState] = useState<LoadState>("loading");
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const scrollCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (frame.paused) return;
+    setLoadState("loading");
+    const timer = window.setTimeout(() => {
+      setLoadState((current) => (current === "loading" ? "slow" : current));
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [mode, url, frame.reloadKey, frame.paused]);
+
+  useEffect(() => {
+    return () => scrollCleanupRef.current?.();
+  }, []);
+
+  const handleLoad = () => {
+    setLoadState("live");
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    scrollCleanupRef.current?.();
+    try {
+      const win = iframe.contentWindow;
+      const doc = iframe.contentDocument;
+      if (!win || !doc) return;
+      const onScroll = () => props.onFrameScroll(frame.uid);
+      win.addEventListener("scroll", onScroll, { passive: true });
+      scrollCleanupRef.current = () => win.removeEventListener("scroll", onScroll);
+    } catch {
+      // Cross-origin frame: browsers forbid scripting its scroll.
+      // Sync scroll simply does not apply to this frame — the canvas
+      // note says so plainly.
+    }
+  };
+
+  const badge = frame.paused
+    ? { text: "Paused", className: "frame-badge paused" }
+    : loadState === "live"
+      ? { text: "Live", className: "frame-badge live" }
+      : loadState === "slow"
+        ? { text: "Slow or blocked — check frame", className: "frame-badge slow" }
+        : { text: "Loading…", className: "frame-badge" };
+
+  return (
+    <article className={`frame-card${focused ? " focused" : ""}`} aria-label={`${device.name} frame`}>
+      <div className="frame-head">
+        <h3>{device.name}</h3>
+        <span className="frame-dims mono">
+          {w} × {h} CSS px · DPR {device.dpr} · shown at {Math.round(scale * 100)}%
+        </span>
+        <span className={badge.className} role="status">
+          {badge.text}
+        </span>
+      </div>
+      <FrameToolbar
+        frame={frame}
+        deviceName={device.name}
+        focused={focused}
+        isFirst={index === 0}
+        isLast={index === total - 1}
+        onFocus={() => props.onFocusToggle(frame.uid)}
+        onRotate={() => toggleRotate(frame.uid)}
+        onTogglePause={() => togglePause(frame.uid)}
+        onReload={() => reloadFrame(frame.uid)}
+        onDuplicate={() => {
+          duplicateFrame(frame.uid);
+          toast(`${device.name} duplicated.`);
+        }}
+        onMove={(direction) => moveFrame(frame.uid, direction)}
+        onRemove={() => {
+          removeFrame(frame.uid);
+          toast(`${device.name} removed — undo restores it.`);
+        }}
+      />
+      <div className="frame-viewport" style={{ width: display.w + 12 }}>
+        {frame.paused ? (
+          <div className="frame-paused" style={{ width: display.w, height: Math.min(display.h, 420) }}>
+            <p>
+              <strong>{device.name} paused.</strong>
+              <br />
+              The live frame is unmounted to free memory.
+            </p>
+            <button type="button" className="btn small" onClick={() => togglePause(frame.uid)}>
+              Resume frame
+            </button>
+          </div>
+        ) : (
+          <div className="frame-scaler" style={{ width: display.w, height: display.h }}>
+            <iframe
+              key={frame.reloadKey ?? 0}
+              ref={(element) => {
+                iframeRef.current = element;
+                props.registerIframe(frame.uid, element);
+              }}
+              title={`${device.name} preview of ${previewLabel(mode, url)} at ${w} by ${h} CSS pixels`}
+              width={w}
+              height={h}
+              style={{ transform: `scale(${scale})` }}
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              referrerPolicy="no-referrer"
+              onLoad={handleLoad}
+              {...(mode === "demo" ? { srcDoc: DEMO_HTML } : { src: url })}
+            />
+            {grid && <div className="overlay-grid" aria-hidden="true" />}
+            {safe && <div className="overlay-safe" aria-hidden="true" />}
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}

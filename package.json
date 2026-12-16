@@ -1,0 +1,53 @@
+{
+  "name": "everywidth",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Everywidth \u2014 see your site at every width. Free responsive preview across phones, tablets, laptops and desktops.",
+  "license": "MIT",
+  "author": "Femi Sowemimo",
+  "homepage": "https://everywidth-xi.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/femisowems/everywidth.git"
+  },
+  "bugs": {
+    "url": "https://github.com/femisowems/everywidth/issues"
+  },
+  "keywords": [
+    "responsive-design",
+    "viewport",
+    "nextjs",
+    "react",
+    "typescript",
+    "accessibility",
+    "web-development"
+  ],
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "lint": "eslint .",
+    "start": "next start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "15.5.31",
+    "react": "19.1.2",
+    "react-dom": "19.1.2",
+    "zustand": "5.0.5"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "3.3.1",
+    "@types/node": "22.15.30",
+    "@types/react": "19.1.6",
+    "@types/react-dom": "19.1.6",
+    "eslint": "9.28.0",
+    "eslint-config-next": "15.5.31",
+    "typescript": "5.8.3",
+    "vitest": "3.2.4"
+  }
+}

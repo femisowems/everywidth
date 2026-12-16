@@ -10,16 +10,6 @@ or separate modes.
   (MIT licence), deployed on Vercel with `main` as the production branch.
 - **Live:** <https://everywidth-xi.vercel.app> · **Version:** 1.0.0
   (see [`CHANGELOG.md`](CHANGELOG.md)).
-
-> **Launch status (2026-12-15):** the live URL above currently serves the
-> previous direct Vercel deployment. The workspace-only source described
-> here is verified and ready, but uploading it to GitHub still returns
-> `403 Resource not accessible by integration` even though the Muse
-> GitHub App covers all repositories — so the repo does not yet contain
-> this codebase, there is no `develop` branch or CI run yet, and
-> production does not yet redeploy from `main`. See
-> [`docs/RELEASE.md`](docs/RELEASE.md) for the exact blocker and the
-> finish checklist; this note comes out once the push lands.
   Repository description: “See your site at every width — a free responsive
   preview workspace.”
   Topics: `responsive-design`, `viewport`, `nextjs`, `react`,

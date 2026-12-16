@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and usage help
+    url: https://github.com/femisowems/everywidth/blob/main/README.md
+    about: Start with the README — blank frames, localhost, sync scroll and screenshots are explained there.
+  - name: Security reports
+    url: https://github.com/femisowems/everywidth/blob/main/SECURITY.md
+    about: Please report vulnerabilities privately as described in SECURITY.md, not in a public issue.
