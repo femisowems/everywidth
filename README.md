@@ -257,7 +257,7 @@ Key rules:
 - CI (`.github/workflows/ci.yml`) is defined to run install,
   placeholder-marker check, typecheck, lint, tests, and production build
   on PRs to `develop`/`main` and pushes to both, with npm caching.
-  Status 2026-12-15: the workflow file is not on GitHub yet — creating it
+  Status 2026-12-16: the workflow file is not on GitHub yet — creating it
   through the Muse GitHub App still returns
   `403 Resource not accessible by integration` at tree creation even after
   the Workflows permission approval, so the App's Workflows write access
@@ -265,6 +265,14 @@ Key rules:
   file manually in GitHub), the same checks are run locally before merge:
   `npm ci`, typecheck, lint, tests, production build. See
   `docs/RELEASE.md`.
+- Latest release 2026-12-16: breakpoint-ruler edge-label fix shipped via
+  fix PR #6 into `develop` (`f6ba6f4`) and release PR #7 into `main`
+  (`f075fa5`); Vercel production is READY from `main` at
+  https://everywidth-xi.vercel.app. Live verification: home, sitemap,
+  robots and manifest return 200; production-asset geometry at
+  1440/1024/768/390/320px shows the ruler track inset 18px both sides,
+  “320” and “1920” fully visible, no intermediate-label collisions, zero
+  horizontal overflow, and 8 default frames.
 - See `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
 
 ## Deployment (Vercel)
