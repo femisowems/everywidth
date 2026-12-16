@@ -132,8 +132,12 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   const { toast } = useToasts();
   const targetsRef = useRef(new Map<number, CaptureTarget>());
   const shellRef = useRef<HTMLElement | null>(null);
-  const [focusedUid, setFocusedUid] = useState<number | null>(null);
-  const [labelled, setLabelled] = useState(true);
+  // Focused frame + labelled/clean live in the store so they persist
+  // and restore exactly across reload/reopen (see lib/store.ts).
+  const focusedUid = useEverywidthStore((s) => s.focusedUid);
+  const setFocusedUid = useEverywidthStore((s) => s.setFocusedUid);
+  const labelled = useEverywidthStore((s) => s.captureLabelled);
+  const setLabelled = useEverywidthStore((s) => s.setCaptureLabelled);
   const [busy, setBusy] = useState<string | null>(null);
   const [progress, setProgress] = useState<CaptureProgress | null>(null);
   const cancelRef = useRef<{ cancelled: boolean }>({ cancelled: false });

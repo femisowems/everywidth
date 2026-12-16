@@ -56,6 +56,9 @@ export function encodeShareState(data: WorkspaceData): string {
     customH: data.customH,
     customEnabled: data.customEnabled,
     routerMode: data.routerMode,
+    frameStates: data.frameStates,
+    focusedIndex: data.focusedIndex,
+    captureLabelled: data.captureLabelled,
   };
   return `#s=${toBase64Url(JSON.stringify(payload))}`;
 }
@@ -112,6 +115,29 @@ export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
     input.routerMode === "proxy"
   ) {
     data.routerMode = input.routerMode;
+  }
+  if (Array.isArray(input.frameStates)) {
+    data.frameStates = input.frameStates.map((entry) =>
+      isRecord(entry)
+        ? {
+            ...(entry.rotated === true ? { rotated: true } : {}),
+            ...(entry.paused === true ? { paused: true } : {}),
+          }
+        : {},
+    );
+  }
+  if (
+    typeof input.focusedIndex === "number" &&
+    Number.isInteger(input.focusedIndex) &&
+    input.focusedIndex >= 0 &&
+    input.focusedIndex < data.frames.length
+  ) {
+    data.focusedIndex = input.focusedIndex;
+  } else {
+    data.focusedIndex = null;
+  }
+  if (typeof input.captureLabelled === "boolean") {
+    data.captureLabelled = input.captureLabelled;
   }
   if (typeof input.customW === "number") data.customW = input.customW;
   if (typeof input.customH === "number") data.customH = input.customH;

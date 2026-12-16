@@ -23,6 +23,8 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   const setReduceMotion = useEverywidthStore((s) => s.setReduceMotion);
   const hydrate = useEverywidthStore((s) => s.hydrate);
   const resetAll = useEverywidthStore((s) => s.resetAll);
+  const resetScreensToDefault = useEverywidthStore((s) => s.resetScreensToDefault);
+  const frameCount = useEverywidthStore((s) => s.frames.length);
   const { toast, confirm } = useToasts();
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -146,6 +148,28 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
               }}
             />
           </div>
+        </div>
+
+        <div className="rowline">
+          <div>
+            <strong>Reset screens to default</strong>
+            <p>
+              Back to two devices per category (8 frames) from your current {frameCount}{" "}
+              open. URL, preview mode and preferences are kept; undo restores your screens.
+              Your exact setup otherwise restores automatically on reload.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => {
+              resetScreensToDefault();
+              toast("Screens reset to the default two per category — 8 frames.");
+              onClose();
+            }}
+          >
+            Reset screens
+          </button>
         </div>
 
         <div className="rowline">

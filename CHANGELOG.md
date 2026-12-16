@@ -8,6 +8,20 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- Exact session restore across reload/reopen: last preview/router mode,
+  URL/demo, which screens are open and how many (order, custom
+  frames/sizes, per-frame rotate/pause), focused frame, orientation,
+  zoom/density, overlays, custom width & sweep enabled state, and
+  capture labelled/clean preference all persist (flushed on
+  pagehide/visibilitychange as well as debounced) and restore exactly.
+  Intentional customized layouts are respected — 1/4/8/11 screens, even
+  an empty canvas — while stale uncustomized "launch" state still
+  migrates to the two-per-category default. New **Reset screens · 8
+  default** action (toolbar, Settings, command palette; undoable, keeps
+  URL/mode/preferences). Share links carry screens/focus/mode too.
+  Reload-restore tests cover 1/4/8/11 screens, mode changes, custom
+  frames, focused frame, stale state, and reset.
+
 - Hybrid preview router: **Auto route** (default; Live iframe for
   embeddable/localhost/staging/demo, Screenshot mode for header-blocked
   sites), explicit **Live / Screenshot / Extension unblock / Proxy

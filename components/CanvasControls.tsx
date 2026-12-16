@@ -48,6 +48,8 @@ export function CanvasControls() {
   };
   const undo = useEverywidthStore((s) => s.undo);
   const redo = useEverywidthStore((s) => s.redo);
+  const frameCount = useEverywidthStore((s) => s.frames.length);
+  const resetScreensToDefault = useEverywidthStore((s) => s.resetScreensToDefault);
 
   const toggles = [
     { flag: "grid" as const, label: "Grid", value: grid, title: "12-column layout grid overlay" },
@@ -150,6 +152,23 @@ export function CanvasControls() {
       </div>
 
       <CaptureMenu />
+
+      <div className="ctl-group">
+        <span className="lbl">Screens · {frameCount} open</span>
+        <div className="toggle-row">
+          <button
+            type="button"
+            className="chip"
+            title="Restore the default two devices per category (8 frames). URL, preview mode and preferences are kept; undo brings your screens back."
+            onClick={() => {
+              resetScreensToDefault();
+              toast("Screens reset to the default two per category — 8 frames. URL and mode kept.");
+            }}
+          >
+            Reset screens · 8 default
+          </button>
+        </div>
+      </div>
 
       <div className="ctl-group">
         <span className="lbl">Layout history</span>
