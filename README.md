@@ -366,8 +366,17 @@ Key rules:
   `develop → main`. Delete head branches after merge (auto-delete on), and
   after a release merge verify `develop` still exists — recreate it from
   `main` if auto-delete removed it.
-- Protect `main` and `develop`: PR required, CI must pass, branch up to
-  date, no force-push/deletion/bypass.
+- Protect `main` and `develop`: PR required (0 approvals), CI must pass
+  once it exists, branch up to date, no force-push/deletion/bypass, plus
+  auto-delete head branches after merge. **Status verified 2026-12-16:
+  not yet applied** — GitHub lists both `main` (`8f20fe5`) and `develop`
+  (`21705b6`) as `protected: false` (`develop` exists), and merged head
+  branches are still present. The Muse GitHub connector has no
+  branch-protection/settings tool and the local `gh` CLI is
+  unauthenticated, so this is an owner Settings step; exact clicks are
+  recorded in [`docs/RELEASE.md`](docs/RELEASE.md) §2. The required
+  status check is added to both rules only after `ci.yml` lands (below)
+  — protection is not weakened to work around that blocker.
 - Conventional, scoped commits; PR commits carry the Copilot co-author
   trailer. The PR template covers summary, screenshots/video, test plan,
   accessibility checks, performance/iframe-budget notes, and rollback.
