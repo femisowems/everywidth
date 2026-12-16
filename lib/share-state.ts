@@ -1,3 +1,4 @@
+import { isStaleLaunchLayout, presetById } from "./devices";
 import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "./types";
 
 /**
@@ -5,15 +6,16 @@ import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "./types";
  *
  * A share link carries the whole setup in the URL fragment (`#s=…`), so
  * sharing needs no account, no database, and no upload — the fragment
- * never reaches a server. Current version is 2; version 1 links (from
- * the first public build) must keep restoring, so decoding migrates
+ * never reaches a server. Current version is 3 (adds framesCustomized,
+ * so a stale saved "launch" layout can be told apart from an intentional
+ * one); version 1/2 links must keep restoring, so decoding migrates
  * forward and sanitizes anything unexpected instead of throwing.
  */
 
-export const SHARE_STATE_VERSION = 2;
+export const SHARE_STATE_VERSION = 3;
 
-interface SharePayloadV2 extends Omit<WorkspaceData, "recent" | "theme" | "reduceMotion"> {
-  v: 2;
+interface SharePayloadV3 extends Omit<WorkspaceData, "recent" | "theme" | "reduceMotion"> {
+  v: 3;
 }
 
 function toBase64Url(text: string): string {
@@ -35,12 +37,13 @@ function fromBase64Url(encoded: string): string {
 
 /** Encode workspace data as a `#s=…` fragment. Recent URLs and theme stay private to the sender. */
 export function encodeShareState(data: WorkspaceData): string {
-  const payload: SharePayloadV2 = {
+  const payload: SharePayloadV3 = {
     v: SHARE_STATE_VERSION,
     mode: data.mode,
     url: data.url,
     preset: data.preset,
     frames: data.frames,
+    framesCustomized: data.framesCustomized,
     landscape: data.landscape,
     zoom: data.zoom,
     density: data.density,
@@ -71,7 +74,16 @@ export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
   if (input.mode === "demo" || input.mode === "url") data.mode = input.mode;
   if (typeof input.url === "string") data.url = input.url;
   if (data.mode === "url" && !data.url) data.mode = "demo";
-  if (typeof input.preset === "string") data.preset = input.preset;
+  const explicitPreset = typeof input.preset === "string";
+  if (explicitPreset) data.preset = input.preset as string;
+  if (typeof input.framesCustomized === "boolean") {
+    data.framesCustomized = input.framesCustomized;
+  } else if (!explicitPreset && Array.isArray(input.frames) && input.frames.length > 0) {
+    // Legacy payload with frames but no preset claim: the frames were
+    // chosen somehow — respect them instead of migrating to the default.
+    data.framesCustomized = true;
+    data.preset = "";
+  }
   if (Array.isArray(input.frames)) {
     data.frames = input.frames.filter(
       (f): f is WorkspaceData["frames"][number] =>
@@ -92,13 +104,20 @@ export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
   }
   if (typeof input.customW === "number") data.customW = input.customW;
   if (typeof input.customH === "number") data.customH = input.customH;
+  // Schema v3 migration: a stale "launch" layout (saved under an older
+  // default, never customized) restores the current two-per-category
+  // default instead of collapsing the workspace to whatever it held.
+  if (isStaleLaunchLayout(data.preset, data.frames, data.framesCustomized)) {
+    const launch = presetById("launch");
+    if (launch) data.frames = structuredClone(launch.specs);
+  }
   return data;
 }
 
 /**
  * Decode a `#s=…` fragment (or a full URL containing one). Returns null
  * when there is no share payload; never throws on malformed input.
- * Version 1 payloads are migrated by the sanitizer's defaults.
+ * Version 1/2 payloads are migrated by the sanitizer's defaults.
  */
 export function decodeShareState(hash: string): WorkspaceData | null {
   const match = /#s=([A-Za-z0-9\-_]+)/.exec(hash ?? "");

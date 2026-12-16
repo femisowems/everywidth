@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { bandFor, DEVICES, deviceById, frameDims, PRESETS, presetById } from "../devices";
 import {
   aspectRatio,
+  capScaleToWidth,
   clampCustomWidth,
   fitScale,
   frameScale,
   liveFrameBudget,
   scaledSize,
+  sweepPreviewScale,
   sweepWidthAt,
 } from "../engine";
 
@@ -89,6 +91,27 @@ describe("preview engine geometry", () => {
     expect(sweepWidthAt(0.5)).toBe(1120);
     expect(sweepWidthAt(-1)).toBe(320);
     expect(sweepWidthAt(2)).toBe(1920);
+  });
+
+  it("caps frame display scale to the canvas column (no overlap at any zoom)", () => {
+    // Desktop at 100% zoom in a ~1064px canvas column shrinks to fit.
+    expect(capScaleToWidth(1, 1920, 1052)).toBeCloseTo(1052 / 1920);
+    // Frames that already fit keep their scale.
+    expect(capScaleToWidth(0.49, 1512, 1052)).toBe(0.49);
+    expect(capScaleToWidth(1, 402, 1052)).toBe(1);
+    // Unmeasured canvas leaves the scale alone.
+    expect(capScaleToWidth(1, 1920, 0)).toBe(1);
+  });
+
+  it("keeps the sweep preview compact and height-capped in the sidebar", () => {
+    // 320px sweep in a ~254px sidebar stage: capped by height, not 800px tall.
+    const scale = sweepPreviewScale(320, 218, 800);
+    expect(Math.round(800 * scale)).toBeLessThanOrEqual(380);
+    expect(Math.round(320 * scale)).toBeLessThanOrEqual(218);
+    // Wide sweep widths shrink to the stage width.
+    expect(Math.round(1920 * sweepPreviewScale(1920, 218, 800))).toBeLessThanOrEqual(218);
+    // Never upscales.
+    expect(sweepPreviewScale(320, 2000, 800)).toBeLessThanOrEqual(1);
   });
 
   it("clamps custom widths and reports the live-frame budget", () => {

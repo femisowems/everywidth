@@ -6,6 +6,23 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Overlapping workspace layout: the sidebar/canvas grid, panels, toolbar,
+  device library and frame cards are now fully contained
+  (`min-width: 0` / `max-width: 100%` throughout, wrapping frame toolbars
+  and library items), frame display scale is capped to the canvas column
+  at any zoom, and breakpoint-ruler labels thin out instead of colliding.
+- Breakpoint sweep preview is now a compact, height-capped stage labelled
+  "one resizable viewport — not a device frame", with play/pause,
+  −40/+40px steppers, pin-this-width and a width/breakpoint readout,
+  instead of a full-height phone-looking screen in the sidebar.
+- Stale saved "launch" layouts (schema v3): a saved layout still claiming
+  the Launch check preset but no longer matching it — and never
+  intentionally customized — migrates back to the current
+  two-per-category / 8-frame default. Intentional removals, additions and
+  reorders are marked customized and respected exactly as saved.
+
 ### Changed
 
 - Default workspace (Launch check preset) now opens with two devices per

@@ -48,6 +48,14 @@ export interface WorkspaceData {
   url: string;
   preset: string;
   frames: FrameSpec[];
+  /**
+   * True once the user intentionally adds/removes/duplicates/reorders
+   * frames (or picks a non-default preset). A saved "launch" layout that
+   * no longer matches the launch preset WITHOUT this flag is stale state
+   * from an older default and is migrated back to the current default;
+   * a customized layout is always respected exactly as saved.
+   */
+  framesCustomized: boolean;
   landscape: boolean;
   zoom: Zoom;
   density: Density;
@@ -68,6 +76,7 @@ export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
   url: "",
   preset: "launch",
   frames: [],
+  framesCustomized: false,
   landscape: false,
   zoom: "fit",
   density: "comfortable",

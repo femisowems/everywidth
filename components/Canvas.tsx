@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { liveFrameBudget } from "@/lib/engine";
 import { useEverywidthStore } from "@/lib/store";
 import { BreakpointRuler } from "./BreakpointRuler";
@@ -23,6 +23,23 @@ export function Canvas() {
   const mode = useEverywidthStore((s) => s.mode);
 
   const [focusedUid, setFocusedUid] = useState<number | null>(null);
+  // Measured canvas width: frames cap their display scale to this, so no
+  // frame can ever be wider than its column (the overlap in the wild).
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  useEffect(() => {
+    const element = canvasRef.current;
+    if (!element) return;
+    const measure = () => setAvailableWidth(element.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [frames.length]);
   const iframesRef = useRef(new Map<number, HTMLIFrameElement>());
   const syncingRef = useRef(false);
 
@@ -87,7 +104,7 @@ export function Canvas() {
           <p>Add a device from the library, pick a preset, or undo to bring the last set back.</p>
         </div>
       ) : (
-        <div className="canvas">
+        <div className="canvas" ref={canvasRef}>
           {frames.map((frame, index) => (
             <DeviceFrame
               key={frame.uid}
@@ -95,6 +112,7 @@ export function Canvas() {
               index={index}
               total={frames.length}
               focused={focusedUid === frame.uid}
+              availableWidth={availableWidth}
               onFocusToggle={(uid) => setFocusedUid((current) => (current === uid ? null : uid))}
               registerIframe={registerIframe}
               onFrameScroll={onFrameScroll}

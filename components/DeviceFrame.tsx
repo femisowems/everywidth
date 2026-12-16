@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEMO_HTML } from "@/lib/demo";
 import { frameDims } from "@/lib/devices";
-import { frameScale, scaledSize } from "@/lib/engine";
+import { capScaleToWidth, frameScale, scaledSize } from "@/lib/engine";
 import { useEverywidthStore } from "@/lib/store";
 import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
@@ -15,6 +15,8 @@ interface DeviceFrameProps {
   index: number;
   total: number;
   focused: boolean;
+  /** Measured canvas width; display scale is capped to fit inside it. */
+  availableWidth?: number;
   onFocusToggle: (uid: number) => void;
   registerIframe: (uid: number, element: HTMLIFrameElement | null) => void;
   onFrameScroll: (uid: number) => void;
@@ -46,7 +48,14 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const { toast } = useToasts();
 
   const { w, h, device } = frameDims(frame, landscape);
-  const scale = frameScale({ w, h, kind: device.kind, zoom, density, landscape, focused });
+  const rawScale = frameScale({ w, h, kind: device.kind, zoom, density, landscape, focused });
+  // No-overlap cap: never display wider than the canvas column (minus the
+  // device bezel padding), whatever the zoom. The header labels the
+  // actual shown percentage, so the cap is honest, not hidden clipping.
+  const scale =
+    props.availableWidth && props.availableWidth > 24
+      ? capScaleToWidth(rawScale, w, props.availableWidth - 12)
+      : rawScale;
   const display = scaledSize(w, h, scale);
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
