@@ -8,6 +8,7 @@ import { decodeShareState, encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { effectiveRouterMode, routerModeLabel } from "@/lib/router";
 import { normalizeUrl } from "@/lib/url";
+import { BlockedDialog } from "./BlockedDialog";
 import { CaptureProvider, useCapture } from "./Capture";
 import { Canvas } from "./Canvas";
 import { CanvasControls } from "./CanvasControls";
@@ -178,6 +179,12 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           toast(
             `Preview mode: ${routerModeLabel(next.routerMode)}${next.routerMode === "auto" ? ` → ${routerModeLabel(eff)}` : ""}.`,
           );
+          if (
+            next.routerVerdict.status === "blocked" &&
+            (next.routerMode === "live" || next.routerMode === "extension")
+          ) {
+            next.openBlockedExplanation("blocked");
+          }
           break;
         }
         case "share": {
@@ -301,6 +308,34 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         run: () => store().setRouterMode("screenshot"),
       },
       {
+        id: "blocked-why",
+        label: "Why can't this site be shown?",
+        hint: "router",
+        run: () => {
+          const state = store();
+          if (state.mode !== "url") {
+            toast("Load a site first — the demo page always shows.");
+            return;
+          }
+          if (state.routerVerdict.status === "embeddable" && state.slowFrameUids.length === 0) {
+            toast("This site allows embedding — live frames should load, no popup needed.");
+            return;
+          }
+          // Let the palette dialog close first so popups never stack.
+          window.setTimeout(() => {
+            const current = store();
+            current.openBlockedExplanation(
+              current.routerVerdict.status === "blocked"
+                ? "blocked"
+                : current.slowFrameUids.length > 0
+                  ? "slow"
+                  : "unknown",
+              true,
+            );
+          }, 60);
+        },
+      },
+      {
         id: "router-extension",
         label: "Preview mode: Extension unblock",
         hint: "router",
@@ -397,6 +432,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       </div>
 
 
+      <BlockedDialog />
       <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </>

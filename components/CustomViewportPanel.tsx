@@ -5,6 +5,7 @@ import { DEMO_HTML } from "@/lib/demo";
 import { BREAKPOINTS, bandFor } from "@/lib/devices";
 import { CUSTOM_MAX, CUSTOM_MIN, sweepPreviewScale, sweepWidthAt } from "@/lib/engine";
 import { effectiveRouterMode } from "@/lib/router";
+import { showWhyButtons } from "@/lib/blocked";
 import { useEverywidthStore } from "@/lib/store";
 import { previewLabel } from "@/lib/url";
 import { useCapture } from "./Capture";
@@ -36,6 +37,8 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
   const url = useEverywidthStore((s) => s.url);
   const routerMode = useEverywidthStore((s) => s.routerMode);
   const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const anySlow = useEverywidthStore((s) => s.slowFrameUids.length > 0);
+  const openBlockedExplanation = useEverywidthStore((s) => s.openBlockedExplanation);
   const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
   const sweepPlaceholder =
     mode === "url" && (effective === "screenshot" || effective === "proxy")
@@ -290,6 +293,22 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
         <div className="sweep-stage-head">
           <strong>Breakpoint sweep preview</strong>
           <span>One resizable viewport — not a device frame.</span>
+          {showWhyButtons({ mode, verdict: verdictStatus, anySlow }) && (
+            <button
+              type="button"
+              className="why-btn"
+              aria-haspopup="dialog"
+              aria-label="Why this site can't be viewed live in the sweep preview"
+              onClick={() =>
+                openBlockedExplanation(
+                  verdictStatus === "blocked" ? "blocked" : anySlow ? "slow" : "unknown",
+                  true,
+                )
+              }
+            >
+              Why?
+            </button>
+          )}
         </div>
         <div
           className="frame-viewport sweep-viewport"
@@ -308,6 +327,21 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
                 The sweep preview needs a live frame. Switch to Live iframe or Extension
                 unblock to sweep this site, or use guided capture in Screenshot mode.
               </span>
+              {showWhyButtons({ mode, verdict: verdictStatus, anySlow }) && (
+                <button
+                  type="button"
+                  className="why-btn"
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    openBlockedExplanation(
+                      verdictStatus === "blocked" ? "blocked" : anySlow ? "slow" : "unknown",
+                      true,
+                    )
+                  }
+                >
+                  Why?
+                </button>
+              )}
             </div>
           ) : (
           <div

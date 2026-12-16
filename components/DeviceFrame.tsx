@@ -41,6 +41,8 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const proxyEnabled = useEverywidthStore((s) => s.proxyEnabled);
   const setRouterMode = useEverywidthStore((s) => s.setRouterMode);
   const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const openBlockedExplanation = useEverywidthStore((s) => s.openBlockedExplanation);
+  const setSlowFrame = useEverywidthStore((s) => s.setSlowFrame);
   const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
   const placeholderMode =
     mode === "url" && (effective === "screenshot" || effective === "proxy")
@@ -84,6 +86,15 @@ export function DeviceFrame(props: DeviceFrameProps) {
     }, 7000);
     return () => window.clearTimeout(timer);
   }, [mode, url, frame.reloadKey, frame.paused, placeholderMode]);
+
+  // A frame stuck loading is labelled slow-or-blocked and explains
+  // itself once per site (softer copy unless headers say blocked).
+  useEffect(() => {
+    const slow = loadState === "slow" && mode === "url" && !frame.paused && !placeholderMode;
+    setSlowFrame(frame.uid, slow);
+    if (slow) openBlockedExplanation("slow");
+    return () => setSlowFrame(frame.uid, false);
+  }, [loadState, mode, frame.paused, frame.uid, placeholderMode, setSlowFrame, openBlockedExplanation]);
 
   useEffect(() => {
     return () => {
@@ -151,6 +162,36 @@ export function DeviceFrame(props: DeviceFrameProps) {
             ? { text: "Slow or blocked — check frame", className: "frame-badge slow" }
             : { text: "Loading…", className: "frame-badge" };
 
+  const host = (() => {
+    try {
+      return url ? new URL(url).hostname : "";
+    } catch {
+      return "";
+    }
+  })();
+  const showWhy =
+    mode === "url" &&
+    !frame.paused &&
+    (verdictStatus === "blocked" || verdictStatus === "unknown" || loadState === "slow") &&
+    !(effective === "extension" && extensionDetected && loadState === "live");
+  const whyButton = showWhy ? (
+    <button
+      type="button"
+      className="why-btn"
+      aria-haspopup="dialog"
+      title="Why can't this site be viewed live here?"
+      aria-label={`Why ${host || "this site"} can't be viewed live in the ${device.name} frame`}
+      onClick={() =>
+        openBlockedExplanation(
+          verdictStatus === "blocked" ? "blocked" : loadState === "slow" ? "slow" : "unknown",
+          true,
+        )
+      }
+    >
+      Why?
+    </button>
+  ) : null;
+
   return (
     <article className={`frame-card${focused ? " focused" : ""}`} aria-label={`${device.name} frame`}>
       <div className="frame-head">
@@ -161,6 +202,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
         <span className={badge.className} role="status">
           {badge.text}
         </span>
+        {whyButton}
       </div>
       <FrameToolbar
         frame={frame}
@@ -209,6 +251,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
                   <a className="btn ghost small" href={url} target="_blank" rel="noreferrer">
                     Open original ↗
                   </a>
+                  {whyButton}
                 </span>
               </>
             ) : (
@@ -239,6 +282,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
                   >
                     Use Screenshot instead
                   </button>
+                  {whyButton}
                 </span>
               </>
             )}
