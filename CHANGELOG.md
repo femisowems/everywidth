@@ -6,6 +6,22 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Screencapture: PNG capture of the canvas, focused/selected frame,
+  all frames as a contact sheet, or all frames as individual PNGs —
+  toolbar Capture menu, per-frame Capture button, sweep capture, and
+  `P` / `⇧P` shortcuts. Labelled (device/viewport/URL/timestamp header
+  + breakpoint ruler) or clean output, preview modal with metadata,
+  Download PNG, Copy image where supported, Retake/Cancel, and
+  `everywidth-<device>-<width>x<height>-<timestamp>.png` /
+  `everywidth-canvas-<timestamp>.png` filenames. Demo and same-origin
+  frames render directly; cross-origin sites use the browser's
+  tab-capture permission flow (`getDisplayMedia`, choose "This tab"),
+  cropped to the frame or canvas — silent cross-origin screenshots
+  are not possible and are never claimed. Unit tests cover filenames,
+  method choice, contact-sheet layout, crop math, and metadata.
+
 ### Fixed
 
 - Breakpoint-ruler edge labels: the ruler track is inset 18px on both

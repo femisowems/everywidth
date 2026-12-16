@@ -19,6 +19,8 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "rotate", keys: "R", label: "Rotate phones & tablets (landscape)" },
   { id: "sweep", keys: "S", label: "Play / pause breakpoint sweep" },
   { id: "share", keys: "C", label: "Copy share link" },
+  { id: "capture", keys: "P", label: "Capture canvas as PNG" },
+  { id: "capture-sheet", keys: "⇧P", label: "Capture all frames as a contact sheet" },
   { id: "help", keys: "?", label: "Show keyboard shortcuts" },
   { id: "escape", keys: "Esc", label: "Close dialog / clear focus" },
 ];
@@ -48,6 +50,8 @@ export function matchShortcut(event: KeyboardEvent): string | null {
       return "sweep";
     case "c":
       return "share";
+    case "p":
+      return event.shiftKey ? "capture-sheet" : "capture";
     case "?":
       return "help";
     case "escape":

@@ -31,6 +31,15 @@ or separate modes.
   height-capped preview stage (one resizable viewport, not a device
   frame) with play/pause, −40/+40px steppers, pin-this-width, breakpoint
   chips, and reduced-motion manual stepping.
+- **Screencapture** — PNG capture of the canvas, the focused/selected
+  frame, every frame as a contact sheet, or every frame as individual
+  PNGs (toolbar Capture menu, per-frame Capture button, sweep capture,
+  `P` / `⇧P`). Labelled captures add a device/viewport/URL/timestamp
+  header and breakpoint ruler; clean captures are image-only. Filenames:
+  `everywidth-<device>-<width>x<height>-<timestamp>.png` and
+  `everywidth-canvas-<timestamp>.png`. Preview modal with metadata,
+  Download PNG, Copy image (where supported), Retake and Cancel. See
+  "Screencapture, honestly" below for the two methods and their limits.
 - **Share state** — versioned `#s=…` fragment links restore the exact
   setup; v1 links still restore, and retired fields in older payloads are
   ignored. Schema-versioned localStorage persistence with migration;
@@ -96,6 +105,8 @@ everywhere); every action is also reachable by pointer.
 | `R` | Rotate phones & tablets (landscape) |
 | `S` | Play / pause breakpoint sweep |
 | `C` | Copy share link |
+| `P` | Capture canvas as PNG |
+| `⇧P` | Capture all frames as a contact sheet |
 | `?` | Show keyboard shortcuts |
 | `Esc` | Close dialog / clear focus |
 
@@ -150,7 +161,7 @@ page loads with no URL and no network dependency. Deep links may carry
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint (Next core-web-vitals + TypeScript) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest unit tests (URL, share-state, devices, engine) |
+| `npm test` | Vitest unit tests (URL, share-state, devices, engine, capture) |
 | `npm run test:watch` | Vitest in watch mode |
 
 ## Environment variables
@@ -177,7 +188,8 @@ app/                  # App Router: the workspace at /
 components/           # WorkspaceApp/AppShell/TopBar, UrlBar, PresetBar,
                       # CanvasControls, DeviceLibrary, Canvas, DeviceFrame,
                       # FrameToolbar, BreakpointRuler, CustomViewportPanel,
-                      # CommandPalette, SettingsPanel, Toasts
+                      # Capture (menu + preview modal), CommandPalette,
+                      # SettingsPanel, Toasts
 lib/                  # framework-agnostic core, unit-tested
   types.ts            #   shared workspace/frame/canvas types
   devices.ts          #   catalogue (23) + presets (6) + breakpoints
@@ -189,6 +201,8 @@ lib/                  # framework-agnostic core, unit-tested
   engine.ts           #   fit scale, aspect, sweep easing, live-frame budget
   demo.ts             #   built-in responsive demo page (srcdoc)
   shortcuts.ts        #   keyboard shortcut map
+  capture.ts          #   screencapture: rendered + tab-capture methods,
+                      #   filenames, contact-sheet layout, metadata
   __tests__/          #   Vitest specs for the modules above
 public/               # manifest.webmanifest, icon.svg
 .github/              # CI, PR template, issue templates, Dependabot
@@ -234,8 +248,28 @@ Key rules:
   paths.
 - **Sync scroll** works only where the browser allows scripting a frame
   (demo and same-origin pages). Cross-origin frames scroll independently.
-- **No cross-origin screenshots.** A web page cannot capture other sites'
-  frames, so Everywidth does not pretend to.
+- **Screencapture, honestly.** A web page cannot silently screenshot
+  another site, so Everywidth uses the two methods browsers actually
+  allow, and labels which one produced each PNG:
+  - *Rendered* (built-in demo and same-origin pages): the frame DOM is
+    serialized with computed styles inlined and rasterized at the exact
+    CSS viewport size (up to 2×). Web fonts may fall back and
+    cross-origin images inside the page may be blank — an SVG image
+    cannot load external resources. The preview modal notes this.
+  - *Tab capture* (cross-origin sites, including localhost on another
+    port): the browser's screen-capture permission picker
+    (`getDisplayMedia`) — choose "This tab" — grabs one frame, cropped
+    to the device frame or canvas. Cancelling the picker cancels the
+    capture; nothing is taken. Only the visible tab area is captured,
+    so frames below the fold need a scroll, a zoom-out, or an
+    individual capture; truncation is flagged in the metadata.
+    Contact sheets and all-frames individual PNGs need rendered frames,
+    so for cross-origin sites Everywidth captures the visible canvas
+    instead and says so, or captures frames one permission at a time.
+    Some browsers (notably iOS Safari) and some embedding pages block
+    tab capture entirely; rendered capture still works there for the
+    demo. Paused frames capture as labelled placeholders, never as
+    fake page content.
 - **Simulation ≠ hardware.** Accurate CSS sizes in your browser's engine
   catch layout/breakpoint/overflow bugs, not Safari-on-iOS quirks, real
   touch behaviour, or device performance. Keep a real-device pass for

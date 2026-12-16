@@ -390,3 +390,54 @@ kbd {
   body { background: #fff; color: #000; }
   .wrap { max-width: none; }
 }
+
+/* ---------- screencapture ---------- */
+.capture-menu { position: relative; }
+.capture-button { display: inline-flex; align-items: center; gap: 7px; }
+.capture-button[aria-expanded="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+.capture-pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
+  width: min(360px, 92vw); background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  padding: 8px; display: grid; gap: 2px;
+}
+.capture-pop > button {
+  display: grid; gap: 1px; text-align: left; border: 1px solid transparent;
+  background: transparent; border-radius: 10px; padding: 10px 12px;
+  font-weight: 700; min-height: 44px;
+}
+.capture-pop > button:hover, .capture-pop > button:focus-visible {
+  background: var(--violet-soft); border-color: var(--violet);
+}
+.capture-pop > button small { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+.capture-hint {
+  margin: 8px 4px 4px; padding: 10px 12px; border-radius: 10px;
+  background: var(--amber-soft); border: 1px solid var(--amber);
+  color: var(--ink); font-size: 0.85rem; line-height: 1.45;
+}
+dialog.app-dialog.capture-dialog { width: min(880px, 94vw); max-height: 92vh; overflow: auto; }
+.capture-head { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
+.capture-items { display: grid; gap: 18px; margin-top: 6px; }
+.capture-item { margin: 0; display: grid; gap: 12px; min-width: 0; }
+.capture-item img {
+  max-width: 100%; max-height: 52vh; object-fit: contain; margin: 0 auto;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--canvas);
+}
+.capture-item figcaption { display: grid; gap: 8px; min-width: 0; }
+.capture-item input[type="text"] { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
+.capture-meta {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 6px 18px; margin: 0; font-size: 0.88rem;
+}
+.capture-meta div { display: flex; gap: 8px; min-width: 0; }
+.capture-meta dt { font-weight: 800; color: var(--muted); flex: none; }
+.capture-meta dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.capture-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.87rem; display: grid; gap: 4px; }
+.capture-foot { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 14px; }
+/* While a tab capture is being grabbed, keep transient UI out of the crop. */
+body.capturing .toast-region, body.capturing .capture-pop { visibility: hidden; }
+.frame-card, .canvas-shell, .frame-viewport { scroll-margin-top: 84px; }
+@media (max-width: 640px) {
+  .capture-pop { left: auto; right: 0; }
+  dialog.app-dialog.capture-dialog { padding: 16px; }
+}

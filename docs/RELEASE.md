@@ -170,6 +170,9 @@ No account, no tiers, nothing gated. The workspace is the whole product.
   pause, reload, duplicate, reorder.
 - Versioned share-state links and local persistence with migration; state
   import/export/reset.
+- Screencapture (canvas / focused frame / contact sheet / individual
+  PNGs; rendered for demo + same-origin, tab-capture permission flow
+  for cross-origin; labelled or clean; `P` / `⇧P`).
 - ⌘K command palette, layout undo/redo, keyboard shortcuts, light/dark/
   system themes, reduced-motion support, labelled controls and live
   regions throughout.
@@ -181,5 +184,6 @@ No account, no tiers, nothing gated. The workspace is the whole product.
 
 **Known limits** — viewport simulation in your browser's engine, not
 physical hardware; embedding-blocked sites cannot be framed by any website;
-no cross-origin screenshots or sync scroll (browser security rules),
+no silent cross-origin screenshots (tab capture is permission-based
+and cropped) or cross-origin sync scroll (browser security rules),
 labelled plainly in the product.

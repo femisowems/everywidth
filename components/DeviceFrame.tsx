@@ -7,6 +7,7 @@ import { capScaleToWidth, frameScale, scaledSize } from "@/lib/engine";
 import { useEverywidthStore } from "@/lib/store";
 import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
+import { useCapture } from "./Capture";
 import { FrameToolbar } from "./FrameToolbar";
 import { useToasts } from "./Toasts";
 
@@ -46,6 +47,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const togglePause = useEverywidthStore((s) => s.togglePause);
   const reloadFrame = useEverywidthStore((s) => s.reloadFrame);
   const { toast } = useToasts();
+  const capture = useCapture();
 
   const { w, h, device } = frameDims(frame, landscape);
   const rawScale = frameScale({ w, h, kind: device.kind, zoom, density, landscape, focused });
@@ -60,6 +62,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const scrollCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -74,6 +77,15 @@ export function DeviceFrame(props: DeviceFrameProps) {
   useEffect(() => {
     return () => scrollCleanupRef.current?.();
   }, []);
+
+  useEffect(() => {
+    capture.registerFrame(frame.uid, {
+      iframe: iframeRef.current,
+      viewportEl: viewportRef.current,
+    });
+    return () => capture.registerFrame(frame.uid, null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame.uid, frame.paused, frame.reloadKey]);
 
   const handleLoad = () => {
     setLoadState("live");
@@ -128,12 +140,13 @@ export function DeviceFrame(props: DeviceFrameProps) {
           toast(`${device.name} duplicated.`);
         }}
         onMove={(direction) => moveFrame(frame.uid, direction)}
+        onCapture={() => capture.captureFrame(frame.uid)}
         onRemove={() => {
           removeFrame(frame.uid);
           toast(`${device.name} removed — undo restores it.`);
         }}
       />
-      <div className="frame-viewport" style={{ width: display.w + 12 }}>
+      <div className="frame-viewport" ref={viewportRef} style={{ width: display.w + 12 }}>
         {frame.paused ? (
           <div className="frame-paused" style={{ width: display.w, height: Math.min(display.h, 420) }}>
             <p>

@@ -7,6 +7,7 @@ import { matchShortcut } from "@/lib/shortcuts";
 import { decodeShareState, encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl } from "@/lib/url";
+import { CaptureProvider, useCapture } from "./Capture";
 import { Canvas } from "./Canvas";
 import { CanvasControls } from "./CanvasControls";
 import { CommandPalette, type PaletteAction } from "./CommandPalette";
@@ -38,6 +39,9 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
   const theme = useEverywidthStore((s) => s.theme);
   const reduceMotion = useEverywidthStore((s) => s.reduceMotion);
   const { toast } = useToasts();
+  const capture = useCapture();
+  const captureRef = useRef(capture);
+  captureRef.current = capture;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sweepCommand, setSweepCommand] = useState(0);
@@ -142,6 +146,12 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           );
           break;
         }
+        case "capture":
+          captureRef.current.captureCanvas();
+          break;
+        case "capture-sheet":
+          captureRef.current.captureContactSheet();
+          break;
         case "help":
           setSettingsOpen(true);
           break;
@@ -186,6 +196,10 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       { id: "ruler", label: "Toggle breakpoint ruler", hint: "overlay", run: () => store().toggleCanvasFlag("ruler") },
       { id: "sync", label: "Toggle sync scroll", hint: "canvas", run: () => store().toggleCanvasFlag("sync") },
       { id: "reload-all", label: "Reload all frames", hint: "canvas", run: () => store().reloadAll() },
+      { id: "capture-canvas", label: "Capture canvas as PNG", hint: "capture · P", run: () => captureRef.current.captureCanvas() },
+      { id: "capture-focused", label: "Capture focused frame as PNG", hint: "capture", run: () => captureRef.current.captureFocused() },
+      { id: "capture-sheet", label: "Capture all frames — contact sheet", hint: "capture · ⇧P", run: () => captureRef.current.captureContactSheet() },
+      { id: "capture-individual", label: "Capture all frames — individual PNGs", hint: "capture", run: () => captureRef.current.captureIndividual() },
       { id: "undo", label: "Undo layout change", hint: "history", run: () => store().undo() },
       { id: "redo", label: "Redo layout change", hint: "history", run: () => store().redo() },
       {
@@ -241,6 +255,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           <span className="pill">Nothing gated</span>
           <span className="pill">Localhost works</span>
           <span className="pill warn">Viewport simulation, labelled</span>
+          <span className="pill">PNG capture — P</span>
         </div>
         <div className="btnrow no-print">
           <button type="button" className="btn ghost small" onClick={() => setPaletteOpen(true)}>
@@ -277,7 +292,9 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
 export function WorkspaceApp(props: WorkspaceAppProps) {
   return (
     <ToastProvider>
-      <WorkspaceAppInner {...props} />
+      <CaptureProvider>
+        <WorkspaceAppInner {...props} />
+      </CaptureProvider>
     </ToastProvider>
   );
 }
