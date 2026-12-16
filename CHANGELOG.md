@@ -6,6 +6,12 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Default workspace (Launch check preset) now opens with two devices per
+  category — 2 phones, 2 tablets, 2 laptops, 2 desktops (8 frames).
+
+
 ## [1.0.0] — 2026-12-15
 
 ### Added

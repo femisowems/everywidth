@@ -71,8 +71,11 @@ shipped because saved setups and share links reference devices by id.
 | Desktop Full HD | 1920 × 1080 | 1 | desktop |
 | Desktop QHD | 2560 × 1440 | 1 | desktop |
 
-Presets: **Launch check** (iPhone 16 Pro, Galaxy S24, iPad Air, MacBook
-Pro 14″), **Core three** (phone/tablet/laptop), **Mobile deep-dive** (four
+Presets: **Launch check** — the default workspace, two devices per
+category (iPhone 16 Pro + Galaxy S24, iPad Air + Galaxy Tab S9, MacBook
+Pro 14″ + Laptop 1366, Desktop 1440 + Desktop Full HD; 8 frames, exactly
+at the live-frame soft budget, so no budget warning until you add more),
+**Core three** (phone/tablet/laptop), **Mobile deep-dive** (four
 phones), **Tablet & desktop**, **Breakpoint edges** (raw 320/480/768/1024/
 1280 widths), **Full range** (smallest phone to desktop). Custom viewports
 run 240–2560px wide; breakpoint chips cover 320–1920.
@@ -245,9 +248,17 @@ Key rules:
 - Conventional, scoped commits; PR commits carry the Copilot co-author
   trailer. The PR template covers summary, screenshots/video, test plan,
   accessibility checks, performance/iframe-budget notes, and rollback.
-- CI (`.github/workflows/ci.yml`) runs install, placeholder-marker check,
-  typecheck, lint, tests, and production build on PRs to `develop`/`main`
-  and pushes to both, with npm caching.
+- CI (`.github/workflows/ci.yml`) is defined to run install,
+  placeholder-marker check, typecheck, lint, tests, and production build
+  on PRs to `develop`/`main` and pushes to both, with npm caching.
+  Status 2026-12-15: the workflow file is not on GitHub yet — creating it
+  through the Muse GitHub App still returns
+  `403 Resource not accessible by integration` at tree creation even after
+  the Workflows permission approval, so the App's Workflows write access
+  is not yet effective. Until it lands (App permission fix, or adding the
+  file manually in GitHub), the same checks are run locally before merge:
+  `npm ci`, typecheck, lint, tests, production build. See
+  `docs/RELEASE.md`.
 - See `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
 
 ## Deployment (Vercel)
