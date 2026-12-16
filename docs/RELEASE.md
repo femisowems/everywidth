@@ -90,13 +90,41 @@ Settings, or leave this list as the record until applied:
 - [ ] Description and topics as above (Settings → General / About gear).
 - [ ] Enable **auto-delete head branches** (Settings → General → Pull
       Requests → “Automatically delete head branches”).
-- [ ] Protect `main` and `develop` (Settings → Branches / Rulesets):
-      - Require a pull request before merging
-      - Require status checks to pass (CI `verify` job:
-        “Typecheck, lint, test, build”)
+- [ ] Protect `main` and `develop` (Settings → Branches → Add branch
+      protection rule, one rule per branch — or Settings → Rules →
+      Rulesets targeting both):
+      - Require a pull request before merging, **0 required approvals**
+      - Require status checks to pass once CI exists (CI `verify` job:
+        “Typecheck, lint, test, build”) — see the 2026-12-16 status note
+        below; there is no check to select until `ci.yml` lands
       - Require branches to be up to date before merging
       - Block force pushes and deletions
-      - Do not allow bypassing (including administrators, where possible)
+      - Do not allow bypassing (including administrators)
+
+> **Branch-protection status — verified 2026-12-16 18:44 UTC: NOT yet
+> applied.** GitHub's branch list (public API + connector `list_branches`)
+> shows `main` @ `8f20fe5` with `protected: false` and `develop` @
+> `21705b6` with `protected: false`; `develop` exists. Merged feature/fix
+> head branches are also still present, consistent with auto-delete head
+> branches not being enabled yet. This could not be applied from the
+> agent environment: the Muse GitHub connector exposes no
+> branch-protection, ruleset, or repository-settings tool (its branch
+> tools are `create_branch` / `list_branches` only), and the local `gh`
+> CLI is not authenticated (`gh auth status`: not logged in), so there
+> is no API route with admin rights available here. **Exact remaining
+> step (repo owner, ~2 minutes):** GitHub → `femisowems/everywidth` →
+> Settings → General → Pull Requests → tick “Automatically delete head
+> branches”; then Settings → Branches → Add rule for `main`, and again
+> for `develop`, with: Require a pull request before merging (required
+> approvals **0**), Require branches to be up to date before merging,
+> Do not allow bypassing the above settings, and leave “Allow force
+> pushes” / “Allow deletions” unticked. Do **not** weaken this to make
+> CI pass: the `ci.yml` Workflows-permission 403 is a separate blocker
+> (above), so “Require status checks” can only name the `verify` check
+> after `ci.yml` lands and has run once — add it to both rules then.
+> After applying, re-check that `develop` still exists (auto-delete must
+> only remove merged head branches, never `develop` itself; if a release
+> merge ever removes it, recreate `develop` from `main`).
 - [ ] Enable private vulnerability reporting (Settings → Security) so
       `SECURITY.md`'s reporting path works.
 - [ ] Confirm issue templates and the PR template render correctly.
