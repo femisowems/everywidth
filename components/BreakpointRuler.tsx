@@ -14,10 +14,16 @@ export function BreakpointRuler() {
   return (
     <div className="ruler" aria-hidden="true">
       <div className="ruler-track">
-        {BREAKPOINTS.map((width) => (
+        {BREAKPOINTS.map((width, index) => (
           <span
             key={width}
-            className="ruler-tick"
+            className={`ruler-tick${
+              index === 0
+                ? " tick-first"
+                : index === BREAKPOINTS.length - 1
+                  ? " tick-last"
+                  : ""
+            }`}
             data-w={width}
             style={{ left: `${((width - min) / (max - min)) * 100}%` }}
             title={`${width}px — ${bandFor(width)}`}
