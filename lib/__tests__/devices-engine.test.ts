@@ -28,7 +28,15 @@ describe("device catalogue and presets", () => {
         if ("d" in spec) expect(deviceById(spec.d)).not.toBeNull();
       }
     }
-    expect(presetById("launch")?.specs).toHaveLength(4);
+    const launch = presetById("launch");
+    expect(launch?.specs).toHaveLength(8);
+    // Default workspace: exactly two devices per category.
+    const kinds = (launch?.specs ?? []).map((spec) =>
+      "d" in spec ? deviceById(spec.d)?.kind : "custom",
+    );
+    for (const kind of ["phone", "tablet", "laptop", "desktop"]) {
+      expect(kinds.filter((k) => k === kind)).toHaveLength(2);
+    }
     expect(presetById("nope")).toBeNull();
   });
 
