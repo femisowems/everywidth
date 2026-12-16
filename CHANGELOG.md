@@ -6,6 +6,20 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Custom width & sweep is now an opt-in section: hidden by default on
+  fresh load (cleaner sidebar/workspace), revealed by the
+  **Custom width & sweep** toolbar toggle (`aria-pressed` /
+  `aria-expanded`, keyboard accessible), `S`, or the command palette.
+  Enabling shows custom width/height, add-as-frame, breakpoint chips,
+  sweep preview, play/pause, −40/+40px steppers, pin-this-width and the
+  readout, moves focus to the section heading, and announces via the
+  live region. Disabling hides the section, stops the sweep animation,
+  returns focus to the toggle, and keeps custom frames already added.
+  The preference persists in local storage and share links; stale saved
+  state and older share links without the flag keep the section hidden.
+
 ### Added
 
 - Full-page capture: auto-scrolls the focused frame (or every frame)

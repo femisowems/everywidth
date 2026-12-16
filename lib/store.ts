@@ -77,6 +77,9 @@ export interface CanvasSlice {
   darkCanvas: boolean;
   customW: number;
   customH: number;
+  /** Opt-in: the Custom width & sweep section only renders when true. */
+  customEnabled: boolean;
+  setCustomEnabled: (value: boolean) => void;
   setLandscape: (value: boolean) => void;
   setZoom: (zoom: Zoom) => void;
   cycleZoom: (direction: 1 | -1) => void;
@@ -229,6 +232,8 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
     darkCanvas: false,
     customW: DEFAULT_WORKSPACE_DATA.customW,
     customH: DEFAULT_WORKSPACE_DATA.customH,
+    customEnabled: DEFAULT_WORKSPACE_DATA.customEnabled,
+    setCustomEnabled: (customEnabled) => set({ customEnabled }),
     setLandscape: (landscape) => {
       pushHistory();
       set({ landscape });
@@ -302,6 +307,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         darkCanvas: data.darkCanvas,
         customW: clampCustomWidth(data.customW),
         customH: clampCustomHeight(data.customH),
+        customEnabled: data.customEnabled === true,
         theme: data.theme,
         reduceMotion: data.reduceMotion,
         past: [],
@@ -335,5 +341,6 @@ export function toWorkspaceData(state: EverywidthStore): WorkspaceData {
     recent: state.recent,
     customW: state.customW,
     customH: state.customH,
+    customEnabled: state.customEnabled,
   };
 }

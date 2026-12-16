@@ -2,6 +2,7 @@
 
 import { useEverywidthStore } from "@/lib/store";
 import { CaptureMenu } from "./Capture";
+import { useToasts } from "./Toasts";
 import type { Density, Zoom } from "@/lib/types";
 
 /**
@@ -17,6 +18,7 @@ export function CanvasControls() {
   const safe = useEverywidthStore((s) => s.safe);
   const sync = useEverywidthStore((s) => s.sync);
   const darkCanvas = useEverywidthStore((s) => s.darkCanvas);
+  const customEnabled = useEverywidthStore((s) => s.customEnabled);
   const canUndo = useEverywidthStore((s) => s.past.length > 0);
   const canRedo = useEverywidthStore((s) => s.future.length > 0);
 
@@ -24,6 +26,26 @@ export function CanvasControls() {
   const setZoom = useEverywidthStore((s) => s.setZoom);
   const setDensity = useEverywidthStore((s) => s.setDensity);
   const toggleCanvasFlag = useEverywidthStore((s) => s.toggleCanvasFlag);
+  const setCustomEnabled = useEverywidthStore((s) => s.setCustomEnabled);
+  const { toast } = useToasts();
+
+  const toggleCustomSection = () => {
+    const next = !customEnabled;
+    setCustomEnabled(next);
+    toast(
+      next
+        ? "Custom width & sweep enabled — dial a width, pin it, or play the sweep."
+        : "Custom width & sweep disabled — section hidden, sweep stopped, custom frames kept.",
+    );
+    if (next) {
+      // Move focus to the revealed section heading once it renders.
+      requestAnimationFrame(() => {
+        const heading = document.getElementById("custom-viewport-title");
+        heading?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        heading?.focus({ preventScroll: true });
+      });
+    }
+  };
   const undo = useEverywidthStore((s) => s.undo);
   const redo = useEverywidthStore((s) => s.redo);
 
@@ -106,6 +128,24 @@ export function CanvasControls() {
               {toggle.label}
             </button>
           ))}
+        </div>
+      </div>
+
+      <div className="ctl-group">
+        <span className="lbl">Custom</span>
+        <div className="toggle-row" role="group" aria-label="Custom width and sweep section">
+          <button
+            type="button"
+            id="custom-section-toggle"
+            className="chip"
+            aria-pressed={customEnabled}
+            aria-expanded={customEnabled}
+            aria-controls="custom-viewport-panel"
+            title="Show or hide the custom width and breakpoint sweep section"
+            onClick={toggleCustomSection}
+          >
+            Custom width &amp; sweep
+          </button>
         </div>
       </div>
 

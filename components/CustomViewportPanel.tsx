@@ -25,6 +25,8 @@ const SWEEP_DURATION_MS = 14000;
  * requestAnimationFrame; React state only carries the readout.
  */
 export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelProps) {
+  const customEnabled = useEverywidthStore((s) => s.customEnabled);
+  const setCustomEnabled = useEverywidthStore((s) => s.setCustomEnabled);
   const customW = useEverywidthStore((s) => s.customW);
   const customH = useEverywidthStore((s) => s.customH);
   const setCustomSize = useEverywidthStore((s) => s.setCustomSize);
@@ -73,6 +75,11 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
     }
   }, [sweepCommand, prefersReduced]);
 
+  // Disabling the section stops the sweep animation immediately.
+  useEffect(() => {
+    if (!customEnabled) setPlaying(false);
+  }, [customEnabled]);
+
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
@@ -105,16 +112,46 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
     });
   };
 
+  // Opt-in section: rendering nothing when disabled unloads the sweep
+  // iframe, and the effect above stops the animation. Custom frames
+  // already added to the canvas are untouched.
+  if (!customEnabled) return null;
+
+  const disableSection = () => {
+    setCustomEnabled(false);
+    toast("Custom width & sweep disabled — section hidden, sweep stopped, custom frames kept.");
+    requestAnimationFrame(() =>
+      document.getElementById("custom-section-toggle")?.focus({ preventScroll: true }),
+    );
+  };
+
   const sweepAvailable = stageWidth > 48 ? stageWidth - 36 : 220;
   const sweepScale = sweepPreviewScale(sweepW, sweepAvailable, 800);
   const sweepDisplayW = Math.max(80, Math.round(sweepW * sweepScale));
   const sweepDisplayH = Math.round(800 * sweepScale);
 
   return (
-    <section className="card" aria-label="Custom viewport and breakpoint sweep">
-      <h2 style={{ margin: "0 0 4px", fontSize: "1.05rem" }}>Custom width &amp; sweep</h2>
+    <section
+      className="card"
+      id="custom-viewport-panel"
+      aria-labelledby="custom-viewport-title"
+    >
+      <div className="item-head">
+        <h2
+          id="custom-viewport-title"
+          tabIndex={-1}
+          style={{ margin: "0 0 4px", fontSize: "1.05rem" }}
+        >
+          Custom width &amp; sweep
+        </h2>
+        <button type="button" className="btn ghost small" onClick={disableSection}>
+          Disable
+        </button>
+      </div>
       <p className="sub" style={{ fontSize: "0.88rem" }}>
         Dial an exact viewport, or sweep 320→1920 to find the breaking pixel.
+        Turn it off with the toolbar toggle or Disable; custom frames already
+        on the canvas stay put.
       </p>
 
       <div className="form-grid">

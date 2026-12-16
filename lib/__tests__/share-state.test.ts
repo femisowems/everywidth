@@ -108,6 +108,41 @@ describe("schema v3 stale-launch migration", () => {
   });
 });
 
+describe("custom width & sweep opt-in (customEnabled)", () => {
+  const encode = (payload: unknown) =>
+    `#s=${btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+
+  it("defaults to hidden for fresh and stale payloads without the field", () => {
+    expect(DEFAULT_WORKSPACE_DATA.customEnabled).toBe(false);
+    const staleShare = decodeShareState(
+      encode({ v: 3, mode: "demo", preset: "launch", frames: [{ d: "iphone16pro" }], customW: 900 }),
+    );
+    expect(staleShare?.customEnabled).toBe(false);
+    const staleStored = JSON.stringify({
+      schemaVersion: 3,
+      savedAt: "2026-12-15T00:00:00.000Z",
+      data: { mode: "demo", preset: "", frames: [{ d: "ipadair" }], customW: 900 },
+    });
+    expect(parsePersisted(staleStored)?.customEnabled).toBe(false);
+  });
+
+  it("round-trips an explicit enable through share links and storage", () => {
+    const enabled: WorkspaceData = { ...sample, customEnabled: true };
+    expect(decodeShareState(encodeShareState(enabled))?.customEnabled).toBe(true);
+    expect(parsePersisted(serializeWorkspace(enabled))?.customEnabled).toBe(true);
+    const disabled: WorkspaceData = { ...sample, customEnabled: false };
+    expect(decodeShareState(encodeShareState(disabled))?.customEnabled).toBe(false);
+    expect(parsePersisted(serializeWorkspace(disabled))?.customEnabled).toBe(false);
+  });
+
+  it("ignores non-boolean values instead of forcing the section open", () => {
+    const restored = decodeShareState(
+      encode({ v: 3, mode: "demo", frames: [{ d: "ipadair" }], customEnabled: "yes" }),
+    );
+    expect(restored?.customEnabled).toBe(false);
+  });
+});
+
 describe("persistence", () => {
   it("round-trips through the v3 wrapper", () => {
     const serialized = serializeWorkspace(sample);
