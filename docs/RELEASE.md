@@ -22,11 +22,23 @@ tool, research, developer, FAQ, privacy, or support pages.
 > files. So the source lands on `main` without `ci.yml` first (59
 > files), and `ci.yml` follows once the Muse GitHub App's Workflows
 > permission is approved (or the file is added manually). Remaining
-> finish items are the unchecked boxes below: landing `ci.yml` (needs
-> the Workflows permission approval at
-> <https://github.com/apps/meta-muse-ai/installations/new>), the first
-> CI run, and the Settings-only items. `develop` is created and Vercel
-> production is verified redeploying from `main`.
+> finish items are the unchecked boxes below: landing `ci.yml`, the
+> first CI run, and the Settings-only items. `develop` is created and
+> Vercel production is verified redeploying from `main`.
+>
+> Update 2026-12-15 (later): Femi reported approving the Workflows
+> permission, but two retries of the `ci.yml` push to `main` still
+> returned `403 Resource not accessible by integration` at tree
+> creation, and `main` was unchanged (`46a7649`). So the approval did
+> not make Workflows write effective for the integration — most likely
+> the App has not requested Workflows write, so there was nothing to
+> approve, or the approval applied elsewhere. Next routes: add
+> `.github/workflows/ci.yml` manually in the GitHub web UI signed in as
+> the repo owner (contents are in the preserved source), or the App
+> publisher requests Workflows write and the owner approves that
+> request. Until then CI cannot run on GitHub; the identical checks
+> (`npm ci`, typecheck, lint, tests, build) are run locally before
+> every merge and recorded in each PR.
 
 ## Branch & PR protocol (standing developer-channel standard)
 
