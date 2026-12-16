@@ -27,8 +27,10 @@ or separate modes.
 - **Frame controls** — add, duplicate, focus, reorder, pause (unmounts the
   iframe), reload, per-frame rotate, global landscape, zoom (fit/25–100%),
   density, grid/ruler/safe-area overlays, dark canvas.
-- **Breakpoint sweep** — animated 320→1920 sweep with pin-this-width,
-  breakpoint chips, and reduced-motion manual stepping.
+- **Breakpoint sweep** — animated 320→1920 sweep in a compact,
+  height-capped preview stage (one resizable viewport, not a device
+  frame) with play/pause, −40/+40px steppers, pin-this-width, breakpoint
+  chips, and reduced-motion manual stepping.
 - **Share state** — versioned `#s=…` fragment links restore the exact
   setup; v1 links still restore, and retired fields in older payloads are
   ignored. Schema-versioned localStorage persistence with migration;
@@ -102,9 +104,13 @@ everywhere); every action is also reachable by pointer.
 - Share links carry the setup in a versioned `#s=…` URL fragment — the
   fragment never reaches a server, so sharing needs no account or upload.
   Recent URLs and theme stay private to the sender.
-- The setup persists in schema-versioned `localStorage` with migration
-  from earlier versions; unparseable data falls back to defaults without
-  destroying the stored value.
+- The setup persists in schema-versioned `localStorage` (schema v3) with
+  migration from earlier versions; unparseable data falls back to defaults
+  without destroying the stored value. A stale saved "launch" layout that
+  no longer matches the Launch check preset and was never intentionally
+  customized migrates back to the two-per-category / 8-frame default,
+  while intentional frame removals/additions/reorders are marked
+  customized and restored exactly as saved.
 - Settings can export/import the full setup as JSON, or reset everything
   back to the demo page and Launch check preset.
 

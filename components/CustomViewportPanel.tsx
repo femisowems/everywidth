@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEMO_HTML } from "@/lib/demo";
 import { BREAKPOINTS, bandFor } from "@/lib/devices";
-import { CUSTOM_MAX, CUSTOM_MIN, fitScale, sweepWidthAt } from "@/lib/engine";
+import { CUSTOM_MAX, CUSTOM_MIN, sweepPreviewScale, sweepWidthAt } from "@/lib/engine";
 import { useEverywidthStore } from "@/lib/store";
 import { previewLabel } from "@/lib/url";
 import { useToasts } from "./Toasts";
@@ -35,6 +35,24 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
 
   const [sweepW, setSweepW] = useState(SWEEP_FROM);
   const [playing, setPlaying] = useState(false);
+  // Measured stage width: the sweep preview fits inside its panel and a
+  // height cap, so it reads as one resizable viewport — not a device
+  // frame, and never a full-height phone screen in the sidebar.
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [stageWidth, setStageWidth] = useState(0);
+  useEffect(() => {
+    const element = stageRef.current;
+    if (!element) return;
+    const measure = () => setStageWidth(element.clientWidth);
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const progressRef = useRef(0);
   const directionRef = useRef<1 | -1>(1);
   const lastCommandRef = useRef(sweepCommand);
@@ -83,7 +101,10 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
     });
   };
 
-  const sweepScale = fitScale(sweepW, 800, 860);
+  const sweepAvailable = stageWidth > 48 ? stageWidth - 36 : 220;
+  const sweepScale = sweepPreviewScale(sweepW, sweepAvailable, 800);
+  const sweepDisplayW = Math.max(80, Math.round(sweepW * sweepScale));
+  const sweepDisplayH = Math.round(800 * sweepScale);
 
   return (
     <section className="card" aria-label="Custom viewport and breakpoint sweep">
@@ -200,14 +221,19 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
           Reduced motion is on, so the sweep steps manually instead of animating.
         </p>
       )}
-      <div
-        className="frame-viewport"
-        style={{ width: Math.round(sweepW * sweepScale) + 12, marginTop: 12 }}
-      >
+      <div className="sweep-stage" ref={stageRef}>
+        <div className="sweep-stage-head">
+          <strong>Breakpoint sweep preview</strong>
+          <span>One resizable viewport — not a device frame.</span>
+        </div>
         <div
-          className="frame-scaler"
-          style={{ width: Math.round(sweepW * sweepScale), height: Math.round(800 * sweepScale) }}
+          className="frame-viewport sweep-viewport"
+          style={{ width: sweepDisplayW + 12 }}
         >
+          <div
+            className="frame-scaler"
+            style={{ width: sweepDisplayW, height: sweepDisplayH }}
+          >
           <iframe
             title={`Breakpoint sweep preview of ${previewLabel(mode, url)} at ${sweepW} CSS pixels wide`}
             width={sweepW}
@@ -217,8 +243,12 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
             referrerPolicy="no-referrer"
             {...(mode === "demo" ? { srcDoc: DEMO_HTML } : { src: url })}
-          />
+            />
+          </div>
         </div>
+        <p className="sweep-scale-note">
+          {sweepW} × 800 CSS px · shown at {Math.round(sweepScale * 100)}% · {bandFor(sweepW)}
+        </p>
       </div>
     </section>
   );

@@ -81,6 +81,35 @@ export function frameScale(options: {
   return fitScale(w, options.h, target);
 }
 
+/** Height cap for the breakpoint-sweep preview stage (display px). */
+export const SWEEP_PREVIEW_MAX_H = 340;
+
+/**
+ * Scale for the sweep preview: fit the sidebar/stage width AND the height
+ * cap, never upscale. At 320px wide this keeps the preview a compact
+ * labelled stage instead of an 800px-tall phone screen.
+ */
+export function sweepPreviewScale(
+  sweepW: number,
+  availableW: number,
+  previewH = 800,
+  maxDisplayH = SWEEP_PREVIEW_MAX_H,
+): number {
+  if (sweepW <= 0 || availableW <= 0) return 0.05;
+  return Math.max(0.05, Math.min(1, availableW / sweepW, maxDisplayH / previewH));
+}
+
+/**
+ * Cap a frame's display scale so the frame can never be wider than the
+ * canvas column it lives in — the no-overlap guarantee at any zoom.
+ * The iframe still renders at true CSS size; only the transform shrinks,
+ * and the frame header labels the actual shown percentage.
+ */
+export function capScaleToWidth(scale: number, frameW: number, availableW: number): number {
+  if (frameW <= 0 || availableW <= 0) return scale;
+  return Math.max(0.05, Math.min(scale, availableW / frameW));
+}
+
 export const CUSTOM_MIN = 240;
 export const CUSTOM_MAX = 2560;
 
