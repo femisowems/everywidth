@@ -45,7 +45,15 @@ or separate modes.
   toggle — Everywidth ships no open public proxy. The verdict pill comes
   from a verified embed test list (Dec 16, 2026) refreshed by the
   SSRF-guarded `GET /api/embed-check` endpoint (Check headers button, and
-  automatically for unlisted hosts). `M` cycles modes; the mode persists
+  automatically for unlisted hosts). Every site that can't be shown live
+  explains itself in a plain-language popup once per site per session —
+  hostname, exact `X-Frame-Options` / `frame-ancestors` values, and
+  Screenshot / Extension unblock / Open original / staging-localhost
+  alternatives — with softer "may be slow, blocked, or require
+  login/bot check" copy (plus Check headers) for unknown/slow sites, a
+  **Why?** button on affected frames, the router, the notice, the sweep
+  and the command palette to reopen it, and no popup for embeddable
+  sites. `M` cycles modes; the mode persists
   and shares, the proxy gate never does. See
   [`docs/HYBRID-ROUTER.md`](docs/HYBRID-ROUTER.md).
 - **Frame controls** — add, duplicate, focus, reorder, pause (unmounts the

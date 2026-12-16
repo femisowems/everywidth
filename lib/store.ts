@@ -3,10 +3,16 @@ import { isStaleLaunchLayout, presetById, PRESETS } from "./devices";
 import { clampCustomHeight, clampCustomWidth } from "./engine";
 import {
   demoVerdict,
+  effectiveRouterMode,
   knownVerdict,
   nextRouterMode,
   type RouterVerdict,
 } from "./router";
+import {
+  hostOf,
+  shouldShowBlockedExplanation,
+  type BlockedKind,
+} from "./blocked";
 import {
   DEFAULT_WORKSPACE_DATA,
   type Density,
@@ -89,6 +95,23 @@ export interface SessionSlice {
    */
   focusedUid: number | null;
   setFocusedUid: (uid: number | null) => void;
+  /**
+   * Blocked-site explanation popup. Session-only: never persisted or
+   * shared, so a restored blocked site explains itself once again.
+   */
+  blockedDialogOpen: boolean;
+  blockedDialogKind: BlockedKind;
+  blockedShownHosts: string[];
+  /** Frame uids currently labelled slow-or-blocked (drives Why?). */
+  slowFrameUids: number[];
+  setSlowFrame: (uid: number, slow: boolean) => void;
+  openBlockedExplanation: (kind: BlockedKind, force?: boolean) => boolean;
+  closeBlockedExplanation: () => void;
+  /** Forget the once-per-site record so a header re-check can re-explain. */
+  clearBlockedShown: (host: string) => void;
+  /** Incremented to ask the router panel to run Check headers. */
+  headerCheckRequest: number;
+  requestHeaderCheck: () => void;
   captureLabelled: boolean;
   setCaptureLabelled: (value: boolean) => void;
 }
@@ -214,6 +237,70 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
     setFocusedUid: (focusedUid) => set({ focusedUid }),
     captureLabelled: DEFAULT_WORKSPACE_DATA.captureLabelled,
     setCaptureLabelled: (captureLabelled) => set({ captureLabelled }),
+    blockedDialogOpen: false,
+    blockedDialogKind: "blocked",
+    blockedShownHosts: [],
+    slowFrameUids: [],
+    setSlowFrame: (uid, slow) =>
+      set((state) => ({
+        slowFrameUids: slow
+          ? state.slowFrameUids.includes(uid)
+            ? state.slowFrameUids
+            : [...state.slowFrameUids, uid]
+          : state.slowFrameUids.filter((candidate) => candidate !== uid),
+      })),
+    openBlockedExplanation: (kind, force = false) => {
+      const state = get();
+      const anotherDialogOpen =
+        typeof document !== "undefined" &&
+        Boolean(document.querySelector("dialog[open]"));
+      const active =
+        typeof document !== "undefined" ? document.activeElement : null;
+      const typingInField = Boolean(
+        active &&
+          (active.tagName === "INPUT" ||
+            active.tagName === "TEXTAREA" ||
+            (active as HTMLElement).isContentEditable),
+      );
+      const show = shouldShowBlockedExplanation({
+        mode: state.mode,
+        url: state.url,
+        verdict: state.routerVerdict.status,
+        kind,
+        shownHosts: state.blockedShownHosts,
+        effectiveMode: effectiveRouterMode(
+          state.routerMode,
+          state.mode,
+          state.routerVerdict.status,
+        ),
+        extensionDetected: state.extensionDetected,
+        dialogAlreadyOpen: state.blockedDialogOpen,
+        anotherDialogOpen,
+        typingInField,
+        force,
+      });
+      if (!show) return false;
+      const host = hostOf(state.url);
+      set((current) => ({
+        blockedDialogOpen: true,
+        blockedDialogKind: kind,
+        blockedShownHosts:
+          host && !current.blockedShownHosts.includes(host)
+            ? [...current.blockedShownHosts, host]
+            : current.blockedShownHosts,
+      }));
+      return true;
+    },
+    closeBlockedExplanation: () => set({ blockedDialogOpen: false }),
+    clearBlockedShown: (host) =>
+      set((state) => ({
+        blockedShownHosts: state.blockedShownHosts.filter(
+          (candidate) => candidate !== host.toLowerCase(),
+        ),
+      })),
+    headerCheckRequest: 0,
+    requestHeaderCheck: () =>
+      set((state) => ({ headerCheckRequest: state.headerCheckRequest + 1 })),
 
     // ---- frames ----
     frames: initialFrames(),
@@ -407,6 +494,8 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         routerVerdict:
           data.mode === "url" && data.url ? knownVerdict(data.url) : demoVerdict(),
         focusedUid,
+        blockedDialogOpen: false,
+        slowFrameUids: [],
         captureLabelled: data.captureLabelled !== false,
         theme: data.theme,
         reduceMotion: data.reduceMotion,

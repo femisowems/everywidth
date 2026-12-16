@@ -8,6 +8,21 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- Blocked-site explanation popup: every website that can't be shown
+  live explains why in a plain-language, accessible dialog once per
+  site per session — hostname, exact `X-Frame-Options` /
+  `frame-ancestors` values and verdict source, with Screenshot mode /
+  Extension unblock / Open original / Try staging-localhost / Dismiss
+  actions. Unknown or slow sites get softer "may be slow, blocked, or
+  require login/bot check" copy with a Check headers action instead of
+  a false certainty; embeddable sites load with no popup, and the
+  extension-detected live route stays quiet too. **Why?** buttons on
+  affected frames (head + placeholder), the router panel, the
+  blank-frames notice, the breakpoint sweep, and a "Why can't this
+  site be shown?" command-palette entry reopen it on demand. The
+  dialog is viewport-clamped on phones, traps focus, and returns focus
+  to its trigger. Session-only state — never persisted or shared.
+
 - Exact session restore across reload/reopen: last preview/router mode,
   URL/demo, which screens are open and how many (order, custom
   frames/sizes, per-frame rotate/pause), focused frame, orientation,

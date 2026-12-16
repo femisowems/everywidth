@@ -136,8 +136,32 @@ therefore **not** shipped as a working route:
   same SSRF guards as `/api/embed-check`, timeouts and size caps, no
   cookie/credential forwarding, and no auth/checkout flows.
 
+## Blocked-site explanation popup
+
+Every website that can't be shown live explains why in a plain-language
+popup, once per site per session: hostname, the exact
+`X-Frame-Options` / `frame-ancestors` values and verdict source, and
+the honest alternatives — **Screenshot mode**, **Extension unblock**,
+**Open original**, **Try staging / localhost**, **Dismiss**. It opens
+when a blocked verdict lands (verified list, restore, or a live header
+check) or a frame stays slow/blank. Unknown/slow sites get softer
+copy — "may be slow, blocked, or require login or a bot check" — with
+a **Check headers** action for a definite answer, never a false
+certainty. Embeddable sites (example.com, starterdev.com) load live
+with no popup, and a detected extension companion previewing live
+stays quiet too. Dismissing never removes the **Why?** buttons on
+affected frames, the router panel, the blank-frames notice, the
+breakpoint sweep, or the "Why can't this site be shown?" palette
+entry, which reopen the explanation on demand. The dialog is a native
+modal: focus trapped, title focused, Escape/backdrop dismiss, focus
+returned to the trigger, and width clamped to the viewport with
+internal scrolling on phones. Shown-host state is session-only — it
+never persists or travels in share links, so a restored blocked site
+explains itself once again.
+
 ## Try it
 
-Preview `example.com` or `starterdev.com` (Live frames), then
-`github.com` or `wakewater.com` (Auto route → Screenshot mode with
-guided capture). Press `M` to cycle modes explicitly.
+Preview `example.com` or `starterdev.com` (Live frames, no popup),
+then `github.com`, `wakewater.com` or `apple.com` (explanation popup,
+Auto route → Screenshot mode with guided capture; dismiss it and use
+any frame's **Why?** to reopen). Press `M` to cycle modes explicitly.
