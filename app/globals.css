@@ -127,7 +127,12 @@ a { color: var(--violet); }
   font-weight: 800; font-size: 1.12rem; letter-spacing: -0.02em;
   color: var(--ink); text-decoration: none;
 }
-.brand em { font-style: normal; color: var(--violet); }
+/* Wordmark is ONE text unit: never let a flex gap land between "Every"
+   and "width". -0.04em tracking + -0.02em kern into the violet "w"
+   keeps it one word at any size (header, footer, OG image). */
+.wm { white-space: nowrap; letter-spacing: -0.04em; font-kerning: normal; }
+.wm em { font-style: normal; margin-left: -0.02em; color: var(--violet); }
+.site-footer .wm { font-weight: 800; color: var(--ink); }
 .brand .free {
   font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
   color: var(--green); background: var(--green-soft);
