@@ -6,6 +6,14 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Wordmark spacing tightened: “Every” and “width” now render as one text
+  unit with zero flex gap between the halves, `-0.04em` tracking and a
+  `-0.02em` kern into the violet “w” (`#8B5CF6` on dark), in the header,
+  footer and Open Graph image. Previously the header's flex `gap` landed
+  between the two halves, making the logo read as “Every width”.
+
 ### Changed
 
 - Custom width & sweep is now an opt-in section: hidden by default on

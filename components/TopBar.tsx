@@ -11,7 +11,9 @@ export function TopBar() {
             <rect x="8" y="2" width="15" height="22" rx="2.5" fill="none" stroke="#8b5cf6" strokeWidth="2.4" />
             <rect x="16" y="6" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
           </svg>
-          Every<em>width</em>
+          <span className="wm">
+            Every<em>width</em>
+          </span>
           <span className="free">Free</span>
         </Link>
       </div>
