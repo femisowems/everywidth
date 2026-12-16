@@ -6,6 +6,7 @@ import { BREAKPOINTS, bandFor } from "@/lib/devices";
 import { CUSTOM_MAX, CUSTOM_MIN, sweepPreviewScale, sweepWidthAt } from "@/lib/engine";
 import { useEverywidthStore } from "@/lib/store";
 import { previewLabel } from "@/lib/url";
+import { useCapture } from "./Capture";
 import { useToasts } from "./Toasts";
 
 interface CustomViewportPanelProps {
@@ -32,6 +33,9 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
   const url = useEverywidthStore((s) => s.url);
   const reduceMotionPref = useEverywidthStore((s) => s.reduceMotion);
   const { toast } = useToasts();
+  const capture = useCapture();
+  const sweepIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const sweepViewportRef = useRef<HTMLDivElement | null>(null);
 
   const [sweepW, setSweepW] = useState(SWEEP_FROM);
   const [playing, setPlaying] = useState(false);
@@ -206,6 +210,22 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
         <button
           type="button"
           className="btn ghost small"
+          aria-label={`Capture sweep viewport at ${sweepW} pixels as PNG`}
+          onClick={() =>
+            capture.captureCustom({
+              name: `Sweep ${sweepW}`,
+              w: sweepW,
+              h: 800,
+              iframe: sweepIframeRef.current,
+              viewportEl: sweepViewportRef.current,
+            })
+          }
+        >
+          Capture sweep PNG
+        </button>
+        <button
+          type="button"
+          className="btn ghost small"
           onClick={() => {
             addFrame({
               c: { name: `Sweep ${sweepW}`, w: sweepW, h: 800, dpr: 1, kind: "custom" },
@@ -228,6 +248,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
         </div>
         <div
           className="frame-viewport sweep-viewport"
+          ref={sweepViewportRef}
           style={{ width: sweepDisplayW + 12 }}
         >
           <div
@@ -235,6 +256,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
             style={{ width: sweepDisplayW, height: sweepDisplayH }}
           >
           <iframe
+            ref={sweepIframeRef}
             title={`Breakpoint sweep preview of ${previewLabel(mode, url)} at ${sweepW} CSS pixels wide`}
             width={sweepW}
             height={800}
