@@ -5,6 +5,7 @@ import { encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl, previewLabel } from "@/lib/url";
 import { effectiveRouterMode, knownVerdict, routerModeLabel } from "@/lib/router";
+import { showWhyButtons } from "@/lib/blocked";
 import { PreviewRouter } from "./PreviewRouter";
 import { copyText, useToasts } from "./Toasts";
 
@@ -19,6 +20,9 @@ export function UrlBar() {
   const recent = useEverywidthStore((s) => s.recent);
   const setPreview = useEverywidthStore((s) => s.setPreview);
   const reloadAll = useEverywidthStore((s) => s.reloadAll);
+  const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const anySlow = useEverywidthStore((s) => s.slowFrameUids.length > 0);
+  const openBlockedExplanation = useEverywidthStore((s) => s.openBlockedExplanation);
   const { toast } = useToasts();
 
   const [input, setInput] = useState("");
@@ -154,7 +158,27 @@ export function UrlBar() {
             preview-mode router above handles this honestly: <b>Auto route</b> sends blocked sites to{" "}
             <b>Screenshot</b> mode, <b>Extension unblock</b> strips those headers locally in your own
             browser if you install the companion, and <b>Proxy</b> stays experimental and off by
-            default. Everywidth labels slow-or-blocked frames instead of faking a preview.
+            default. Everywidth labels slow-or-blocked frames instead of faking a preview,
+            explains why in a popup once per site, and keeps a <b>Why?</b> button on each
+            affected frame to reopen that explanation.
+            {showWhyButtons({ mode, verdict: verdictStatus, anySlow }) && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="mini-btn"
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    openBlockedExplanation(
+                      verdictStatus === "blocked" ? "blocked" : anySlow ? "slow" : "unknown",
+                      true,
+                    )
+                  }
+                >
+                  Why can&apos;t it be shown?
+                </button>
+              </>
+            )}
           </p>
         </div>
       )}

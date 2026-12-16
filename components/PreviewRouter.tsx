@@ -12,6 +12,7 @@ import {
   type RouterVerdict,
 } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
+import { showWhyButtons } from "@/lib/blocked";
 import type { RouterMode } from "@/lib/types";
 import { useCapture } from "./Capture";
 import { copyText, useToasts } from "./Toasts";
@@ -58,6 +59,9 @@ export function PreviewRouter() {
   const extensionVersion = useEverywidthStore((s) => s.extensionVersion);
   const setExtensionDetected = useEverywidthStore((s) => s.setExtensionDetected);
   const reloadAll = useEverywidthStore((s) => s.reloadAll);
+  const openBlockedExplanation = useEverywidthStore((s) => s.openBlockedExplanation);
+  const anySlow = useEverywidthStore((s) => s.slowFrameUids.length > 0);
+  const headerCheckRequest = useEverywidthStore((s) => s.headerCheckRequest);
   const { toast } = useToasts();
   const capture = useCapture();
   const [checking, setChecking] = useState(false);
@@ -120,6 +124,13 @@ export function PreviewRouter() {
               : "."),
         };
         setRouterVerdict(next);
+        // A definite blocked verdict explains itself once per site;
+        // a manual check that stays unknown opens the softer copy.
+        if (next.status === "blocked") {
+          useEverywidthStore.getState().openBlockedExplanation("blocked");
+        } else if (next.status === "unknown" && announce) {
+          useEverywidthStore.getState().openBlockedExplanation("unknown", true);
+        }
         if (announce) {
           const eff = effectiveRouterMode(
             useEverywidthStore.getState().routerMode,
@@ -132,6 +143,9 @@ export function PreviewRouter() {
         if (useEverywidthStore.getState().url !== store.url) return;
         const fallback = knownVerdict(store.url);
         setRouterVerdict(fallback);
+        if (fallback.status === "blocked") {
+          useEverywidthStore.getState().openBlockedExplanation("blocked");
+        }
         if (announce) {
           toast(
             `Header check unavailable — using the verified embed test list verdict: ${fallback.status}.`,
@@ -154,6 +168,24 @@ export function PreviewRouter() {
     void checkHeaders(false);
   }, [mode, url, verdict.status, checkHeaders]);
 
+  // Blocked sites explain themselves once per site per session —
+  // on preview, on restore, and when a live check turns blocked.
+  // Embeddable sites never see the popup; Why? reopens it on demand.
+  useEffect(() => {
+    if (mode === "url" && url && verdict.status === "blocked") {
+      openBlockedExplanation("blocked");
+    }
+  }, [mode, url, verdict.status, openBlockedExplanation]);
+
+  // The blocked dialog's Check headers action routes through here.
+  const lastCheckRequestRef = useRef(0);
+  useEffect(() => {
+    if (headerCheckRequest === 0) return;
+    if (lastCheckRequestRef.current === headerCheckRequest) return;
+    lastCheckRequestRef.current = headerCheckRequest;
+    void checkHeaders(true);
+  }, [headerCheckRequest, checkHeaders]);
+
   // Everywidth Unblock handshake: the content script announces itself
   // (version only) and answers pings.
   useEffect(() => {
@@ -173,6 +205,10 @@ export function PreviewRouter() {
 
   const pickMode = (next: RouterMode) => {
     setRouterMode(next);
+    if (verdict.status === "blocked" && (next === "live" || next === "extension")) {
+      // Once-per-site still applies; Why? remains if already explained.
+      window.setTimeout(() => openBlockedExplanation("blocked"), 0);
+    }
     const eff = effectiveRouterMode(next, mode, verdict.status);
     toast(
       `Preview mode: ${routerModeLabel(next)}${next === "auto" ? ` → ${routerModeLabel(eff)}` : ""}.`,
@@ -211,6 +247,18 @@ export function PreviewRouter() {
           {verdict.detail} ({verdict.source})
         </span>
         <span className="spacer" />
+        {showWhyButtons({ mode, verdict: verdict.status, anySlow }) && (
+          <button
+            type="button"
+            id="blocked-why-btn"
+            className="btn ghost small"
+            aria-haspopup="dialog"
+            aria-label={`Why ${host || "this site"} can't be viewed live here`}
+            onClick={() => openBlockedExplanation(verdict.status === "blocked" ? "blocked" : anySlow ? "slow" : "unknown", true)}
+          >
+            {verdict.status === "blocked" ? "Why can't this be shown?" : "Why might frames be blank?"}
+          </button>
+        )}
         <button
           type="button"
           className="btn ghost small"

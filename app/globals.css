@@ -568,3 +568,53 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
 }
 .mode-placeholder strong { font-size: 1rem; }
 .mode-placeholder > span { color: var(--muted); max-width: 42ch; overflow-wrap: anywhere; }
+
+/* ---------- blocked-site explanation popup + Why? ---------- */
+dialog.app-dialog.blocked-dialog {
+  width: min(580px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+}
+.blocked-head {
+  display: flex; flex-wrap: wrap; gap: 8px 14px;
+  align-items: flex-start; justify-content: space-between; min-width: 0;
+}
+.blocked-head > div { flex: 1 1 240px; min-width: 0; }
+.blocked-head h2 { outline: none; }
+.blocked-url {
+  margin: 0 0 8px; color: var(--muted); font-size: 0.88rem;
+  overflow-wrap: anywhere; min-width: 0;
+}
+.blocked-body { color: var(--muted); margin: 0 0 12px; overflow-wrap: anywhere; }
+.blocked-body b { color: var(--ink); }
+.blocked-headers {
+  display: grid; gap: 0; margin: 0 0 14px;
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+}
+.blocked-headers div {
+  display: grid; grid-template-columns: minmax(120px, 0.8fr) minmax(0, 1.6fr);
+  gap: 8px 14px; padding: 9px 12px; background: var(--bg); min-width: 0;
+}
+.blocked-headers div + div { border-top: 1px solid var(--line); }
+.blocked-headers dt {
+  font-weight: 800; font-size: 0.84rem; color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.blocked-headers dd {
+  margin: 0; font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.84rem; overflow-wrap: anywhere; min-width: 0;
+}
+@media (max-width: 480px) {
+  .blocked-headers div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+.blocked-alts { margin: 0 0 4px; font-weight: 800; }
+.blocked-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.blocked-actions .btn {
+  flex: 1 1 150px; min-width: 0; white-space: normal; text-align: center;
+}
+.blocked-actions .btn.dismiss { flex-basis: 110px; }
+.why-btn {
+  border: 1px solid var(--amber); background: var(--amber-soft);
+  color: var(--amber); border-radius: 999px; padding: 4px 10px;
+  font-weight: 800; font-size: 0.8rem; min-height: 32px; cursor: pointer;
+}
+.why-btn:hover { filter: brightness(0.97); }
