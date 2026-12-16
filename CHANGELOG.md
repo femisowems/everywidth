@@ -37,6 +37,17 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Fixed
 
+- Mobile Capture menu clipping: the menu was anchored to its narrow
+  toolbar group, so on phones its left half rendered off-screen with
+  the item text cut off. It is now a viewport-clamped popover
+  (`lib/popover.ts`, unit-tested at 320/360/390/430/768px, portrait and
+  landscape): 12px safe inset on every side, flips above the button
+  when space below is short, scrolls internally when neither side
+  fits, closes on outside tap / Escape / focus-out, arrow-key
+  navigation, and focus returns to the Capture button on Escape. The
+  same audit hardened every other overlay — command palette, settings,
+  capture preview, progress panel and toasts all fit within
+  `calc(100vw - 24px)` / `calc(100dvh - 24px)` with wrapping text.
 - Breakpoint-ruler edge labels: the ruler track is inset 18px on both
   sides and the first/last labels are explicitly left/right-aligned
   inside it, so “320” and “1920” render in full instead of clipping at

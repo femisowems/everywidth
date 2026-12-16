@@ -5,8 +5,11 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
 import {
@@ -41,6 +44,7 @@ import {
   type PdfMode,
 } from "@/lib/capture";
 import { frameDims } from "@/lib/devices";
+import { computePopoverPosition } from "@/lib/popover";
 import { useEverywidthStore } from "@/lib/store";
 import { previewLabel } from "@/lib/url";
 import { useToasts } from "./Toasts";
@@ -1127,6 +1131,11 @@ function CapturePreview({
  * Toolbar capture menu. The method hint is explicit about what the
  * browser will do: render directly, or ask permission to capture this
  * tab (choose "This tab" in the picker) and crop.
+ *
+ * The menu is fixed-position and clamped inside the viewport
+ * (lib/popover.ts): anchoring it to this narrow toolbar group clipped
+ * its left half off-screen on phones. It flips above the button when
+ * space below is short and scrolls internally when neither side fits.
  */
 export function CaptureMenu() {
   const capture = useCapture();
@@ -1134,13 +1143,59 @@ export function CaptureMenu() {
   const url = useEverywidthStore((s) => s.url);
   const frameCount = useEverywidthStore((s) => s.frames.length);
   const [open, setOpen] = useState(false);
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({
+    visibility: "hidden",
+  });
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const methodKind =
     typeof window === "undefined"
       ? "render"
       : decideCaptureMethod({ mode, url, pageOrigin: window.location.origin });
+
+  const positionMenu = useCallback(() => {
+    const button = buttonRef.current;
+    const menu = menuRef.current;
+    if (!button || !menu) return;
+    const anchor = button.getBoundingClientRect();
+    // clientWidth/Height exclude classic scrollbars, unlike innerWidth.
+    const viewport = {
+      width: document.documentElement.clientWidth || window.innerWidth,
+      height: document.documentElement.clientHeight || window.innerHeight,
+    };
+    // Set the clamped width first so scrollHeight reflects text wrapping
+    // at the width the menu will actually render.
+    menu.style.width = `${Math.min(370, Math.max(0, viewport.width - 24))}px`;
+    const pos = computePopoverPosition(
+      anchor,
+      viewport,
+      // Outer height: scrollHeight excludes the menu's own borders.
+      { width: 370, height: menu.scrollHeight + (menu.offsetHeight - menu.clientHeight) },
+    );
+    setMenuStyle({
+      left: pos.left,
+      top: pos.top,
+      width: pos.width,
+      maxHeight: pos.maxHeight,
+    });
+  }, []);
+
+  // Position before paint so the menu never flashes at the wrong place,
+  // then move focus to the first item. The menu starts visibility:hidden
+  // until positioned, and a hidden element cannot take focus, so reveal
+  // it explicitly first (the state update lands on the next render).
+  useLayoutEffect(() => {
+    if (!open) return;
+    positionMenu();
+    const menu = menuRef.current;
+    if (!menu) return;
+    menu.style.visibility = "visible";
+    menu
+      .querySelector<HTMLButtonElement>("[role='menuitem']")
+      ?.focus({ preventScroll: true });
+  }, [open, positionMenu]);
 
   useEffect(() => {
     if (!open) return;
@@ -1150,24 +1205,73 @@ export function CaptureMenu() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
-        buttonRef.current?.focus();
+        buttonRef.current?.focus({ preventScroll: true });
       }
+    };
+    const onScroll = (event: Event) => {
+      if (menuRef.current?.contains(event.target as Node)) return;
+      const anchor = buttonRef.current?.getBoundingClientRect();
+      if (!anchor || anchor.bottom < 0 || anchor.top > window.innerHeight) {
+        setOpen(false);
+        return;
+      }
+      positionMenu();
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", positionMenu);
+    window.addEventListener("orientationchange", positionMenu);
+    window.visualViewport?.addEventListener("resize", positionMenu);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", positionMenu);
+      window.removeEventListener("orientationchange", positionMenu);
+      window.visualViewport?.removeEventListener("resize", positionMenu);
     };
-  }, [open]);
+  }, [open, positionMenu]);
 
   const choose = (action: () => void) => {
     setOpen(false);
     action();
   };
 
+  const onMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      setOpen(false);
+      return;
+    }
+    const items = Array.from(
+      menuRef.current?.querySelectorAll<HTMLButtonElement>("[role='menuitem']") ??
+        [],
+    );
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next =
+        event.key === "ArrowDown"
+          ? (index + 1) % items.length
+          : (index - 1 + items.length) % items.length;
+      items[next]?.focus({ preventScroll: true });
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus({ preventScroll: true });
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus({ preventScroll: true });
+    }
+  };
+
   return (
-    <div className="ctl-group capture-menu" ref={rootRef}>
+    <div
+      className="ctl-group capture-menu"
+      ref={rootRef}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <span className="lbl">Screencapture</span>
       <div className="toggle-row">
         <button
@@ -1176,6 +1280,7 @@ export function CaptureMenu() {
           className="chip capture-button"
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-controls="capture-menu"
           disabled={capture.busy !== null}
           onClick={() => setOpen((value) => !value)}
         >
@@ -1197,7 +1302,15 @@ export function CaptureMenu() {
         </button>
       </div>
       {open && (
-        <div className="capture-pop" role="menu" aria-label="Capture options">
+        <div
+          className="capture-pop"
+          id="capture-menu"
+          ref={menuRef}
+          style={menuStyle}
+          role="menu"
+          aria-label="Capture options"
+          onKeyDown={onMenuKeyDown}
+        >
           <button type="button" role="menuitem" onClick={() => choose(capture.captureCanvas)}>
             Capture canvas
             <small>Whole workspace as one PNG · P</small>

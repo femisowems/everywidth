@@ -98,6 +98,7 @@ a { color: var(--violet); }
 }
 .skip-link {
   position: absolute; left: 12px; top: -60px; z-index: 100;
+  max-width: calc(100vw - 24px); overflow-wrap: anywhere;
   background: var(--violet); color: #fff; padding: 10px 16px; border-radius: 10px;
   font-weight: 700; text-decoration: none; transition: top 0.15s ease;
 }
@@ -330,23 +331,34 @@ input[type="range"] { accent-color: var(--violet); width: 100%; min-height: 32px
 .sweep-scale-note { margin: 10px 0 0; color: var(--muted); font-size: 0.82rem; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 
 /* ---------- dialogs, palette, toasts ---------- */
+/* Every overlay fits inside the viewport with a 12px inset and scrolls
+   internally — nothing may clip off a phone screen (see lib/popover.ts). */
 dialog.app-dialog {
   border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
-  color: var(--ink); padding: 22px; width: min(560px, 92vw); box-shadow: var(--shadow);
+  color: var(--ink); padding: 22px; width: min(560px, calc(100% - 24px));
+  max-width: calc(100% - 24px); max-height: calc(100dvh - 24px);
+  overflow: auto; overscroll-behavior: contain; box-shadow: var(--shadow);
 }
 dialog.app-dialog::backdrop { background: rgba(18, 16, 22, 0.55); }
-dialog.app-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
+dialog.app-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; overflow-wrap: anywhere; }
 .cmdk input { width: 100%; font-size: 1rem; padding: 13px 15px; }
-.cmdk-list { margin-top: 10px; display: grid; gap: 4px; max-height: 52vh; overflow: auto; }
+.cmdk-list { margin-top: 10px; display: grid; gap: 4px; max-height: 52vh; overflow: auto; min-width: 0; }
 .cmdk-list button {
-  display: flex; justify-content: space-between; gap: 14px; align-items: center;
+  display: flex; justify-content: space-between; gap: 8px 14px; align-items: center;
   text-align: left; border: 1px solid transparent; background: transparent;
   border-radius: 11px; padding: 11px 13px; font-weight: 600; min-height: 44px;
+  min-width: 0; width: 100%;
 }
-.cmdk-list button small { color: var(--muted); font-weight: 500; }
+.cmdk-list button > span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cmdk-list button small {
+  color: var(--muted); font-weight: 500; flex: 0 1 auto; min-width: 0;
+  text-align: right; overflow-wrap: anywhere;
+}
 .cmdk-list button[aria-selected="true"] { background: var(--violet-soft); border-color: var(--violet); }
-.settings-grid { display: grid; gap: 16px; }
-.settings-grid .rowline { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; }
+.settings-grid { display: grid; gap: 16px; min-width: 0; max-width: 100%; }
+.settings-grid .rowline { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.settings-grid .rowline > * { min-width: 0; max-width: 100%; }
+.settings-grid select { max-width: 100%; }
 .settings-grid .rowline p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; max-width: 38ch; }
 kbd {
   font-family: ui-monospace, Menlo, monospace; font-size: 0.8em;
@@ -354,16 +366,19 @@ kbd {
   border-radius: 6px; padding: 1px 6px; white-space: nowrap;
 }
 .shortcut-table { border-collapse: collapse; width: 100%; }
-.shortcut-table td { padding: 8px 6px; border-top: 1px solid var(--line); }
-.shortcut-table td:first-child { white-space: nowrap; width: 150px; }
+.shortcut-table td { padding: 8px 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.shortcut-table td:first-child { width: 42%; }
+.shortcut-table kbd { white-space: normal; overflow-wrap: anywhere; }
 .toast-region {
-  position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  position: fixed; left: 50%;
+  bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
   transform: translateX(-50%); z-index: 90; display: grid; gap: 8px; justify-items: center;
-  width: min(92vw, 560px); pointer-events: none;
+  width: min(calc(100% - 24px), 560px); pointer-events: none;
 }
 .toast {
   background: var(--ink); color: var(--bg); border-radius: 12px; padding: 12px 18px;
   font-weight: 600; font-size: 0.92rem; text-align: center; box-shadow: var(--shadow);
+  max-width: 100%; overflow-wrap: anywhere;
   animation: toast-in 0.18s ease;
 }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -395,28 +410,48 @@ kbd {
 .capture-menu { position: relative; }
 .capture-button { display: inline-flex; align-items: center; gap: 7px; }
 .capture-button[aria-expanded="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+/* Fixed + JS-clamped (lib/popover.ts): anchoring this menu to its
+   narrow toolbar group clipped it off the left edge on phones, where
+   the group is narrower than the menu. It now always fits inside the
+   viewport with a 12px inset, flips above the button when space below
+   is short, and scrolls internally instead of overflowing. */
 .capture-pop {
-  position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
-  width: min(360px, 92vw); background: var(--surface); color: var(--ink);
+  position: fixed; top: 12px; left: 12px; z-index: 70;
+  width: min(370px, calc(100vw - 24px)); max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px); overflow-y: auto; overflow-x: hidden;
+  overscroll-behavior: contain;
+  background: var(--surface); color: var(--ink);
   border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
   padding: 8px; display: grid; gap: 2px;
 }
 .capture-pop > button {
   display: grid; gap: 1px; text-align: left; border: 1px solid transparent;
   background: transparent; border-radius: 10px; padding: 10px 12px;
-  font-weight: 700; min-height: 44px;
+  font-weight: 700; min-height: 44px; min-width: 0; width: 100%;
+  white-space: normal; overflow-wrap: anywhere;
 }
 .capture-pop > button:hover, .capture-pop > button:focus-visible {
   background: var(--violet-soft); border-color: var(--violet);
 }
-.capture-pop > button small { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+.capture-pop > button small {
+  color: var(--muted); font-weight: 500; font-size: 0.82rem;
+  min-width: 0; overflow-wrap: anywhere;
+}
 .capture-hint {
   margin: 8px 4px 4px; padding: 10px 12px; border-radius: 10px;
   background: var(--amber-soft); border: 1px solid var(--amber);
   color: var(--ink); font-size: 0.85rem; line-height: 1.45;
+  min-width: 0; overflow-wrap: anywhere;
 }
-dialog.app-dialog.capture-dialog { width: min(880px, 94vw); max-height: 92vh; overflow: auto; }
-.capture-head { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
+dialog.app-dialog.capture-dialog {
+  width: min(880px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px); overflow: auto;
+}
+.capture-head {
+  display: flex; justify-content: space-between; gap: 14px;
+  align-items: start; flex-wrap: wrap; min-width: 0;
+}
+.capture-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .capture-items { display: grid; gap: 18px; margin-top: 6px; }
 .capture-item { margin: 0; display: grid; gap: 12px; min-width: 0; }
 .capture-item img {
@@ -441,10 +476,11 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
 .capture-progress {
   position: fixed; left: 50%; transform: translateX(-50%);
   bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-  z-index: 90; width: min(560px, calc(100vw - 24px));
+  z-index: 90; width: min(560px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain;
   background: var(--surface); color: var(--ink);
   border: 1px solid var(--violet); border-radius: 16px; box-shadow: var(--shadow);
-  padding: 14px 16px; display: grid; gap: 8px;
+  padding: 14px 16px; display: grid; gap: 8px; overflow-wrap: anywhere;
 }
 .capture-progress p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
 .capture-progress-bar {
@@ -472,19 +508,21 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
 .capture-export {
   display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end;
   border: 1px solid var(--line); border-radius: 14px;
-  padding: 12px 14px; margin: 12px 0 4px; min-width: 0;
+  padding: 12px 14px; margin: 12px 0 4px; min-width: 0; max-width: 100%;
 }
 .capture-export legend { font-weight: 800; padding: 0 6px; }
 .capture-export label {
   display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700;
-  color: var(--muted); min-width: 0;
+  color: var(--muted); min-width: 0; flex: 1 1 140px; max-width: 100%;
 }
-.capture-export select, .capture-export input[type="range"] { min-height: 40px; }
+.capture-export select, .capture-export input[type="range"] {
+  min-height: 40px; width: 100%; max-width: 100%; min-width: 0;
+}
 .capture-export-note {
   flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.83rem;
+  overflow-wrap: anywhere;
 }
 .frame-card, .canvas-shell, .frame-viewport { scroll-margin-top: 84px; }
 @media (max-width: 640px) {
-  .capture-pop { left: auto; right: 0; }
-  dialog.app-dialog.capture-dialog { padding: 16px; }
+  dialog.app-dialog { padding: 16px; }
 }
