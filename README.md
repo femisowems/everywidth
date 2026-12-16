@@ -1,0 +1,310 @@
+# Everywidth
+
+**See your site at every width.** A free responsive preview workspace:
+phones, tablets, laptops and desktops at exact CSS viewport sizes, side by
+side. The workspace is the whole product — no landing pages, tool pages,
+or separate modes.
+
+- **Repository:** public
+  [`femisowems/everywidth`](https://github.com/femisowems/everywidth)
+  (MIT licence), deployed on Vercel with `main` as the production branch.
+- **Live:** <https://everywidth-xi.vercel.app> · **Version:** 1.0.0
+  (see [`CHANGELOG.md`](CHANGELOG.md)).
+
+> **Launch status (2026-12-15):** the live URL above currently serves the
+> previous direct Vercel deployment. The workspace-only source described
+> here is verified and ready, but uploading it to GitHub still returns
+> `403 Resource not accessible by integration` even though the Muse
+> GitHub App covers all repositories — so the repo does not yet contain
+> this codebase, there is no `develop` branch or CI run yet, and
+> production does not yet redeploy from `main`. See
+> [`docs/RELEASE.md`](docs/RELEASE.md) for the exact blocker and the
+> finish checklist; this note comes out once the push lands.
+  Repository description: “See your site at every width — a free responsive
+  preview workspace.”
+  Topics: `responsive-design`, `viewport`, `nextjs`, `react`,
+  `typescript`, `accessibility`, `web-development`.
+- **Free, completely.** No tiers, no gates, no watermark, no sign-up wall.
+- **Honest about limits.** Viewport simulation, labelled as such. Sites that
+  block embedding say so plainly, with a path forward instead of a fake
+  preview.
+
+## Features
+
+- **Live multi-device canvas** — demo page, entered URLs, bare domains, and
+  localhost/LAN dev servers in real device-sized frames (23-device library,
+  6 presets, custom widths).
+- **Frame controls** — add, duplicate, focus, reorder, pause (unmounts the
+  iframe), reload, per-frame rotate, global landscape, zoom (fit/25–100%),
+  density, grid/ruler/safe-area overlays, dark canvas.
+- **Breakpoint sweep** — animated 320→1920 sweep with pin-this-width,
+  breakpoint chips, and reduced-motion manual stepping.
+- **Share state** — versioned `#s=…` fragment links restore the exact
+  setup; v1 links still restore, and retired fields in older payloads are
+  ignored. Schema-versioned localStorage persistence with migration;
+  state export/import/reset.
+- **Productivity** — ⌘K command palette, layout undo/redo, keyboard
+  shortcuts, settings with theme (system/light/dark) and motion preference.
+- **Accessible by default** — labelled native controls, visible focus,
+  managed dialog focus, live regions, reduced-motion support, responsive
+  shell with no mobile overflow.
+
+## Device & preset catalogue
+
+CSS viewport sizes as reported by the browsers on each device class.
+Corrections are welcome as PRs — cite the source; ids stay stable once
+shipped because saved setups and share links reference devices by id.
+
+| Device | CSS viewport | DPR | Kind |
+| --- | --- | --- | --- |
+| iPhone 16 Pro | 402 × 874 | 3 | phone |
+| iPhone 16 / 15 | 393 × 852 | 3 | phone |
+| iPhone 14 / 13 | 390 × 844 | 3 | phone |
+| iPhone SE (2022) | 375 × 667 | 2 | phone |
+| Galaxy S24 | 360 × 780 | 3 | phone |
+| Galaxy S24 Ultra | 412 × 915 | 3.5 | phone |
+| Pixel 9 | 412 × 915 | 2.6 | phone |
+| Pixel 8 | 412 × 892 | 2.6 | phone |
+| Galaxy Z Fold (folded) | 344 × 882 | 3 | phone |
+| Small Android | 320 × 568 | 2 | phone |
+| iPad Pro 11″ | 834 × 1194 | 2 | tablet |
+| iPad Air | 820 × 1180 | 2 | tablet |
+| iPad mini | 744 × 1133 | 2 | tablet |
+| Galaxy Tab S9 | 800 × 1280 | 2 | tablet |
+| Surface Pro | 912 × 1368 | 2 | tablet |
+| MacBook Pro 14″ | 1512 × 982 | 2 | laptop |
+| MacBook Air 13″ | 1280 × 832 | 2 | laptop |
+| Laptop 1366 | 1366 × 768 | 1 | laptop |
+| Laptop 1536 | 1536 × 864 | 1.25 | laptop |
+| Desktop 1280 | 1280 × 720 | 1 | desktop |
+| Desktop 1440 | 1440 × 900 | 1 | desktop |
+| Desktop Full HD | 1920 × 1080 | 1 | desktop |
+| Desktop QHD | 2560 × 1440 | 1 | desktop |
+
+Presets: **Launch check** (iPhone 16 Pro, Galaxy S24, iPad Air, MacBook
+Pro 14″), **Core three** (phone/tablet/laptop), **Mobile deep-dive** (four
+phones), **Tablet & desktop**, **Breakpoint edges** (raw 320/480/768/1024/
+1280 widths), **Full range** (smallest phone to desktop). Custom viewports
+run 240–2560px wide; breakpoint chips cover 320–1920.
+
+## Keyboard shortcuts
+
+Shortcuts pause while typing in form fields (palette and undo/redo work
+everywhere); every action is also reachable by pointer.
+
+| Keys | Action |
+| --- | --- |
+| `⌘K` / `Ctrl+K` | Command palette |
+| `⌘Z` / `Ctrl+Z` | Undo layout change |
+| `⇧⌘Z` / `Ctrl+Shift+Z` | Redo layout change |
+| `]` / `[` | Zoom in / out |
+| `R` | Rotate phones & tablets (landscape) |
+| `S` | Play / pause breakpoint sweep |
+| `C` | Copy share link |
+| `?` | Show keyboard shortcuts |
+| `Esc` | Close dialog / clear focus |
+
+## Share state & persistence
+
+- Share links carry the setup in a versioned `#s=…` URL fragment — the
+  fragment never reaches a server, so sharing needs no account or upload.
+  Recent URLs and theme stay private to the sender.
+- The setup persists in schema-versioned `localStorage` with migration
+  from earlier versions; unparseable data falls back to defaults without
+  destroying the stored value.
+- Settings can export/import the full setup as JSON, or reset everything
+  back to the demo page and Launch check preset.
+
+## Accessibility & performance
+
+- Labelled native controls, visible focus rings, managed dialog focus
+  (return-focus on close), live regions for status changes, and
+  reduced-motion support (system setting and an in-app toggle; the sweep
+  steps manually instead of autoplaying).
+- Light, dark, and system themes via CSS custom properties.
+- Iframes always render at true CSS viewport size; zoom and sweep only
+  transform them, so media queries inside previews respond to the real
+  width. Pointer-frequency work uses refs + `requestAnimationFrame` and
+  commits settled state only.
+- Live-frame budget: each iframe is a full browsing context, so the canvas
+  warns past 8 live frames and paused frames unmount entirely.
+
+## Quick start
+
+Requirements: Node.js 20.9+ (CI uses 22) and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000> — the root route is the workspace. The demo
+page loads with no URL and no network dependency. Deep links may carry
+`?preset=`, `?add=`, or `?url=`.
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Next.js dev server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run lint` | ESLint (Next core-web-vitals + TypeScript) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest unit tests (URL, share-state, devices, engine) |
+| `npm run test:watch` | Vitest in watch mode |
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` for local overrides. **No secrets are
+required for the core free product.**
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | At deploy | Canonical public URL (no trailing slash) for metadata, Open Graph, `sitemap.xml`, `robots.txt`. |
+
+## Architecture
+
+React 19 + TypeScript + Next.js App Router. The root route is the
+workspace; there are no other product routes. Dependencies are deliberately
+minimal: `next`, `react`, `react-dom`, `zustand`. Styling is accessible
+native controls + CSS custom properties — no CSS framework to configure.
+
+```
+app/                  # App Router: the workspace at /
+  page.tsx            #   root route (deep-linkable canvas)
+  layout.tsx loading.tsx error.tsx not-found.tsx
+  sitemap.ts robots.ts opengraph-image.tsx
+components/           # WorkspaceApp/AppShell/TopBar, UrlBar, PresetBar,
+                      # CanvasControls, DeviceLibrary, Canvas, DeviceFrame,
+                      # FrameToolbar, BreakpointRuler, CustomViewportPanel,
+                      # CommandPalette, SettingsPanel, Toasts
+lib/                  # framework-agnostic core, unit-tested
+  types.ts            #   shared workspace/frame/canvas types
+  devices.ts          #   catalogue (23) + presets (6) + breakpoints
+  url.ts              #   normalization/validation (domains, localhost)
+  share-state.ts      #   versioned encode/decode + sanitizer + migration
+  persistence.ts      #   schema-versioned localStorage + migration
+  store.ts            #   Zustand slices: session/frames/canvas/
+                      #   preferences/history
+  engine.ts           #   fit scale, aspect, sweep easing, live-frame budget
+  demo.ts             #   built-in responsive demo page (srcdoc)
+  shortcuts.ts        #   keyboard shortcut map
+  __tests__/          #   Vitest specs for the modules above
+public/               # manifest.webmanifest, icon.svg
+.github/              # CI, PR template, issue templates, Dependabot
+docs/RELEASE.md       # GitHub + Vercel launch checklist and release notes
+vercel.json           # Vercel framework/build settings
+```
+
+Key rules:
+
+- **The framework owns the chrome; the engine owns the geometry.** Iframes
+  always render at true CSS viewport size; only a transform scales them.
+- **Pointer-frequency work never goes through React state.** Sweep and
+  scroll-sync use refs + `requestAnimationFrame` and commit settled state.
+- **Live-frame budget.** Each iframe is a full browsing context. The canvas
+  warns past 8 live frames; paused frames unmount entirely.
+- **The URL is the sharing layer.** Share state is a versioned fragment;
+  there is no server, database, or account system in this codebase.
+
+## Privacy & security stance
+
+- Previewed URLs never leave the visitor's browser and are never stored or
+  logged by the Everywidth origin. Recent URLs and preferences live in
+  localStorage on the visitor's device.
+- No accounts, no tracking pixels, no sale of data. Analytics, if ever
+  added: privacy-respecting, aggregate-only, no URL capture.
+- Preview iframes are sandboxed
+  (`allow-scripts allow-same-origin allow-forms allow-popups`) with
+  `referrerpolicy="no-referrer"`. Deploy-time headers in `next.config.ts`
+  restrict scripts to self while deliberately allowing
+  `frame-src https: http:` — previewing arbitrary sites is the product, and
+  that allowance must not be "tightened" in a way that breaks previews.
+  `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and a
+  restrictive `Permissions-Policy` ship with every deployment.
+- URL input rejects dangerous schemes (`javascript:`, `data:`, `file:`, …).
+  Imported/shared state passes through a sanitizer before hydration.
+- See `SECURITY.md` for the reporting process and threat model.
+
+## Known browser limitations (by design, labelled in the UI)
+
+- **Embedding blocks.** Sites sending `X-Frame-Options` or CSP
+  `frame-ancestors` cannot be previewed by any website. Everywidth labels
+  slow-or-blocked frames and offers open-original / staging / localhost
+  paths.
+- **Sync scroll** works only where the browser allows scripting a frame
+  (demo and same-origin pages). Cross-origin frames scroll independently.
+- **No cross-origin screenshots.** A web page cannot capture other sites'
+  frames, so Everywidth does not pretend to.
+- **Simulation ≠ hardware.** Accurate CSS sizes in your browser's engine
+  catch layout/breakpoint/overflow bugs, not Safari-on-iOS quirks, real
+  touch behaviour, or device performance. Keep a real-device pass for
+  critical flows.
+
+## GitHub workflow
+
+- `main` is release-only (production); `develop` is the long-lived
+  integration branch. Work on `feature/<slug>`, `fix/<slug>`, or
+  `docs/<slug>` branches off `develop`; PR into `develop`; releases are PRs
+  `develop → main`. Delete head branches after merge (auto-delete on), and
+  after a release merge verify `develop` still exists — recreate it from
+  `main` if auto-delete removed it.
+- Protect `main` and `develop`: PR required, CI must pass, branch up to
+  date, no force-push/deletion/bypass.
+- Conventional, scoped commits; PR commits carry the Copilot co-author
+  trailer. The PR template covers summary, screenshots/video, test plan,
+  accessibility checks, performance/iframe-budget notes, and rollback.
+- CI (`.github/workflows/ci.yml`) runs install, placeholder-marker check,
+  typecheck, lint, tests, and production build on PRs to `develop`/`main`
+  and pushes to both, with npm caching.
+- See `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, and `SECURITY.md`.
+
+## Deployment (Vercel)
+
+Zero-config Next.js on Vercel works; `vercel.json` pins the framework
+preset (`nextjs`), install command (`npm install`), and build command
+(`npm run build`), and enables Git deployments for `main` and `develop`.
+Output settings are the Next.js defaults (no custom output directory).
+
+1. Connect the GitHub repository in Vercel (Git integration).
+2. Set **Production Branch** to `main`. Pull requests get preview
+   deployments automatically; `develop` gets its own preview/staging URL —
+   use it as the staging environment and never promote it to production
+   directly.
+3. Set `NEXT_PUBLIC_SITE_URL` (production domain; preview deployments may
+   use their preview URL). No secrets are required.
+4. Deploy, then verify production and preview URLs, metadata, sitemap and
+   robots (full smoke test in `docs/RELEASE.md`).
+5. Custom domain: only after registrar and trademark verification for the
+   Everywidth name. Add the domain in Vercel, create the DNS records Vercel
+   shows at the registrar, wait for certificate issuance, set
+   `NEXT_PUBLIC_SITE_URL` to the final `https://` origin, redeploy, and
+   301 any old-domain URLs.
+
+## Roadmap (workspace only)
+
+Improvements stay inside the workspace: more catalogue devices, smoother
+sweep/zoom performance, better blocked-embedding guidance, and
+accessibility polish. No new product surfaces — Everywidth is the canvas.
+
+## Support & credit
+
+Everywidth is free and stays free: no tiers, gates, or watermarks, and
+support never buys features. Built and maintained by Femi Sowemimo
+([StarterDev](https://starterdev.io)); contributions are credited through
+the GitHub history and release notes. Found a bug or a wrong viewport
+size? Open an issue — device-catalogue corrections with a cited source
+are perfect small PRs.
+
+## Quality checks
+
+Every release clears: typecheck, lint, unit tests, production build, plus
+manual verification of demo/URL/localhost previews, presets × orientations
+× zoom, sweep, share-state restore, keyboard navigation, themes,
+reduced motion, and no console errors or mobile overflow. CI enforces the
+automated half and fails on placeholder markers in core code.
+
+## Licence
+
+MIT — see [`LICENSE`](LICENSE). Copyright (c) 2026 Femi Sowemimo.
