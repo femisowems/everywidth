@@ -31,6 +31,23 @@ or separate modes.
 - **Live multi-device canvas** — demo page, entered URLs, bare domains, and
   localhost/LAN dev servers in real device-sized frames (23-device library,
   6 presets, custom widths).
+- **Hybrid preview router** — no single mode fixes every site, because
+  browsers enforce `X-Frame-Options` / CSP `frame-ancestors` before page
+  code runs. **Auto route** (default) starts from **Live iframe** for
+  embeddable sites, localhost, staging and the demo, and routes
+  header-blocked sites to **Screenshot** mode (labelled placeholders +
+  guided tab capture + PNG/JPG/WebP/PDF export) instead of blank frames.
+  **Extension unblock** is the optional Everywidth Unblock companion (a
+  separate local install; prototype in `extension/everywidth-unblock/`,
+  downloadable from the panel, detection handshake included) that strips
+  framing headers locally only for Everywidth-initiated sub-frames.
+  **Proxy · experimental** is gated off by default behind a per-session
+  toggle — Everywidth ships no open public proxy. The verdict pill comes
+  from a verified embed test list (Dec 16, 2026) refreshed by the
+  SSRF-guarded `GET /api/embed-check` endpoint (Check headers button, and
+  automatically for unlisted hosts). `M` cycles modes; the mode persists
+  and shares, the proxy gate never does. See
+  [`docs/HYBRID-ROUTER.md`](docs/HYBRID-ROUTER.md).
 - **Frame controls** — add, duplicate, focus, reorder, pause (unmounts the
   iframe), reload, per-frame rotate, global landscape, zoom (fit/25–100%),
   density, grid/ruler/safe-area overlays, dark canvas.
@@ -126,6 +143,7 @@ everywhere); every action is also reachable by pointer.
 | `]` / `[` | Zoom in / out |
 | `R` | Rotate phones & tablets (landscape) |
 | `S` | Enable custom width & sweep, then play / pause the sweep |
+| `M` | Cycle preview mode (Auto → Live → Screenshot → Extension → Proxy) |
 | `C` | Copy share link |
 | `P` | Capture canvas as PNG |
 | `⇧P` | Capture all frames as a contact sheet |
@@ -195,20 +213,27 @@ required for the core free product.**
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | At deploy | Canonical public URL (no trailing slash) for metadata, Open Graph, `sitemap.xml`, `robots.txt`. |
+| `EVERYWIDTH_SCREENSHOT_SERVICE_URL` | No | Reserved for a future headless screenshot service. Setting it alone does not enable rendering; `/api/screenshot` stays `service-required` until the integration is built deliberately. |
+| `EVERYWIDTH_PROXY_ENABLED` | No | `1` only changes `/api/proxy` from `proxy-disabled` to `endpoint-required`. No proxy implementation ships in this build. |
 
 ## Architecture
 
 React 19 + TypeScript + Next.js App Router. The root route is the
-workspace; there are no other product routes. Dependencies are deliberately
+workspace; the only other routes are the hybrid-router APIs
+(`/api/embed-check`, `/api/screenshot`, `/api/proxy`). Dependencies are deliberately
 minimal: `next`, `react`, `react-dom`, `zustand`. Styling is accessible
 native controls + CSS custom properties — no CSS framework to configure.
 
 ```
 app/                  # App Router: the workspace at /
   page.tsx            #   root route (deep-linkable canvas)
+  api/embed-check/    #   SSRF-guarded framing-header verdict (headers only)
+  api/screenshot/     #   exact-width screenshot contract (service-required)
+  api/proxy/          #   experimental proxy gate state (never an open proxy)
   layout.tsx loading.tsx error.tsx not-found.tsx
   sitemap.ts robots.ts opengraph-image.tsx
-components/           # WorkspaceApp/AppShell/TopBar, UrlBar, PresetBar,
+components/           # WorkspaceApp/AppShell/TopBar, UrlBar, PreviewRouter,
+                      # PresetBar,
                       # CanvasControls, DeviceLibrary, Canvas, DeviceFrame,
                       # FrameToolbar, BreakpointRuler, CustomViewportPanel,
                       # Capture (menu + preview modal), CommandPalette,
@@ -224,9 +249,12 @@ lib/                  # framework-agnostic core, unit-tested
   engine.ts           #   fit scale, aspect, sweep easing, live-frame budget
   demo.ts             #   built-in responsive demo page (srcdoc)
   shortcuts.ts        #   keyboard shortcut map
+  router.ts           #   hybrid preview router modes + verified embed list
+  embed-check.ts      #   server header check: SSRF guards, verdict logic
   capture.ts          #   screencapture: rendered + tab-capture methods,
                       #   full-page scroll/stitch, PNG/JPG/WebP/PDF export
   __tests__/          #   Vitest specs for the modules above
+extension/            # Everywidth Unblock prototype (load unpacked)
 public/               # manifest.webmanifest, icon.svg
 .github/              # CI, PR template, issue templates, Dependabot
 docs/RELEASE.md       # GitHub + Vercel launch checklist and release notes
@@ -242,13 +270,19 @@ Key rules:
 - **Live-frame budget.** Each iframe is a full browsing context. The canvas
   warns past 8 live frames; paused frames unmount entirely.
 - **The URL is the sharing layer.** Share state is a versioned fragment;
-  there is no server, database, or account system in this codebase.
+  there is no database or account system in this codebase. The only
+  server routes are the hybrid-router APIs, and they store nothing.
 
 ## Privacy & security stance
 
-- Previewed URLs never leave the visitor's browser and are never stored or
-  logged by the Everywidth origin. Recent URLs and preferences live in
-  localStorage on the visitor's device.
+- Recent URLs and preferences live in localStorage on the visitor's
+  device. One honest exception: the hybrid router's header check sends
+  the previewed URL to Everywidth's own `/api/embed-check` (automatically
+  for hosts outside the verified list, or when you tap Check headers) so
+  the server can read that site's framing headers. The endpoint returns
+  headers/verdict only, stores nothing, and forwards no cookies or
+  credentials. Localhost/LAN previews are never sent — they are always
+  Live iframe.
 - No accounts, no tracking pixels, no sale of data. Analytics, if ever
   added: privacy-respecting, aggregate-only, no URL capture.
 - Preview iframes are sandboxed
@@ -266,9 +300,14 @@ Key rules:
 ## Known browser limitations (by design, labelled in the UI)
 
 - **Embedding blocks.** Sites sending `X-Frame-Options` or CSP
-  `frame-ancestors` cannot be previewed by any website. Everywidth labels
-  slow-or-blocked frames and offers open-original / staging / localhost
-  paths.
+  `frame-ancestors` cannot be embedded by any normal web page — no
+  script, service worker, or fetch trick overrides that cross-origin.
+  The hybrid preview router routes around it honestly: Auto route sends
+  blocked sites to Screenshot mode (guided capture; exact-width headless
+  rendering is `service-required` until a screenshot service is
+  configured), Extension unblock previews them live via a separate local
+  install, and Proxy stays experimental/gated with no open public proxy.
+  Open-original / staging / localhost paths remain available.
 - **Sync scroll** works only where the browser allows scripting a frame
   (demo and same-origin pages). Cross-origin frames scroll independently.
 - **Screencapture, honestly.** A web page cannot silently screenshot
@@ -367,8 +406,10 @@ Output settings are the Next.js defaults (no custom output directory).
 ## Roadmap (workspace only)
 
 Improvements stay inside the workspace: more catalogue devices, smoother
-sweep/zoom performance, better blocked-embedding guidance, and
-accessibility polish. No new product surfaces — Everywidth is the canvas.
+sweep/zoom performance, a configured headless screenshot service behind
+the existing `/api/screenshot` contract, a packaged Everywidth Unblock
+extension, and accessibility polish. No new product surfaces —
+Everywidth is the canvas.
 
 ## Support & credit
 

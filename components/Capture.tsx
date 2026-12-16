@@ -45,6 +45,7 @@ import {
 } from "@/lib/capture";
 import { frameDims } from "@/lib/devices";
 import { computePopoverPosition } from "@/lib/popover";
+import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
 import { previewLabel } from "@/lib/url";
 import { useToasts } from "./Toasts";
@@ -262,9 +263,24 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     const methodKind = method();
     let canvas: HTMLCanvasElement;
     let notes: string[] = [];
+    const effectiveMode = effectiveRouterMode(
+      store.routerMode,
+      store.mode,
+      store.routerVerdict.status,
+    );
     if (input.paused) {
       canvas = placeholderCanvas(input.w, input.h, `${input.name} — paused`);
       notes = ["Frame was paused (unmounted), so the capture is a labelled placeholder. Resume it and retake for the page itself."];
+    } else if (store.mode === "url" && effectiveMode === "screenshot") {
+      // Screenshot mode frames are placeholders by design; capturing one
+      // would photograph the placeholder. Point at guided capture.
+      throw new Error(
+        "Screenshot mode frames are placeholders — use Guided full-page capture (share the original site's tab), or switch to Live iframe / Extension unblock first.",
+      );
+    } else if (store.mode === "url" && effectiveMode === "proxy") {
+      throw new Error(
+        "Proxy mode is gated and no proxy endpoint is run here, so there is no page to capture. Use Screenshot mode's guided capture instead.",
+      );
     } else if (methodKind === "render") {
       if (!input.target?.iframe) throw new Error("That frame is not mounted yet — wait for it to load and retake.");
       const rendered = await renderIframeToCanvas(input.target.iframe, input.w, input.h);
@@ -380,10 +396,23 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       const { w, h, device } = frameDims(frame, store.landscape);
       const target = targetsRef.current.get(frame.uid);
       if (frame.paused || !target?.iframe) {
+        const storeNow = useEverywidthStore.getState();
+        const eff = effectiveRouterMode(
+          storeNow.routerMode,
+          storeNow.mode,
+          storeNow.routerVerdict.status,
+        );
+        const reason = frame.paused
+          ? "paused"
+          : eff === "screenshot"
+            ? "screenshot mode placeholder"
+            : eff === "proxy"
+              ? "proxy gated placeholder"
+              : "not mounted";
         rendered.push({
           name: device.name, w, h, target,
-          canvas: placeholderCanvas(w, h, `${device.name} — paused`),
-          notes: [`${device.name} was paused; placeholder used.`],
+          canvas: placeholderCanvas(w, h, `${device.name} — ${reason}`),
+          notes: [`${device.name} was ${reason}; labelled placeholder used, never a fake preview.`],
         });
       } else {
         const result = await renderIframeToCanvas(target.iframe, w, h);
@@ -437,11 +466,28 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       notes = result.notes;
       capturedHeight = result.capturedHeight;
     } else {
-      const element = input.target?.viewportEl;
-      if (!element) throw new Error("That frame is not on the canvas.");
-      element.scrollIntoView({ block: "start", behavior: "auto" });
-      await nextPaint();
-      await new Promise((resolve) => window.setTimeout(resolve, 90));
+      const effectiveMode = effectiveRouterMode(
+        store.routerMode,
+        store.mode,
+        store.routerVerdict.status,
+      );
+      if (store.mode === "url" && effectiveMode === "proxy") {
+        throw new Error(
+          "Proxy mode is gated and no proxy endpoint is run here. Switch to Screenshot mode for guided capture.",
+        );
+      }
+      // Screenshot mode: frames are placeholders, so guided capture
+      // grabs the original site's own tab (full shared surface, you
+      // scroll it) instead of cropping a placeholder. Labelled guided,
+      // never an exact device viewport.
+      const guidedExternal = store.mode === "url" && effectiveMode === "screenshot";
+      const element = guidedExternal ? null : (input.target?.viewportEl ?? null);
+      if (!guidedExternal && !element) throw new Error("That frame is not on the canvas.");
+      if (element) {
+        element.scrollIntoView({ block: "start", behavior: "auto" });
+        await nextPaint();
+        await new Promise((resolve) => window.setTimeout(resolve, 90));
+      }
       const session = await startTabCapture();
       try {
         const grab = async () => {
@@ -465,12 +511,17 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
             segment: segments,
             totalSegments: segments,
             percent: 0,
-            message:
-              `${segments} segment${segments === 1 ? "" : "s"} captured. Browsers cannot scroll ` +
-              "a cross-origin frame for you: scroll inside the frame down about one screen " +
-              "(click it, then PageDown), then capture the next segment — or finish to stitch " +
-              "what you have. Sticky headers repeat in guided mode; they cannot be hidden " +
-              "cross-origin.",
+            message: guidedExternal
+              ? `${segments} segment${segments === 1 ? "" : "s"} captured from the shared tab. ` +
+                "Switch to the original site's tab, scroll it down about one screen, switch " +
+                "back here and capture the next segment — or finish to stitch what you have. " +
+                "Guided images show that tab at its own size, not an exact device viewport, " +
+                "and sticky headers repeat per segment."
+              : `${segments} segment${segments === 1 ? "" : "s"} captured. Browsers cannot scroll ` +
+                "a cross-origin frame for you: scroll inside the frame down about one screen " +
+                "(click it, then PageDown), then capture the next segment — or finish to stitch " +
+                "what you have. Sticky headers repeat in guided mode; they cannot be hidden " +
+                "cross-origin.",
             guided: true,
           });
           setStatus(`Guided full-page capture: ${segments} segment(s) captured. Scroll the frame, then capture the next segment or finish.`);
@@ -493,7 +544,17 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         }
         if (!stitch) throw new Error("No segments were captured.");
         canvas = stitch;
-        capturedHeight = Math.round(stitch.height / Math.max(0.01, pxPerCssPx));
+        capturedHeight = guidedExternal
+          ? stitch.height
+          : Math.round(stitch.height / Math.max(0.01, pxPerCssPx));
+        if (guidedExternal) {
+          notes.push(
+            "Screenshot mode guided capture: segments came from the original site's tab " +
+              "you shared, at that tab's own size — labelled guided, not an exact device " +
+              "viewport. Exact-width images need the headless screenshot service " +
+              "(POST /api/screenshot, currently service-required).",
+          );
+        }
         notes.push(
           `Guided full page: ${segments} segment${segments === 1 ? "" : "s"} you scrolled through, ` +
             "stitched in order. Seams depend on your scroll step (one screen per segment is " +

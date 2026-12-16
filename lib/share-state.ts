@@ -55,6 +55,7 @@ export function encodeShareState(data: WorkspaceData): string {
     customW: data.customW,
     customH: data.customH,
     customEnabled: data.customEnabled,
+    routerMode: data.routerMode,
   };
   return `#s=${toBase64Url(JSON.stringify(payload))}`;
 }
@@ -102,6 +103,15 @@ export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
   if (input.theme === "system" || input.theme === "light" || input.theme === "dark") data.theme = input.theme;
   if (Array.isArray(input.recent)) {
     data.recent = input.recent.filter((r): r is string => typeof r === "string").slice(0, 8);
+  }
+  if (
+    input.routerMode === "auto" ||
+    input.routerMode === "live" ||
+    input.routerMode === "screenshot" ||
+    input.routerMode === "extension" ||
+    input.routerMode === "proxy"
+  ) {
+    data.routerMode = input.routerMode;
   }
   if (typeof input.customW === "number") data.customW = input.customW;
   if (typeof input.customH === "number") data.customH = input.customH;

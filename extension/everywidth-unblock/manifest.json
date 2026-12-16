@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Everywidth Unblock",
+  "version": "0.1.0",
+  "description": "Locally removes framing headers only for sub-frames initiated by Everywidth, so blocked sites can preview live.",
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "unblock",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://everywidth-xi.vercel.app/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

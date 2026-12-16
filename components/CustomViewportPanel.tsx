@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEMO_HTML } from "@/lib/demo";
 import { BREAKPOINTS, bandFor } from "@/lib/devices";
 import { CUSTOM_MAX, CUSTOM_MIN, sweepPreviewScale, sweepWidthAt } from "@/lib/engine";
+import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
 import { previewLabel } from "@/lib/url";
 import { useCapture } from "./Capture";
@@ -33,6 +34,13 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
   const addFrame = useEverywidthStore((s) => s.addFrame);
   const mode = useEverywidthStore((s) => s.mode);
   const url = useEverywidthStore((s) => s.url);
+  const routerMode = useEverywidthStore((s) => s.routerMode);
+  const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
+  const sweepPlaceholder =
+    mode === "url" && (effective === "screenshot" || effective === "proxy")
+      ? effective
+      : null;
   const reduceMotionPref = useEverywidthStore((s) => s.reduceMotion);
   const { toast } = useToasts();
   const capture = useCapture();
@@ -288,6 +296,20 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
           ref={sweepViewportRef}
           style={{ width: sweepDisplayW + 12 }}
         >
+          {sweepPlaceholder ? (
+            <div
+              className="mode-placeholder"
+              style={{ width: sweepDisplayW, height: Math.min(sweepDisplayH, 420), minHeight: 200 }}
+            >
+              <strong>
+                {sweepPlaceholder === "screenshot" ? "Screenshot mode" : "Proxy · experimental"}
+              </strong>
+              <span>
+                The sweep preview needs a live frame. Switch to Live iframe or Extension
+                unblock to sweep this site, or use guided capture in Screenshot mode.
+              </span>
+            </div>
+          ) : (
           <div
             className="frame-scaler"
             style={{ width: sweepDisplayW, height: sweepDisplayH }}
@@ -304,6 +326,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
             {...(mode === "demo" ? { srcDoc: DEMO_HTML } : { src: url })}
             />
           </div>
+          )}
         </div>
         <p className="sweep-scale-note">
           {sweepW} × 800 CSS px · shown at {Math.round(sweepScale * 100)}% · {bandFor(sweepW)}
