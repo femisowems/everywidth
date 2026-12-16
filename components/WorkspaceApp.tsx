@@ -6,6 +6,7 @@ import { loadWorkspace, saveWorkspace } from "@/lib/persistence";
 import { matchShortcut } from "@/lib/shortcuts";
 import { decodeShareState, encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
+import { effectiveRouterMode, routerModeLabel } from "@/lib/router";
 import { normalizeUrl } from "@/lib/url";
 import { CaptureProvider, useCapture } from "./Capture";
 import { Canvas } from "./Canvas";
@@ -152,6 +153,15 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
             setSweepCommand((value) => value + 1);
           }
           break;
+        case "router-mode": {
+          store.cycleRouterMode();
+          const next = useEverywidthStore.getState();
+          const eff = effectiveRouterMode(next.routerMode, next.mode, next.routerVerdict.status);
+          toast(
+            `Preview mode: ${routerModeLabel(next.routerMode)}${next.routerMode === "auto" ? ` → ${routerModeLabel(eff)}` : ""}.`,
+          );
+          break;
+        }
         case "share": {
           const hash = encodeShareState(toWorkspaceData(store));
           const link = `${window.location.origin}${window.location.pathname}${hash}`;
@@ -254,6 +264,36 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
             },
           ]
         : []),
+      {
+        id: "router-auto",
+        label: "Preview mode: Auto route",
+        hint: "router · M cycles",
+        run: () => store().setRouterMode("auto"),
+      },
+      {
+        id: "router-live",
+        label: "Preview mode: Live iframe",
+        hint: "router",
+        run: () => store().setRouterMode("live"),
+      },
+      {
+        id: "router-screenshot",
+        label: "Preview mode: Screenshot (blocked sites)",
+        hint: "router",
+        run: () => store().setRouterMode("screenshot"),
+      },
+      {
+        id: "router-extension",
+        label: "Preview mode: Extension unblock",
+        hint: "router",
+        run: () => store().setRouterMode("extension"),
+      },
+      {
+        id: "router-proxy",
+        label: "Preview mode: Proxy experimental",
+        hint: "router",
+        run: () => store().setRouterMode("proxy"),
+      },
       { id: "settings", label: "Open settings & shortcuts", hint: "settings", run: () => setSettingsOpen(true) },
       {
         id: "theme",
@@ -301,6 +341,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           <span className="pill">Nothing gated</span>
           <span className="pill">Localhost works</span>
           <span className="pill warn">Viewport simulation, labelled</span>
+          <span className="pill">Hybrid preview router — M cycles modes</span>
           <span className="pill">Capture + full page — P / Alt+P</span>
         </div>
         <div className="btnrow no-print">

@@ -18,6 +18,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "zoom-out", keys: "[", label: "Zoom out" },
   { id: "rotate", keys: "R", label: "Rotate phones & tablets (landscape)" },
   { id: "sweep", keys: "S", label: "Play / pause breakpoint sweep" },
+  { id: "router-mode", keys: "M", label: "Cycle preview mode (Auto → Live → Screenshot → Extension → Proxy)" },
   { id: "share", keys: "C", label: "Copy share link" },
   { id: "capture", keys: "P", label: "Capture canvas as PNG" },
   { id: "capture-sheet", keys: "⇧P", label: "Capture all frames as a contact sheet" },
@@ -50,6 +51,8 @@ export function matchShortcut(event: KeyboardEvent): string | null {
       return "rotate";
     case "s":
       return "sweep";
+    case "m":
+      return "router-mode";
     case "c":
       return "share";
     case "p":

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { liveFrameBudget } from "@/lib/engine";
+import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
 import { BreakpointRuler } from "./BreakpointRuler";
 import { useCapture } from "./Capture";
@@ -22,6 +23,9 @@ export function Canvas() {
   const sync = useEverywidthStore((s) => s.sync);
   const darkCanvas = useEverywidthStore((s) => s.darkCanvas);
   const mode = useEverywidthStore((s) => s.mode);
+  const routerMode = useEverywidthStore((s) => s.routerMode);
+  const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
 
   const capture = useCapture();
   const focusedUid = capture.focusedUid;
@@ -95,7 +99,11 @@ export function Canvas() {
     >
       {ruler && <BreakpointRuler />}
       <p className={`budget-note ${budget.level === "ok" ? "" : budget.level}`} role="status">
-        {budget.message}
+        {mode === "url" && effective === "screenshot"
+          ? `${frames.length} screenshot placeholders — no live frames are loaded for this blocked site. Guided capture is in the preview-mode panel. `
+          : mode === "url" && effective === "proxy"
+            ? `${frames.length} proxy-gate placeholders — no proxy endpoint is run here. `
+            : budget.message}
         {sync
           ? mode === "demo"
             ? " Sync scroll is on — scroll any demo frame and the rest follow."

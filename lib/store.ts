@@ -2,11 +2,18 @@ import { create } from "zustand";
 import { isStaleLaunchLayout, presetById, PRESETS } from "./devices";
 import { clampCustomHeight, clampCustomWidth } from "./engine";
 import {
+  demoVerdict,
+  knownVerdict,
+  nextRouterMode,
+  type RouterVerdict,
+} from "./router";
+import {
   DEFAULT_WORKSPACE_DATA,
   type Density,
   type Frame,
   type FrameSpec,
   type PreviewMode,
+  type RouterMode,
   type ThemePref,
   type WorkspaceData,
   type Zoom,
@@ -49,6 +56,23 @@ export interface SessionSlice {
   url: string;
   recent: string[];
   setPreview: (mode: PreviewMode, url: string) => void;
+  /** Hybrid preview router mode (persisted + shared). */
+  routerMode: RouterMode;
+  setRouterMode: (mode: RouterMode) => void;
+  cycleRouterMode: () => void;
+  /**
+   * Experimental proxy gate. Per-session only: never persisted, never
+   * in share links, always false on hydrate/reset.
+   */
+  proxyEnabled: boolean;
+  setProxyEnabled: (value: boolean) => void;
+  /** Latest framing verdict (verified list, then live header check). */
+  routerVerdict: RouterVerdict;
+  setRouterVerdict: (verdict: RouterVerdict) => void;
+  /** Everywidth Unblock companion detection (handshake). */
+  extensionDetected: boolean;
+  extensionVersion: string;
+  setExtensionDetected: (detected: boolean, version?: string) => void;
 }
 
 export interface FramesSlice {
@@ -145,11 +169,26 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
       set((state) => ({
         mode,
         url,
+        // Instant verdict from the verified list; the router panel
+        // refreshes unknown hosts via /api/embed-check.
+        routerVerdict: mode === "url" && url ? knownVerdict(url) : demoVerdict(),
         recent:
           mode === "url" && url
             ? [url, ...state.recent.filter((r) => r !== url)].slice(0, 8)
             : state.recent,
       })),
+    routerMode: DEFAULT_WORKSPACE_DATA.routerMode,
+    setRouterMode: (routerMode) => set({ routerMode }),
+    cycleRouterMode: () =>
+      set((state) => ({ routerMode: nextRouterMode(state.routerMode) })),
+    proxyEnabled: false,
+    setProxyEnabled: (proxyEnabled) => set({ proxyEnabled }),
+    routerVerdict: demoVerdict(),
+    setRouterVerdict: (routerVerdict) => set({ routerVerdict }),
+    extensionDetected: false,
+    extensionVersion: "",
+    setExtensionDetected: (extensionDetected, version = "") =>
+      set({ extensionDetected, extensionVersion: version }),
 
     // ---- frames ----
     frames: initialFrames(),
@@ -308,6 +347,11 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         customW: clampCustomWidth(data.customW),
         customH: clampCustomHeight(data.customH),
         customEnabled: data.customEnabled === true,
+        routerMode: data.routerMode ?? "auto",
+        // The proxy gate never restores from saved/shared state.
+        proxyEnabled: false,
+        routerVerdict:
+          data.mode === "url" && data.url ? knownVerdict(data.url) : demoVerdict(),
         theme: data.theme,
         reduceMotion: data.reduceMotion,
         past: [],
@@ -342,5 +386,6 @@ export function toWorkspaceData(state: EverywidthStore): WorkspaceData {
     customW: state.customW,
     customH: state.customH,
     customEnabled: state.customEnabled,
+    routerMode: state.routerMode,
   };
 }
