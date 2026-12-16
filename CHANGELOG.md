@@ -8,6 +8,10 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Fixed
 
+- Breakpoint-ruler edge labels: the ruler track is inset 18px on both
+  sides and the first/last labels are explicitly left/right-aligned
+  inside it, so “320” and “1920” render in full instead of clipping at
+  the canvas edge.
 - Overlapping workspace layout: the sidebar/canvas grid, panels, toolbar,
   device library and frame cards are now fully contained
   (`min-width: 0` / `max-width: 100%` throughout, wrapping frame toolbars
