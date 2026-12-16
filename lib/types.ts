@@ -38,6 +38,12 @@ export interface Frame {
   reloadKey?: number;
 }
 
+/** Per-frame state persisted alongside the frame spec (same order). */
+export interface FrameState {
+  rotated?: boolean;
+  paused?: boolean;
+}
+
 export type PreviewMode = "demo" | "url";
 /**
  * Hybrid preview router mode (see lib/router.ts). Auto routes by the
@@ -87,6 +93,16 @@ export interface WorkspaceData {
   customEnabled: boolean;
   /** Hybrid preview router mode; payloads without it sanitize to "auto". */
   routerMode: RouterMode;
+  /**
+   * Exact session restore: which screens are open (frames, in order),
+   * their per-frame rotate/pause state, which one is focused, and the
+   * capture labelled/clean preference. Focus is an index because frame
+   * uids are session-local. Payloads without these fields sanitize to
+   * no focus / labelled / no per-frame state.
+   */
+  frameStates: FrameState[];
+  focusedIndex: number | null;
+  captureLabelled: boolean;
 }
 
 export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
@@ -110,4 +126,7 @@ export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
   customH: 1024,
   customEnabled: false,
   routerMode: "auto",
+  frameStates: [],
+  focusedIndex: null,
+  captureLabelled: true,
 };
