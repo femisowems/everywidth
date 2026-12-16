@@ -79,10 +79,21 @@ or separate modes.
   `everywidth-<device>-<width>x<fullHeight>-fullpage-<timestamp>.png`
   and `everywidth-canvas-<timestamp>.png` (extension follows the
   chosen format). See "Screencapture, honestly" below.
+- **Exact session restore** — reload or reopen and your last setup is
+  back exactly: preview/router mode, URL or demo, which screens are open
+  and how many (order, custom frames/sizes, per-frame rotate/pause),
+  the focused frame, orientation, zoom/density, overlays, custom
+  width & sweep enabled state, and the capture labelled/clean
+  preference. Intentional layouts are always respected (1, 4, 11 — even
+  0 screens); only stale uncustomized "launch" state from older defaults
+  migrates to the current default. **Reset screens · 8 default**
+  (toolbar, Settings, or ⌘K) returns to two devices per category
+  without touching URL, mode, or preferences, and undo brings your
+  screens back.
 - **Share state** — versioned `#s=…` fragment links restore the exact
-  setup; v1 links still restore, and retired fields in older payloads are
-  ignored. Schema-versioned localStorage persistence with migration;
-  state export/import/reset.
+  setup (screens, focus, mode included); v1 links still restore, and
+  retired fields in older payloads are ignored. Schema-versioned
+  localStorage persistence with migration; state export/import/reset.
 - **Productivity** — ⌘K command palette, layout undo/redo, keyboard
   shortcuts, settings with theme (system/light/dark) and motion preference.
 - **Accessible by default** — labelled native controls, visible focus,

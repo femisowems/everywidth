@@ -33,8 +33,16 @@ import {
  */
 
 let nextUid = 1;
-function makeFrames(specs: FrameSpec[]): Frame[] {
-  return specs.map((spec) => ({ uid: nextUid++, spec: structuredClone(spec) }));
+function makeFrames(
+  specs: FrameSpec[],
+  states: { rotated?: boolean; paused?: boolean }[] = [],
+): Frame[] {
+  return specs.map((spec, index) => ({
+    uid: nextUid++,
+    spec: structuredClone(spec),
+    ...(states[index]?.rotated ? { rotated: true } : {}),
+    ...(states[index]?.paused ? { paused: true } : {}),
+  }));
 }
 
 function initialFrames(): Frame[] {
@@ -49,6 +57,7 @@ interface LayoutSnapshot {
   landscape: boolean;
   zoom: Zoom;
   density: Density;
+  focusedUid: number | null;
 }
 
 export interface SessionSlice {
@@ -73,6 +82,15 @@ export interface SessionSlice {
   extensionDetected: boolean;
   extensionVersion: string;
   setExtensionDetected: (detected: boolean, version?: string) => void;
+  /**
+   * Focused/selected frame (uid is session-local; persistence stores
+   * its index) and the capture labelled/clean preference — both part
+   * of exact session restore across reload/reopen.
+   */
+  focusedUid: number | null;
+  setFocusedUid: (uid: number | null) => void;
+  captureLabelled: boolean;
+  setCaptureLabelled: (value: boolean) => void;
 }
 
 export interface FramesSlice {
@@ -88,6 +106,8 @@ export interface FramesSlice {
   togglePause: (uid: number) => void;
   reloadFrame: (uid: number) => void;
   reloadAll: () => void;
+  /** Back to the default two-per-category / 8-frame Launch check screens. */
+  resetScreensToDefault: () => void;
 }
 
 export interface CanvasSlice {
@@ -148,6 +168,7 @@ function snapshot(state: EverywidthStore): LayoutSnapshot {
     landscape: state.landscape,
     zoom: state.zoom,
     density: state.density,
+    focusedUid: state.focusedUid,
   };
 }
 
@@ -189,6 +210,10 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
     extensionVersion: "",
     setExtensionDetected: (extensionDetected, version = "") =>
       set({ extensionDetected, extensionVersion: version }),
+    focusedUid: null,
+    setFocusedUid: (focusedUid) => set({ focusedUid }),
+    captureLabelled: DEFAULT_WORKSPACE_DATA.captureLabelled,
+    setCaptureLabelled: (captureLabelled) => set({ captureLabelled }),
 
     // ---- frames ----
     frames: initialFrames(),
@@ -202,6 +227,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         frames: makeFrames(preset.specs),
         preset: presetId,
         framesCustomized: presetId !== "launch",
+        focusedUid: null,
       });
     },
     addFrame: (spec) => {
@@ -218,6 +244,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         frames: state.frames.filter((f) => f.uid !== uid),
         preset: "",
         framesCustomized: true,
+        focusedUid: state.focusedUid === uid ? null : state.focusedUid,
       }));
     },
     duplicateFrame: (uid) => {
@@ -259,6 +286,16 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
       set((state) => ({
         frames: state.frames.map((f) => ({ ...f, reloadKey: (f.reloadKey ?? 0) + 1 })),
       })),
+    resetScreensToDefault: () => {
+      const launch = presetById("launch") ?? PRESETS[0];
+      pushHistory();
+      set({
+        frames: makeFrames(launch.specs),
+        preset: "launch",
+        framesCustomized: false,
+        focusedUid: null,
+      });
+    },
 
     // ---- canvas ----
     landscape: false,
@@ -327,8 +364,25 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         data.frames,
         data.framesCustomized,
       );
-      const frames =
-        data.frames.length > 0 && !staleLaunch ? makeFrames(data.frames) : initialFrames();
+      // Exact restore: an intentionally customized layout is respected
+      // as saved — including 1, 4, 11, or even 0 screens. Only a stale
+      // uncustomized "launch" layout (or a payload with no layout claim
+      // at all) falls back to the current 8-frame default.
+      const intentionalEmpty =
+        data.frames.length === 0 && (data.framesCustomized || data.preset !== "launch");
+      const frames = staleLaunch
+        ? initialFrames()
+        : data.frames.length > 0
+          ? makeFrames(data.frames, data.frameStates ?? [])
+          : intentionalEmpty
+            ? []
+            : initialFrames();
+      const focusedUid =
+        !staleLaunch &&
+        typeof data.focusedIndex === "number" &&
+        frames[data.focusedIndex]
+          ? frames[data.focusedIndex].uid
+          : null;
       set({
         mode: data.mode,
         url: data.url,
@@ -352,6 +406,8 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         proxyEnabled: false,
         routerVerdict:
           data.mode === "url" && data.url ? knownVerdict(data.url) : demoVerdict(),
+        focusedUid,
+        captureLabelled: data.captureLabelled !== false,
         theme: data.theme,
         reduceMotion: data.reduceMotion,
         past: [],
@@ -387,5 +443,17 @@ export function toWorkspaceData(state: EverywidthStore): WorkspaceData {
     customH: state.customH,
     customEnabled: state.customEnabled,
     routerMode: state.routerMode,
+    frameStates: state.frames.map((f) => ({
+      ...(f.rotated ? { rotated: true } : {}),
+      ...(f.paused ? { paused: true } : {}),
+    })),
+    focusedIndex:
+      state.focusedUid === null
+        ? null
+        : (() => {
+            const index = state.frames.findIndex((f) => f.uid === state.focusedUid);
+            return index >= 0 ? index : null;
+          })(),
+    captureLabelled: state.captureLabelled,
   };
 }

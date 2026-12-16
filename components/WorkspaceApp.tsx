@@ -79,20 +79,38 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       if (result.ok) useEverywidthStore.getState().setPreview("url", result.url);
     }
     if (saved && !initialPreset && !initialUrl) {
-      toast("Welcome back — your last Everywidth setup was restored from this browser.");
+      toast(
+        `Welcome back — restored your last setup: ${useEverywidthStore.getState().frames.length} screens, ` +
+          `${useEverywidthStore.getState().mode === "url" ? useEverywidthStore.getState().url : "demo page"}.`,
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---- persistence (debounced) ----
+  // ---- persistence (debounced, flushed on hide/close) ----
+  // Exact session restore: last mode, URL/demo, which/how many screens
+  // are open (order, custom sizes, per-frame state), focused frame,
+  // orientation, zoom/density, overlays, custom-section state, and the
+  // capture labelled/clean preference all come back on reload/reopen.
   useEffect(() => {
     let timer: number | undefined;
+    const flush = () => {
+      window.clearTimeout(timer);
+      saveWorkspace(toWorkspaceData(useEverywidthStore.getState()));
+    };
     const unsubscribe = useEverywidthStore.subscribe((state) => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => saveWorkspace(toWorkspaceData(state)), 250);
     });
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
       unsubscribe();
     };
   }, []);
@@ -293,6 +311,15 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         label: "Preview mode: Proxy experimental",
         hint: "router",
         run: () => store().setRouterMode("proxy"),
+      },
+      {
+        id: "reset-screens",
+        label: "Reset screens to default (2 per category · 8 frames)",
+        hint: "screens",
+        run: () => {
+          store().resetScreensToDefault();
+          toast("Screens reset to the default two per category — 8 frames. URL and mode kept.");
+        },
       },
       { id: "settings", label: "Open settings & shortcuts", hint: "settings", run: () => setSettingsOpen(true) },
       {
