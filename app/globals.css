@@ -287,7 +287,9 @@ input[type="range"] { accent-color: var(--violet); width: 100%; min-height: 32px
 }
 .overlay-safe { border: 2px dashed rgba(181, 71, 8, 0.8); inset: 4% 5%; border-radius: 6px; }
 .ruler { margin-bottom: 14px; min-width: 0; max-width: 100%; overflow: clip; }
-.ruler-track { position: relative; height: 26px; border-bottom: 2px solid var(--line); min-width: 0; }
+/* Inset the track so the first/last labels have room inside the ruler
+   instead of being clipped by its overflow boundary. */
+.ruler-track { position: relative; height: 26px; margin: 0 18px; border-bottom: 2px solid var(--line); min-width: 0; }
 .ruler-tick { position: absolute; bottom: 0; width: 1px; height: 9px; background: var(--muted); }
 .ruler-tick span {
   position: absolute; bottom: 11px; left: 50%; transform: translateX(-50%);
@@ -298,8 +300,8 @@ input[type="range"] { accent-color: var(--violet); width: 100%; min-height: 32px
 .ruler-tick[data-w="360"] span, .ruler-tick[data-w="375"] span,
 .ruler-tick[data-w="390"] span, .ruler-tick[data-w="414"] span,
 .ruler-tick[data-w="820"] span { display: none; }
-.ruler-tick[data-w="320"] span { transform: translateX(-8%); }
-.ruler-tick[data-w="1920"] span { transform: translateX(-100%); }
+.ruler-tick.tick-first span { left: 0; transform: none; }
+.ruler-tick.tick-last span { left: auto; right: 2px; transform: none; }
 @media (max-width: 1100px) {
   .ruler-tick[data-w="1280"] span { display: none; }
 }
