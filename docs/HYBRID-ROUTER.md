@@ -114,13 +114,15 @@ Content-Type: application/json
 ## Extension unblock
 
 Prototype v0.2.0 source lives in `extension/everywidth-unblock/`
-(`manifest.json`, `rules.json`, `content.js`, `README.md`). The router
-panel offers a one-click **`everywidth-unblock.zip`** (generated in the
-browser from the exact same files, `lib/zip.ts`) plus the four files
-individually. Desktop Chrome: download zip → unzip →
+(`manifest.json`, `rules.json`, `content.js`, `README.md`). Collapsed
+**Help** below the workspace offers a one-click
+**`everywidth-unblock.zip`** (generated in the browser from the exact
+same files, `lib/zip.ts`). Desktop Chrome: download zip → unzip →
 `chrome://extensions` → Developer mode → Load unpacked → choose folder
-→ back in Everywidth tap **Check again** (detection handshake should
-read detected · v0.2.0) → Reload frames. Edge/Brave same flow; not
+→ reload Everywidth. That is it: **Auto detects Unblock silently**
+(tiny "● Unblock on" pill) and blocked sites load live on their own —
+no mode to pick, no Check again, no confirmations beyond Chrome's own
+install/permission prompts. Edge/Brave same flow; not
 available in mobile Chrome/Safari (Android Firefox/Kiwi where
 supported). Test instructions + 10-site matrix (github, google,
 wakewater, youtube, facebook, instagram, x, linkedin, netflix, apple)

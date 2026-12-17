@@ -10,17 +10,18 @@ origin (see `initiatorDomains` in `rules.json`); top-level browsing is
 never touched and no credentials are handled.
 
 ## Load unpacked (desktop Chrome)
-1. Download `everywidth-unblock.zip` from Everywidth's preview-mode panel
-   (Extension unblock) and unzip it — one folder with `manifest.json`, `rules.json`, `content.js`,
-   `background.js`, `popup.html/js`, `options.html/js`, `icons/`,
-   `README.md`. (Text files also download individually from the same
-   panel; the zip is the complete package including icons.)
+1. Download `everywidth-unblock.zip` from Everywidth's collapsed
+   **Help** section below the workspace (or **Get Unblock** on a blocked
+   site) and unzip it — one folder with `manifest.json`, `rules.json`,
+   `content.js`, `background.js`, `popup.html/js`, `options.html/js`,
+   `icons/`, `README.md`.
 2. Open `chrome://extensions` and enable **Developer mode** (top right).
 3. **Load unpacked** → choose the unzipped folder.
    Edge/Brave: same flow via their extensions page.
-4. Open Everywidth, choose **Extension unblock**, tap **Check again** —
-   status should read **detected · v0.2.0** (detection handshake) —
-   then reload frames.
+4. Reload Everywidth. That is it — **Auto detects Unblock silently and
+   blocked sites load live on their own**, with only a tiny
+   "● Unblock on" pill. No mode to pick, no confirmation screens. (The
+   only prompts are Chrome's own install/permission ones.)
 
 ## Popup & options
 Click the toolbar icon for status and an enable/disable toggle for the
@@ -72,8 +73,8 @@ Extension options) explains scope, privacy, testing and uninstall.
 - Disable or remove the extension to restore normal browser behaviour.
 
 ## Test matrix — the 10 header-blocked sites (Dec 17, 2026)
-For each: open Everywidth, Extension unblock mode, load the site (or use
-its Extension route card), reload frames. Expect the public page live in
+For each: open Everywidth and load the site in Auto (or use its
+Extension route card in collapsed Help). Expect the public page live in
 frames; login, consent, bot-check and DRM flows may still refuse —
 record that, do not work around credentials.
 - [ ] github.com  - [ ] google.com  - [ ] wakewater.com  - [ ] youtube.com
