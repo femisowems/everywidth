@@ -9,7 +9,7 @@ import { DEFAULT_WORKSPACE_DATA, type FrameSpec, type WorkspaceData } from "../t
  * Exact session restore: last mode + which/how many screens are open
  * must survive reload/reopen. Intentional layouts (1/4/8/11 screens,
  * custom frames, even 0) are respected; only stale uncustomized
- * "launch" state migrates to the 8-frame default.
+ * default state migrates to the calm 2-frame start-simple default.
  */
 
 const deviceSpecs = (count: number): FrameSpec[] =>
@@ -145,7 +145,7 @@ describe("exact session restore across reload", () => {
 });
 
 describe("stale state vs intentional layouts", () => {
-  it("migrates stale uncustomized launch state to the 8-frame default", () => {
+  it("migrates stale uncustomized launch state to Desktop + iPhone", () => {
     const state = reload(
       savedData({
         preset: "launch",
@@ -155,8 +155,32 @@ describe("stale state vs intentional layouts", () => {
         url: "https://starterdev.com/",
       }),
     );
-    expect(state.frames).toHaveLength(8);
+    expect(state.frames.map((f) => f.spec)).toEqual([
+      { d: "desktop1920" },
+      { d: "iphone16pro" },
+    ]);
+    expect(state.preset).toBe("start");
     expect(state.url).toBe("https://starterdev.com/");
+  });
+
+  it("fresh state starts with exactly Desktop Full HD + iPhone 16 Pro", () => {
+    const state = reload(savedData({ preset: "start", frames: [], framesCustomized: false }));
+    expect(state.frames.map((f) => f.spec)).toEqual([
+      { d: "desktop1920" },
+      { d: "iphone16pro" },
+    ]);
+    expect(state.preset).toBe("start");
+  });
+
+  it("explicitly picking Launch check is respected on reload", () => {
+    const store = useEverywidthStore.getState();
+    store.resetAll();
+    store.applyPreset("launch");
+    expect(useEverywidthStore.getState().frames).toHaveLength(8);
+    expect(useEverywidthStore.getState().framesCustomized).toBe(true);
+    const state = reload(toWorkspaceData(useEverywidthStore.getState()));
+    expect(state.frames).toHaveLength(8);
+    expect(state.preset).toBe("launch");
   });
 
   it("never resets a deliberately changed screen count or mode", () => {
@@ -179,7 +203,7 @@ describe("stale state vs intentional layouts", () => {
   it("removing screens marks the layout customized so reload keeps the count", () => {
     const store = useEverywidthStore.getState();
     store.resetAll();
-    expect(useEverywidthStore.getState().frames).toHaveLength(8);
+    expect(useEverywidthStore.getState().frames).toHaveLength(2);
     // Remove down to 1 screen, then simulate reload from saved data.
     while (useEverywidthStore.getState().frames.length > 1) {
       const first = useEverywidthStore.getState().frames[0];
@@ -193,23 +217,27 @@ describe("stale state vs intentional layouts", () => {
 });
 
 describe("reset screens to default", () => {
-  it("restores 2-per-category / 8 frames, keeps URL and mode, undoable", () => {
+  it("restores Desktop + iPhone, keeps URL and mode, undoable", () => {
     const store = useEverywidthStore.getState();
     store.setPreview("url", "https://github.com/");
     store.setRouterMode("screenshot");
-    while (useEverywidthStore.getState().frames.length > 2) {
+    store.applyPreset("launch");
+    while (useEverywidthStore.getState().frames.length > 3) {
       useEverywidthStore.getState().removeFrame(useEverywidthStore.getState().frames[0].uid);
     }
     useEverywidthStore.getState().resetScreensToDefault();
     const state = useEverywidthStore.getState();
-    expect(state.frames).toHaveLength(8);
-    expect(state.preset).toBe("launch");
+    expect(state.frames.map((f) => f.spec)).toEqual([
+      { d: "desktop1920" },
+      { d: "iphone16pro" },
+    ]);
+    expect(state.preset).toBe("start");
     expect(state.framesCustomized).toBe(false);
     expect(state.url).toBe("https://github.com/");
     expect(state.routerMode).toBe("screenshot");
     expect(state.focusedUid).toBeNull();
 
     state.undo();
-    expect(useEverywidthStore.getState().frames).toHaveLength(2);
+    expect(useEverywidthStore.getState().frames).toHaveLength(3);
   });
 });

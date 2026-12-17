@@ -7,7 +7,8 @@
 
 **See your site at every width.**
 
-Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
+Start simple — Desktop Full HD + iPhone 16 Pro side by side at exact CSS
+viewport sizes. Add devices when you need more widths.
 
 [![Free forever](https://img.shields.io/badge/Free_forever-2e7d46)](https://everywidth.starterdev.com)
 [![No sign-up](https://img.shields.io/badge/No_sign--up-6d28d9)](https://everywidth.starterdev.com)
@@ -30,13 +31,16 @@ tool. Everywidth puts the same live page at phone, tablet, laptop
 and desktop widths **side by side**, at exact CSS viewport sizes —
 free, with no account and nothing gated.
 
-Paste a URL, watch it reflow, find the exact pixel where it breaks.
+Everywidth starts calm: exactly two frames, **Desktop Full HD +
+iPhone 16 Pro**. Paste a URL, watch it reflow, then add devices from
+the library — or pick a preset like Launch check — when you need
+more widths. Find the exact pixel where it breaks.
 
 ## Features
 
 | | |
 |---|---|
-| **Every width, side by side** | Phones, tablets, laptops and desktops at exact CSS viewport sizes, with presets (Core trio, Launch check, Mobile only, Tablet + desktop, Breakpoint edges), custom widths 240–2560px, rotate, and a 320 → 1920 breakpoint sweep with play + pin. |
+| **Every width, side by side** | Starts calm with Desktop Full HD + iPhone 16 Pro; add phones, tablets, laptops and desktops at exact CSS viewport sizes from the library, with presets (Start simple, Core trio, Launch check, Mobile only, Tablet + desktop, Breakpoint edges), custom widths 240–2560px, rotate, and a 320 → 1920 breakpoint sweep with play + pin. |
 | **Live preview** | Real, interactive pages in every frame — not screenshots of your site. Demo and same-origin pages work instantly; blocked sites load live with the extension (below). |
 | **Scroll together** | In the extension side panel and workspace, scrolling the preview scrolls the real tab — and scrolling the real tab scrolls the preview — proportionally, by percent of page height. Wheel, touch and keyboard all count. |
 | **Sync scroll** | Mirror scroll position across all frames at once. |
@@ -47,7 +51,8 @@ Paste a URL, watch it reflow, find the exact pixel where it breaks.
 
 1. Open **[everywidth.starterdev.com](https://everywidth.starterdev.com)**.
 2. Paste any URL — a full address, a bare domain, or `localhost:5173`.
-3. Pick a preset, add devices, sweep the breakpoints, capture what you find.
+3. Start with desktop + phone, add devices from the library, sweep the
+   breakpoints, capture what you find.
 
 No install, no sign-up. That is the whole flow.
 

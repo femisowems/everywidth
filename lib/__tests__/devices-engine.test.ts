@@ -30,9 +30,13 @@ describe("device catalogue and presets", () => {
         if ("d" in spec) expect(deviceById(spec.d)).not.toBeNull();
       }
     }
+    // Calm default workspace: exactly Desktop Full HD + iPhone 16 Pro.
+    const start = presetById("start");
+    expect(start?.specs).toEqual([{ d: "desktop1920" }, { d: "iphone16pro" }]);
+    expect(PRESETS[0].id).toBe("start");
+    // Launch check stays available as an opt-in preset: two per category.
     const launch = presetById("launch");
     expect(launch?.specs).toHaveLength(8);
-    // Default workspace: exactly two devices per category.
     const kinds = (launch?.specs ?? []).map((spec) =>
       "d" in spec ? deviceById(spec.d)?.kind : "custom",
     );

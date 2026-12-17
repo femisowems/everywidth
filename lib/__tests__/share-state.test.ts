@@ -62,17 +62,30 @@ describe("share-state round trip", () => {
   });
 });
 
-describe("schema v3 stale-launch migration", () => {
+describe("stale default migration to start simple", () => {
   const encode = (payload: unknown) =>
     `#s=${btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
 
-  it("restores the 8-frame two-per-category default from a stale launch layout", () => {
-    // The reported defect: one saved frame still claiming the launch preset.
+  it("restores the calm 2-frame default from a stale launch layout", () => {
+    // One saved frame still claiming the old launch default.
     const restored = decodeShareState(
       encode({ v: 2, mode: "url", url: "https://starterdev.com/", preset: "launch", frames: [{ d: "macbookpro14" }] }),
     );
-    expect(restored?.frames).toHaveLength(8);
+    expect(restored?.frames).toEqual([{ d: "desktop1920" }, { d: "iphone16pro" }]);
+    expect(restored?.preset).toBe("start");
     expect(restored?.url).toBe("https://starterdev.com/");
+  });
+
+  it("migrates the old uncustomized 8-frame launch default to start simple", () => {
+    const launch8 = [
+      "iphone16pro", "galaxys24", "ipadair", "galaxytab",
+      "macbookpro14", "laptop1366", "desktop1440", "desktop1920",
+    ].map((d) => ({ d }));
+    const restored = decodeShareState(
+      encode({ v: 3, mode: "demo", preset: "launch", framesCustomized: false, frames: launch8 }),
+    );
+    expect(restored?.frames).toEqual([{ d: "desktop1920" }, { d: "iphone16pro" }]);
+    expect(restored?.preset).toBe("start");
   });
 
   it("migrates stale launch layouts from persisted storage too", () => {
@@ -81,7 +94,10 @@ describe("schema v3 stale-launch migration", () => {
       savedAt: "2026-12-15T00:00:00.000Z",
       data: { mode: "demo", preset: "launch", frames: [{ d: "macbookpro14" }] },
     });
-    expect(parsePersisted(stored)?.frames).toHaveLength(8);
+    expect(parsePersisted(stored)?.frames).toEqual([
+      { d: "desktop1920" },
+      { d: "iphone16pro" },
+    ]);
   });
 
   it("respects intentional removals (preset cleared, customized)", () => {

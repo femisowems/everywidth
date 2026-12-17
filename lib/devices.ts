@@ -48,12 +48,22 @@ const edge = (w: number, h: number): FrameSpec => ({
   c: { name: `Edge ${w}`, w, h, dpr: w < 600 ? 2 : 1, kind: "custom" },
 });
 
+/** The calm default workspace: exactly two frames, desktop + phone. */
+export const DEFAULT_PRESET_ID = "start";
+
 export const PRESETS: Preset[] = [
+  {
+    id: "start",
+    label: "Start simple",
+    description:
+      "The calm default — Desktop Full HD + iPhone 16 Pro. Start simple, then add devices from the library when you need more widths.",
+    specs: [d("desktop1920"), d("iphone16pro")],
+  },
   {
     id: "launch",
     label: "Launch check",
     description:
-      "The default set — two per category: iPhone + Galaxy, iPad + Galaxy Tab, MacBook + Windows laptop, 1440 + Full HD desktops.",
+      "Two per category: iPhone + Galaxy, iPad + Galaxy Tab, MacBook + Windows laptop, 1440 + Full HD desktops.",
     specs: [
       d("iphone16pro"),
       d("galaxys24"),
@@ -159,18 +169,25 @@ export function frameSpecsEqual(a: FrameSpec[], b: FrameSpec[]): boolean {
 }
 
 /**
- * A saved layout claiming the "launch" preset but no longer matching it,
- * without the customized flag, is stale state from an older default
- * (e.g. a single frame) — not a choice the user made. Intentional
- * removals/additions/reorders clear the preset and set framesCustomized,
- * so they are never migrated away.
+ * A saved layout claiming a default preset ("start", or the previous
+ * "launch" default) but not matching the current start-simple default,
+ * without the customized flag, is stale state — the old 8-frame launch
+ * set, or a single frame from an older default — not a choice the user
+ * made. It migrates to Desktop Full HD + iPhone 16 Pro. Intentional
+ * layouts are never migrated: removals/additions/reorders clear the
+ * preset and set framesCustomized, and explicitly picking any preset
+ * (including Launch check) sets framesCustomized too.
  */
-export function isStaleLaunchLayout(
+export function isStaleDefaultLayout(
   preset: string,
   frames: FrameSpec[],
   framesCustomized: boolean,
 ): boolean {
-  if (preset !== "launch" || framesCustomized) return false;
-  const launch = presetById("launch");
-  return launch !== null && !frameSpecsEqual(frames, launch.specs);
+  if (framesCustomized) return false;
+  if (preset !== DEFAULT_PRESET_ID && preset !== "launch") return false;
+  const start = presetById(DEFAULT_PRESET_ID);
+  return start !== null && !frameSpecsEqual(frames, start.specs);
 }
+
+/** @deprecated Use isStaleDefaultLayout. */
+export const isStaleLaunchLayout = isStaleDefaultLayout;

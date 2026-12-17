@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { Frame } from "@/lib/types";
 
 interface FrameToolbarProps {
@@ -19,77 +20,140 @@ interface FrameToolbarProps {
   onCaptureFullPage: () => void;
 }
 
-/** Per-frame actions. Every button is labelled with the device name. */
+/**
+ * Per-frame actions in one compact row: icon + text on desktop,
+ * icon-only on phones (labels stay in aria-label/title), secondary
+ * actions in an overflow menu so the row never wraps into an orphan
+ * button above the device. Spaces-style rounded buttons.
+ */
 export function FrameToolbar(props: FrameToolbarProps) {
   const { frame, deviceName, focused, isFirst, isLast } = props;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen]);
+
+  const run = (action: () => void) => () => {
+    setMenuOpen(false);
+    action();
+  };
+
   return (
     <div className="frame-tools" role="group" aria-label={`Actions for ${deviceName}`}>
       <button
         type="button"
-        className="mini-btn"
+        className="mini-btn ft-btn"
         aria-pressed={focused}
         aria-label={focused ? `Unfocus ${deviceName}` : `Focus ${deviceName} at full canvas width`}
+        title={focused ? "Unfocus" : "Focus"}
         onClick={props.onFocus}
       >
-        {focused ? "Unfocus" : "Focus"}
-      </button>
-      <button type="button" className="mini-btn" aria-label={`Rotate ${deviceName}`} onClick={props.onRotate}>
-        Rotate
+        <span className="ft-ico" aria-hidden="true">⤢</span>
+        <span className="ft-txt">{focused ? "Unfocus" : "Focus"}</span>
       </button>
       <button
         type="button"
-        className="mini-btn"
+        className="mini-btn ft-btn"
+        aria-label={`Rotate ${deviceName}`}
+        title="Rotate"
+        onClick={props.onRotate}
+      >
+        <span className="ft-ico" aria-hidden="true">⟳</span>
+        <span className="ft-txt">Rotate</span>
+      </button>
+      <button
+        type="button"
+        className="mini-btn ft-btn"
         aria-pressed={Boolean(frame.paused)}
         aria-label={frame.paused ? `Resume ${deviceName}` : `Pause ${deviceName} to free resources`}
+        title={frame.paused ? "Resume" : "Pause"}
         onClick={props.onTogglePause}
       >
-        {frame.paused ? "Resume" : "Pause"}
-      </button>
-      <button type="button" className="mini-btn" aria-label={`Reload ${deviceName}`} onClick={props.onReload}>
-        Reload
-      </button>
-      <button type="button" className="mini-btn" aria-label={`Duplicate ${deviceName}`} onClick={props.onDuplicate}>
-        Duplicate
+        <span className="ft-ico" aria-hidden="true">{frame.paused ? "▶" : "❚❚"}</span>
+        <span className="ft-txt">{frame.paused ? "Resume" : "Pause"}</span>
       </button>
       <button
         type="button"
-        className="mini-btn"
-        aria-label={`Move ${deviceName} earlier`}
-        onClick={() => props.onMove(-1)}
-        disabled={isFirst}
+        className="mini-btn ft-btn"
+        aria-label={`Reload ${deviceName}`}
+        title="Reload"
+        onClick={props.onReload}
       >
-        ←
+        <span className="ft-ico" aria-hidden="true">↻</span>
+        <span className="ft-txt">Reload</span>
       </button>
       <button
         type="button"
-        className="mini-btn"
-        aria-label={`Move ${deviceName} later`}
-        onClick={() => props.onMove(1)}
-        disabled={isLast}
-      >
-        →
-      </button>
-      <button
-        type="button"
-        className="mini-btn"
+        className="mini-btn ft-btn"
         aria-label={`Capture ${deviceName} frame as PNG`}
         title="Capture this frame as a PNG"
         onClick={props.onCapture}
       >
-        Capture
+        <span className="ft-ico" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </span>
+        <span className="ft-txt">Capture</span>
       </button>
-      <button
-        type="button"
-        className="mini-btn"
-        aria-label={`Capture full page of ${deviceName} frame`}
-        title="Auto-scroll and stitch the full page into one tall image"
-        onClick={props.onCaptureFullPage}
-      >
-        Full page
-      </button>
-      <button type="button" className="mini-btn" aria-label={`Remove ${deviceName} from canvas`} onClick={props.onRemove}>
-        Remove
-      </button>
+      <div className="ft-overflow" ref={menuRef}>
+        <button
+          type="button"
+          className="mini-btn ft-btn"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label={`More actions for ${deviceName}`}
+          title="More actions"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span className="ft-ico" aria-hidden="true">⋯</span>
+          <span className="ft-txt">More</span>
+        </button>
+        {menuOpen && (
+          <div className="ft-menu" role="menu" aria-label={`More actions for ${deviceName}`}>
+            <button type="button" role="menuitem" onClick={run(props.onCaptureFullPage)}>
+              <span aria-hidden="true">↕</span> Full page capture
+            </button>
+            <button type="button" role="menuitem" onClick={run(props.onDuplicate)}>
+              <span aria-hidden="true">⧉</span> Duplicate
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={isFirst}
+              onClick={run(() => props.onMove(-1))}
+            >
+              <span aria-hidden="true">←</span> Move earlier
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={isLast}
+              onClick={run(() => props.onMove(1))}
+            >
+              <span aria-hidden="true">→</span> Move later
+            </button>
+            <button type="button" role="menuitem" className="ft-danger" onClick={run(props.onRemove)}>
+              <span aria-hidden="true">✕</span> Remove frame
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

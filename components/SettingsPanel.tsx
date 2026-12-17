@@ -154,7 +154,8 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           <div>
             <strong>Reset screens to default</strong>
             <p>
-              Back to two devices per category (8 frames) from your current {frameCount}{" "}
+              Back to the calm default — Desktop Full HD + iPhone 16 Pro (2 frames) — from
+              your current {frameCount}{" "}
               open. URL, preview mode and preferences are kept; undo restores your screens.
               Your exact setup otherwise restores automatically on reload.
             </p>
@@ -164,7 +165,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
             className="btn ghost small"
             onClick={() => {
               resetScreensToDefault();
-              toast("Screens reset to the default two per category — 8 frames.");
+              toast("Screens reset to the calm default — Desktop Full HD + iPhone 16 Pro.");
               onClose();
             }}
           >
@@ -175,7 +176,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         <div className="rowline">
           <div>
             <strong>Reset everything</strong>
-            <p>Back to the demo page and the Launch check preset. This cannot be undone.</p>
+            <p>Back to the demo page and the Start simple default (Desktop + iPhone). This cannot be undone.</p>
           </div>
           <button
             type="button"
@@ -189,7 +190,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
               if (ok) {
                 clearWorkspace();
                 resetAll();
-                toast("Everywidth reset to the demo and Launch check preset.");
+                toast("Everywidth reset to the demo and the Start simple default.");
                 onClose();
               }
             }}

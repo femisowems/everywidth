@@ -159,13 +159,13 @@ export function CanvasControls() {
           <button
             type="button"
             className="chip"
-            title="Restore the default two devices per category (8 frames). URL, preview mode and preferences are kept; undo brings your screens back."
+            title="Restore the calm default — Desktop Full HD + iPhone 16 Pro (2 frames). URL, preview mode and preferences are kept; undo brings your screens back."
             onClick={() => {
               resetScreensToDefault();
-              toast("Screens reset to the default two per category — 8 frames. URL and mode kept.");
+              toast("Screens reset to the calm default — Desktop Full HD + iPhone 16 Pro. URL and mode kept.");
             }}
           >
-            Reset screens · 8 default
+            Reset screens · Desktop + iPhone
           </button>
         </div>
       </div>
