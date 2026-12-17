@@ -88,6 +88,38 @@
         "Declined — known account sites still warn; no cookie check runs.";
     });
   });
+  /* ---- other preview tools (opt-in initiator origins) ---- */
+  var extraOriginsChk = document.getElementById("extraOriginsChk");
+  var extraOriginsTxt = document.getElementById("extraOriginsTxt");
+  var extraOriginsMsg = document.getElementById("extraOriginsMsg");
+  function extraOriginsSaved(text) {
+    extraOriginsMsg.textContent = text;
+    setTimeout(function () { extraOriginsMsg.textContent = ""; }, 4000);
+  }
+  function saveExtraOrigins() {
+    var raw = extraOriginsTxt.value.split(/\s+/).filter(Boolean);
+    var list = ewExtraOriginDomains({ extraOrigins: raw });
+    extraOriginsTxt.value = list.join("\n");
+    ewSaveSettings({
+      extraOriginsEnabled: !!extraOriginsChk.checked,
+      extraOrigins: list
+    }, function () {
+      chrome.runtime.sendMessage({ type: "ew-scope-refresh" });
+      var dropped = raw.length - list.length;
+      extraOriginsSaved((extraOriginsChk.checked
+        ? "Saved — reload the preview tool's tab. Unblock is quiet there (no UI injected), not hidden."
+        : "Saved — off. Nothing changes on those sites.") +
+          (dropped > 0 ? " (" + dropped + " invalid entr" +
+            (dropped === 1 ? "y" : "ies") + " dropped.)" : ""));
+    });
+  }
+  ewLoadSettings(function (s) {
+    extraOriginsChk.checked = !!s.extraOriginsEnabled;
+    extraOriginsTxt.value = (s.extraOrigins || []).join("\n");
+  });
+  extraOriginsChk.addEventListener("change", saveExtraOrigins);
+  document.getElementById("extraOriginsSave")
+    .addEventListener("click", saveExtraOrigins);
   document.getElementById("tpCookiesBtn").addEventListener("click", function () {
     var msg = document.getElementById("tpCookiesMsg");
     chrome.permissions.request({ permissions: ["privacy"] }, function (granted) {

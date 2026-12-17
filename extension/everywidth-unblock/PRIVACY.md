@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.0 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.1 draft)
 
 _Last updated: Dec 17, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
@@ -10,7 +10,15 @@ extension surfaces (popup, side panel, preview workspace) and,
 optionally, inside the Everywidth web app. To do that it locally
 removes framing response headers (`X-Frame-Options`,
 `Content-Security-Policy`) for sub-frame requests inside those
-surfaces only, while they are open.
+surfaces only, while they are open. Optionally — off by default, only
+for origins you explicitly enable in Settings (e.g.
+responsivetesttool.com) — the same header removal applies to
+sub-frames initiated by those preview-tool origins. No content
+script or UI is injected into those sites; that is quiet, not
+hidden: the extension remains visible in `chrome://extensions`, its
+toolbar icon and permissions, enabled origins are listed in
+Settings, and header stripping is inferable from network behaviour.
+No stealth is attempted.
 
 ## Data collection: none
 
@@ -25,8 +33,8 @@ surfaces only, while they are open.
 
 ## Data stored on your machine
 
-- Settings (default preset, theme, unblock on/off) in local
-  extension storage.
+- Settings (default preset, theme, unblock on/off, and any
+  preview-tool origins you enable) in local extension storage.
 - Recent preview URLs **only if you opt in** in Settings (off by
   default, last 8, local only, clearable anytime).
 - The most recent screenshot in session storage, cleared when the

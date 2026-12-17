@@ -1,11 +1,13 @@
-# Everywidth — Preview & Unblock (standalone v0.3.0)
+# Everywidth — Preview & Unblock (standalone v0.3.1)
 
 Preview any page at phone, tablet, laptop and desktop widths **from the
 extension itself** — no Everywidth web tab needed. Sites that forbid
 embedding (`X-Frame-Options` / CSP `frame-ancestors`) are unblocked
-locally, only inside Everywidth frames, only while a preview surface is
-open. The Everywidth web app keeps working too: Auto detects this
-extension silently and blocked sites load live there.
+locally, only inside Everywidth frames (or preview tools you
+explicitly enable — below), only while a preview surface is open. The Everywidth web app keeps working too: Auto detects this
+extension silently and blocked sites load live there. Optionally —
+off by default — it can also unblock frames inside other preview
+tools you explicitly enable (see below).
 
 Generic for **any http/https site** — the 10 sites below are only the
 test matrix. Top-level browsing is never touched and no credentials
@@ -56,10 +58,50 @@ are handled, read or sent.
   Self-hosted origin? Add it to the dynamic rule's
   `initiatorDomains` in `background.js` + `content_scripts.matches`,
   reload unpacked.
+- **Other preview tools (opt-in, v0.3.1):** a second dynamic rule,
+  off by default, for sub-frames initiated by origins you enable in
+  Settings (prefilled example: responsivetesttool.com). No content
+  script or UI on those sites — quiet, not hidden (section above).
 - Chrome header rules can remove a header but cannot edit one CSP
   directive out, so CSP removal is wholesale — hence the tight
   session/surface scope and the pause toggle. Narrow before any
   public release; review `rules.json` + `background.js`.
+
+## Use it with another preview tool — quiet, not hidden (v0.3.1)
+
+Want blocked sites to load inside
+[responsivetesttool.com](https://responsivetesttool.com/) — or any
+other responsive-preview tool — without Everywidth UI appearing there?
+
+1. Open **Settings** (popup → Everywidth settings & privacy, or
+   `chrome://extensions` → Everywidth → Details → Extension options).
+2. Under **Other preview tools — quiet unblock (opt-in)**, tick
+   *Unblock frames initiated by these preview-tool origins*.
+   `responsivetesttool.com` is prefilled as the example; replace or
+   add origins (one per line, generic — any preview tool) and **Save**.
+3. Reload that tool's tab, paste a header-blocked URL there, and its
+   device frames should load live.
+
+How it works: a second `declarativeNetRequest` dynamic rule strips
+the same framing headers, only for `sub_frame` requests **initiated
+by** the origins you listed. Pause unblock, the per-site allowlist
+and cookie-free preview frames still apply. Frames initiated by
+other origins (including nested frames inside the previewed site)
+are untouched, top-level browsing is untouched, and no credentials
+are handled. Login/cookie, consent/bot-check and DRM refusals can
+still apply inside that tool, exactly as in Everywidth.
+
+**Quiet there, not hidden — honestly:** nothing is injected into
+that site (no content script — check `manifest.json` matches — no
+DOM changes, badge, popup, toast or confirmation on its pages).
+But involvement cannot truly be hidden from the browser, the user
+or the site, and this extension does not attempt stealth: it is
+listed in `chrome://extensions` with its toolbar icon and
+permissions, enabled origins are listed in Settings, and the tool
+or a framed site can infer header stripping from network behaviour
+(a normally-blocked page loading in a frame; headers absent in
+DevTools). Only add preview tools you trust: CSP removal is
+wholesale for frames that origin initiates.
 
 ## Load unpacked (desktop Chrome / Edge / Brave)
 
@@ -74,7 +116,7 @@ are handled, read or sent.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.0.)
+   (Reloading Everywidth online also works — Auto detects v0.3.1.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.
@@ -84,7 +126,7 @@ Store installs update automatically (see packaging below).
 
 | Permission | Why |
 |---|---|
-| `declarativeNetRequest` + host `<all_urls>` | Remove framing headers for any site you preview. Chrome requires host access for header modification on arbitrary framed sites; rule conditions narrow stripping to Everywidth frames only. |
+| `declarativeNetRequest` + host `<all_urls>` | Remove framing headers for any site you preview. Chrome requires host access for header modification on arbitrary framed sites; rule conditions narrow stripping to Everywidth frames and preview-tool origins you explicitly enable. |
 | `activeTab` | Current tab URL on your click / menu / shortcut. |
 | `contextMenus`, commands | Right-click preview + `Alt+Shift+E/W`. |
 | `sidePanel` | Quick-check panel (Chrome 114+). |
@@ -170,8 +212,9 @@ Captures may include logged-in UI — check before sharing.
   keep cookies. Not full isolation.
 - **Per-site allowlist:** Settings → unblock only listed hosts
   (subdomains included; empty + on = unblock nothing). Applies to
-  workspace, side panel and web app (the web-app rule is dynamic now;
-  `rules.json` documents its shape).
+  workspace, side panel, web app and any preview-tool origins you
+  enabled (the web-app/extra-origin rules are dynamic now;
+  `rules.json` documents their shape).
 - **Incognito preview:** popup/workspace button opens the workspace
   in a separate cookie jar, after you allow the extension in
   Incognito (`chrome://extensions` → Details). Separate Chrome

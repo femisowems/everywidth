@@ -1,5 +1,22 @@
 # Everywidth extension changelog
 
+## v0.3.1 — Dec 17, 2026 (other preview tools, opt-in)
+
+- **Quiet unblock in other preview tools:** Settings gains an opt-in
+  *Other preview tools* origin list (prefilled example:
+  `responsivetesttool.com`, generic — any origin you type). When
+  enabled, a second dynamic `declarativeNetRequest` rule strips
+  framing headers only for sub-frames initiated by those origins, so
+  header-blocked sites load in that tool's device frames. Off by
+  default; Pause unblock, per-site allowlist and cookie-free preview
+  frames still apply.
+- **Quiet, not hidden:** no content script, DOM or UI is injected
+  into those sites, but involvement cannot truly be hidden — the
+  extension is visible in `chrome://extensions`/toolbar/permissions,
+  enabled origins are listed in Settings, and header stripping is
+  inferable from network behaviour. No stealth, no credentials.
+- No new permissions.
+
 ## v0.3.0 — Dec 17, 2026 (standalone)
 
 The plugin no longer needs the Everywidth web app. Seven new features:
