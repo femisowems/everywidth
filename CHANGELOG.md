@@ -8,6 +8,24 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Extension v0.3.4 — top preview-tool presets**: Other preview
+  tools (opt-in, off by default) now prefills the verified top
+  presets — `screenfly.org`, `responsivetesttool.com`,
+  `amiresponsive.co.uk`, `mobileviewer.io`, `toolgrid.io`,
+  `stylizecode.com` — instead of the single responsivetesttool.com
+  example. Each origin was checked live Dec 17, 2026 (preview iframe
+  initiated by that domain; `www`-served tools covered via subdomain
+  matching); Screenfly + responsivetesttool confirmed live with
+  Unblock on. `responsivedesignchecker.com` (preview retired in
+  2026) and `viewportresizer.com` (parked) were deliberately not
+  preset. Existing saved lists are never expanded automatically —
+  Settings gains an explicit **Add top presets** merge button. No
+  new permissions; rule 2002 unchanged. GitHub Release v0.3.4
+  carries the `everywidth-unblock.zip` asset; README/Help links
+  point at it.
+
+### Added
+
 - **Extension v0.3.3 — Scroll together, redesigned popup, full-page
   capture fix; site moves to everywidth.starterdev.com**: scrolling
   the side-panel/workspace preview scrolls the real tab and vice

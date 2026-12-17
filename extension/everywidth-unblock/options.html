@@ -14,7 +14,7 @@ th{background:var(--surface2)}
 </style></head><body>
 <div class="wrap">
   <h1><span class="wm">Every<em>width</em></span> — settings, scope &amp; privacy</h1>
-  <p class="muted">Standalone v0.3.3. Preview any page at every width from the toolbar,
+  <p class="muted">Standalone v0.3.4. Preview any page at every width from the toolbar,
   side panel, right-click menu or <span class="mono">Alt+Shift+E</span> — no Everywidth
   web tab needed. The web app still works too: Auto detects this extension silently.</p>
 
@@ -63,10 +63,16 @@ th{background:var(--surface2)}
 
   <h2>Other preview tools — quiet unblock (opt-in)</h2>
   <div class="card">
-    <p>Use Unblock inside another responsive-preview tool — for example
-    <code>responsivetesttool.com</code> — or any preview origin you name.
-    <b>Off by default:</b> the example below does nothing until you turn
-    this on. When on, framing headers are stripped only for
+    <p>Use Unblock inside another responsive-preview tool. The top
+    presets are prefilled — <code>screenfly.org</code>,
+    <code>responsivetesttool.com</code>, <code>amiresponsive.co.uk</code>,
+    <code>mobileviewer.io</code>, <code>toolgrid.io</code> and
+    <code>stylizecode.com</code> (each checked Dec 17, 2026: its preview
+    iframe is initiated by that domain; subdomains count) — or name any
+    other preview origin. <b>Off by default:</b> the list below does
+    nothing until you turn this on, and updating never expands a list
+    you already saved — use <b>Add top presets</b> to merge them in.
+    When on, framing headers are stripped only for
     <code>sub_frame</code> requests <b>initiated by</b> the origins you
     list, so blocked sites can load in that tool's device frames.
     Reload the tool's tab after enabling or editing the list.</p>
@@ -77,9 +83,10 @@ th{background:var(--surface2)}
         per line (scheme/path are trimmed; subdomains of a listed origin
         count as that origin). Pause unblock, the per-site allowlist and
         cookie-free preview frames below still apply here.</span></span></label>
-      <textarea id="extraOriginsTxt" rows="3" style="width:100%;margin-top:8px"
-        placeholder="responsivetesttool.com" aria-label="Preview-tool origins, one per line"></textarea>
+      <textarea id="extraOriginsTxt" rows="6" style="width:100%;margin-top:8px"
+        placeholder="screenfly.org&#10;responsivetesttool.com&#10;amiresponsive.co.uk&#10;mobileviewer.io&#10;toolgrid.io&#10;stylizecode.com" aria-label="Preview-tool origins, one per line"></textarea>
       <div class="btnrow">
+        <button class="btn ghost small" id="extraOriginsPresets" type="button">Add top presets</button>
         <button class="btn ghost small" id="extraOriginsSave" type="button">Save preview-tool origins</button>
         <span class="muted" id="extraOriginsMsg" role="status"></span>
       </div>
@@ -166,7 +173,7 @@ th{background:var(--surface2)}
     for sub-frames initiated by Everywidth (production, localhost, 127.0.0.1).</li>
     <li><b>Other preview tools (opt-in):</b> if you enable it above, a second
     dynamic rule does the same only for sub-frames initiated by the origins
-    you list (e.g. <code>responsivetesttool.com</code>). No content script or
+    you list (top presets prefilled, off by default). No content script or
     UI runs on those sites; involvement is quiet there but not hidden (see
     above).</li>
     <li>Any http/https site can be framed this way — generic, not a site allowlist.

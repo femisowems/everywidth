@@ -3,10 +3,10 @@
    version only; reads no page content. Standalone surfaces (popup,
    side panel, preview workspace) do not need this script. This script
    is deliberately NOT injected into other preview tools the user
-   enables (e.g. responsivetesttool.com): unblocking there is a
+   enables (top presets prefilled): unblocking there is a
    declarativeNetRequest header rule only — no DOM, UI or handshake. */
 (function () {
-  var VERSION = "0.3.3";
+  var VERSION = "0.3.4";
   function announce() {
     document.documentElement.dataset.everywidthUnblock = VERSION;
     window.postMessage({ type: "everywidth-unblock:ready", version: VERSION }, "*");

@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.3)
+# Everywidth — Preview & Unblock (standalone v0.3.4)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -96,29 +96,43 @@ are handled, read or sent.
   Self-hosted origin? Add it to the dynamic rule's
   `initiatorDomains` in `background.js` + `content_scripts.matches`,
   reload unpacked.
-- **Other preview tools (opt-in, v0.3.1):** a second dynamic rule,
-  off by default, for sub-frames initiated by origins you enable in
-  Settings (prefilled example: responsivetesttool.com). No content
+- **Other preview tools (opt-in, v0.3.1; top presets v0.3.4):** a
+  second dynamic rule, off by default, for sub-frames initiated by
+  origins you enable in Settings (top presets prefilled:
+  screenfly.org, responsivetesttool.com, amiresponsive.co.uk,
+  mobileviewer.io, toolgrid.io, stylizecode.com). No content
   script or UI on those sites — quiet, not hidden (section above).
 - Chrome header rules can remove a header but cannot edit one CSP
   directive out, so CSP removal is wholesale — hence the tight
   session/surface scope and the pause toggle. Narrow before any
   public release; review `rules.json` + `background.js`.
 
-## Use it with another preview tool — quiet, not hidden (v0.3.1)
+## Use it with another preview tool — quiet, not hidden (v0.3.1, presets v0.3.4)
 
 Want blocked sites to load inside
-[responsivetesttool.com](https://responsivetesttool.com/) — or any
-other responsive-preview tool — without Everywidth UI appearing there?
+[Screenfly](https://screenfly.org/),
+[responsivetesttool.com](https://responsivetesttool.com/) or another
+responsive-preview tool — without Everywidth UI appearing there?
 
 1. Open **Settings** (popup → Everywidth settings & privacy, or
    `chrome://extensions` → Everywidth → Details → Extension options).
 2. Under **Other preview tools — quiet unblock (opt-in)**, tick
-   *Unblock frames initiated by these preview-tool origins*.
-   `responsivetesttool.com` is prefilled as the example; replace or
-   add origins (one per line, generic — any preview tool) and **Save**.
-3. Reload that tool's tab, paste a header-blocked URL there, and its
-   device frames should load live.
+   *Unblock frames initiated by these preview-tool origins*. The top
+   presets are prefilled — `screenfly.org`, `responsivetesttool.com`,
+   `amiresponsive.co.uk`, `mobileviewer.io`, `toolgrid.io`,
+   `stylizecode.com` — each checked live Dec 17, 2026 (preview iframe
+   initiated by that domain; the www-served tools are covered because
+   `initiatorDomains` matches subdomains). Trim, replace or add
+   origins (one per line, generic — any preview tool) and **Save**.
+   Updating never expands a list you already saved: **Add top
+   presets** merges them in only when you click it. Two candidates
+   were deliberately not preset — `responsivedesignchecker.com`
+   retired its preview feature in 2026 and `viewportresizer.com` is
+   a parked "Coming Soon" page; type either in manually if it ever
+   serves a preview again.
+3. Reload that tool's tab, paste a header-blocked URL there (use the
+   full `https://` URL — Screenfly leaves `http://` previews blank),
+   and its device frames should load live.
 
 How it works: a second `declarativeNetRequest` dynamic rule strips
 the same framing headers, only for `sub_frame` requests **initiated
@@ -155,7 +169,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.3.)
+   (Reloading Everywidth online also works — Auto detects v0.3.4.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.

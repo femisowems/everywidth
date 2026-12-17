@@ -124,6 +124,7 @@ describe("standalone extension + screenshot contract", () => {
       "CHANGELOG.md",
       "capture-core.js",
       "tests/fullpage-capture.test.js",
+      "tests/other-preview-tools.test.js",
     ]);
     const rules = JSON.parse(EXTENSION_FILES[1].content) as {
       condition: { resourceTypes: string[]; initiatorDomains: string[] };

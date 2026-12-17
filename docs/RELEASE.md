@@ -1,5 +1,10 @@
 # Release checklist — GitHub + Vercel launch
 
+> Update 2026-12-17 (later): extension v0.3.4 (top preview-tool
+> presets, opt-in/off by default) shipped via PR into `develop`,
+> then `develop → main`, with GitHub Release v0.3.4 carrying
+> `everywidth-unblock.zip`. No Copilot review requested.
+>
 > Update 2026-12-17: custom domain live — <https://everywidth.starterdev.com>
 > verified with valid SSL, GitHub About homepage flipped to it, and
 > extension v0.3.3 (Scroll together, redesigned popup, full-page
@@ -318,3 +323,34 @@ no-collection disclosures, 1280×800 screenshots, reviewer
 instructions, staged rollout); Edge Add-ons separate listing; Brave
 via Chrome listing; Firefox separate build. Tag the release zip with
 a checksum; never reuse a version number.
+
+## Extension release notes — v0.3.4 top preview-tool presets (Dec 17, 2026)
+
+Everywidth — Preview & Unblock v0.3.4 adds top presets to Other
+preview tools. Fresh installs prefill `screenfly.org`,
+`responsivetesttool.com`, `amiresponsive.co.uk`, `mobileviewer.io`,
+`toolgrid.io` and `stylizecode.com` — still **opt-in and off by
+default**; nothing changes on those sites until you tick the toggle
+in Settings and reload the tool's tab. Each origin was checked live
+Dec 17, 2026: the tool's preview iframe is initiated by that domain
+(apex for Screenfly / responsivetesttool / Am I Responsive; `www`
+for MobileViewer / ToolGrid / Stylize Code — `initiatorDomains`
+matches subdomains). Screenfly and responsivetesttool.com were
+confirmed live with Unblock on (use full `https://` URLs on
+Screenfly). `responsivedesignchecker.com` (preview feature retired
+in 2026) and `viewportresizer.com` (parked "Coming Soon") were
+deliberately not preset; either can be typed in manually. Existing
+saved lists are never expanded automatically — Settings gains an
+explicit **Add top presets** button. No new permissions, no
+rule-shape change, no content script on those sites: quiet there,
+not hidden.
+
+Download `everywidth-unblock.zip` from the
+[GitHub Release v0.3.4](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
+(or from Help in the web app), unzip, load unpacked
+(`chrome://extensions` → Developer mode → **Load unpacked**; updating:
+replace the folder and reload, settings survive), then Settings →
+Other preview tools → tick the toggle → Save → reload the preview
+tool's tab. Chrome/Edge/Brave, Chrome 114+; not mobile
+Chrome/Safari. Login/cookie walls, consent/bot checks and DRM may
+still refuse inside frames.

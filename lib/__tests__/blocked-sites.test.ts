@@ -28,7 +28,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.3.3");
+      expect(site.extensionNote).toContain("v0.3.4");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,9 +59,9 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth standalone extension MV3 package (v0.3.3)", () => {
+describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
   it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
-    expect(EXTENSION_VERSION).toBe("0.3.3");
+    expect(EXTENSION_VERSION).toBe("0.3.4");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
@@ -86,13 +86,14 @@ describe("Everywidth standalone extension MV3 package (v0.3.3)", () => {
       "CHANGELOG.md",
       "capture-core.js",
       "tests/fullpage-capture.test.js",
+      "tests/other-preview-tools.test.js",
     ]);
     const manifest = JSON.parse(EXTENSION_FILES[0].content) as Record<
       string,
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.3.3");
+    expect(manifest.version).toBe("0.3.4");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
     expect(manifest.minimum_chrome_version).toBe("114");
     expect(manifest.icons).toMatchObject({ "128": "icons/icon128.png" });
@@ -161,12 +162,25 @@ describe("Everywidth standalone extension MV3 package (v0.3.3)", () => {
     expect(all).toContain("netflix.com");
     expect(all).toContain("mobile Chrome/Safari");
     expect(all).toContain("any http/https site");
-    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.3");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.4");
     expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
     expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
     // v0.3.1 other preview tools: opt-in origin list, rule 2002 scoped
     // to sub-frames initiated by enabled origins, no injection there.
     expect(all).toContain("responsivetesttool.com");
+    // v0.3.4: top preview-tool presets, still opt-in/off by default.
+    for (const preset of [
+      "screenfly.org",
+      "amiresponsive.co.uk",
+      "mobileviewer.io",
+      "toolgrid.io",
+      "stylizecode.com",
+    ]) {
+      expect(all).toContain(preset);
+    }
+    expect(all).toContain("EW_PREVIEW_TOOL_PRESETS");
+    expect(all).toContain("extraOriginsEnabled: false");
+    expect(all).toContain("Add top presets");
     expect(all).toContain("initiatorDomains");
     expect(all).toContain("extraOriginsEnabled");
     expect(all).toContain("ewExtraOriginDomains");
