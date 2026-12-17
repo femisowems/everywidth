@@ -20,6 +20,12 @@ viewport sizes. Add devices when you need more widths.
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
 [Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
 
+<p align="center">
+  <img src="everywidth-what-is.gif" width="960"
+       alt="Animation of Everywidth resizing one browser window from 1920px down to 390px through the breakpoints, then showing the same page side by side in Desktop Full HD and iPhone 16 Pro viewports, scrolling in sync.">
+  <br>
+  <sub><em>Resize one live page through the breakpoints, then compare Desktop Full HD (1920 × 1080) and iPhone 16 Pro (402 × 874) side by side — with synced scrolling, extension unblocking, and full-page capture.</em></sub>
+</p>
 
 </div>
 
