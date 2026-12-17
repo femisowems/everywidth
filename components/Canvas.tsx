@@ -100,7 +100,7 @@ export function Canvas() {
       {ruler && <BreakpointRuler />}
       <p className={`budget-note ${budget.level === "ok" ? "" : budget.level}`} role="status">
         {mode === "url" && effective === "screenshot"
-          ? `${frames.length} screenshot placeholders — no live frames are loaded for this blocked site. Guided capture is in the preview-mode panel. `
+          ? `${frames.length} screenshot placeholders — no live frames are loaded for this blocked site. Server-rendered exact widths need the headless service (no user scrolling); guided tab capture (you scroll the real tab) is in the preview-mode panel. `
           : mode === "url" && effective === "proxy"
             ? `${frames.length} proxy-gate placeholders — no proxy endpoint is run here. `
             : budget.message}

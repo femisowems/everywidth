@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Everywidth Unblock — scope, privacy &amp; testing</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;margin:0 auto;padding:32px 20px;max-width:760px;color:#17141f}
+h1 em{font-style:normal;color:#6d28d9}code{background:#ececf1;border-radius:5px;padding:1px 6px}
+li{margin:4px 0}.note{background:#fdf0e2;border:1px solid #b54708;border-radius:12px;padding:12px 16px}
+</style></head><body>
+<h1>Every<em>width</em> Unblock v0.2.0</h1>
+<p>Separate companion extension — not part of the Everywidth web page.
+It removes <code>X-Frame-Options</code> and
+<code>Content-Security-Policy</code> (+ report-only) response headers
+locally in your browser for <b>any http/https site</b> framed by
+Everywidth — generic, not a 10-site allowlist (the 10 below are only
+the test matrix). Top-level browsing is never touched; no credentials
+are handled.</p>
+<h2>Scope (exactly what it does)</h2>
+<ul>
+<li>Declarative rule in <code>rules.json</code>: remove those headers
+for any target site, only for <code>sub_frame</code> requests whose
+initiator is Everywidth (everywidth-xi.vercel.app, localhost,
+127.0.0.1). Self-hosted/artifact-preview origin: add it to
+<code>initiatorDomains</code> + <code>content_scripts.matches</code>,
+then reload unpacked — Chrome allows no wildcard initiators.</li>
+<li>Content script only on Everywidth pages; announces the version for
+the detection handshake (<code>everywidth-unblock:ready</code> /
+<code>:ping</code>). No page content is read.</li>
+<li>Popup toggles the ruleset on/off. Nothing else runs.</li>
+</ul>
+<h2>Privacy &amp; security</h2>
+<ul>
+<li>No analytics, no network calls, no storage of URLs or page content.</li>
+<li>The extension never sees response bodies (declarative rules).</li>
+<li><code>host_permissions: &lt;all_urls&gt;</code> is required by Chrome
+for modifyHeaders rules on arbitrary framed sites; the rule condition
+narrows stripping to Everywidth-initiated sub-frames only. Review
+<code>rules.json</code> — that is the whole behaviour. Narrow before
+any public/Web Store release; removing CSP wholesale is broad.</li>
+</ul>
+<h2>Test the 10 blocked sites</h2>
+<p>Open Everywidth → Extension unblock → Check again (detected ·
+v0.2.0) → Reload frames, then each site's Extension route card:
+github.com, google.com, wakewater.com, youtube.com, facebook.com,
+instagram.com, x.com, linkedin.com, netflix.com, apple.com. Expect
+the public page live in frames.</p>
+<p class="note">Impossible cases: login/auth and third-party cookies,
+consent/bot checks, DRM video (Netflix/YouTube playback), CSP beyond
+framing, service workers / strict site policies, mobile browsers.
+Record limits — do not work around credentials.</p>
+<h2>Mobile</h2>
+<p>Not available in mobile Chrome/Safari. Desktop Chrome/Edge/Brave, or
+Android Firefox/Kiwi where supported. On mobile, server-rendered
+Screenshot/headless (exact widths, no scrolling) is the friendly route
+once configured; guided tab capture is limited there.</p>
+<h2>Disable / uninstall</h2>
+<ul>
+<li>Pause: toolbar popup → Disable unblock, or chrome://extensions →
+toggle off.</li>
+<li>Remove: chrome://extensions → Everywidth Unblock → Remove. Normal
+framing behaviour returns immediately; nothing remains.</li>
+</ul>
+<script src="options.js"></script>
+</body></html>

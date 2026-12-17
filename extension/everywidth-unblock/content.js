@@ -1,6 +1,8 @@
-/* Everywidth Unblock — presence handshake for the Everywidth page. */
+/* Everywidth Unblock — presence handshake for the Everywidth page.
+   Runs only on Everywidth pages (see manifest matches). Announces the
+   version only; reads no page content. */
 (function(){
-  var VERSION='0.1.0';
+  var VERSION='0.2.0';
   function announce(){
     document.documentElement.dataset.everywidthUnblock=VERSION;
     window.postMessage({type:'everywidth-unblock:ready',version:VERSION},'*'); /* version only, no data */

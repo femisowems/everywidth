@@ -8,6 +8,25 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **10 blocked sites · EOD fixes** (re-verified Dec 17, 2026 18:33 UTC):
+  github, google, wakewater, youtube, facebook, instagram, x, linkedin,
+  netflix and apple with exact framing headers, the 8 fixes in order,
+  per-site Live/Screenshot/Extension/Proxy status, and one-click
+  Screenshot route / Extension route / Guided capture / Open original
+  per site. Copy keeps #3 Screenshot/headless (**server-rendered exact
+  widths, no user scrolling**; best on mobile; `service-required`,
+  never faked) unambiguous from #4 guided tab capture (**you scroll the
+  real tab in another tab/window; Everywidth stitches/exports; not live
+  in every frame**; limited on mobile, desktop Chrome recommended),
+  with mobile guidance throughout (extension not in mobile
+  Chrome/Safari; live iframe still blocked; open original/staging
+  works). Everywidth Unblock bumped to **v0.2.0** with a one-click
+  downloadable **`everywidth-unblock.zip`** (browser-generated from the
+  exact prototype files), desktop-Chrome load-unpacked steps, detection
+  handshake check, scoped header stripping (Everywidth sub-frames
+  only), 10-site test matrix, and login/cookie/DRM/bot/CSP/
+  service-worker/mobile limits in UI, README and docs.
+
 - Blocked-site explanation popup: every website that can't be shown
   live explains why in a plain-language, accessible dialog once per
   site per session — hostname, exact `X-Frame-Options` /

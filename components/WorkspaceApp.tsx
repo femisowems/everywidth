@@ -9,6 +9,7 @@ import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { effectiveRouterMode, routerModeLabel } from "@/lib/router";
 import { normalizeUrl } from "@/lib/url";
 import { BlockedDialog } from "./BlockedDialog";
+import { BlockedSites } from "./BlockedSites";
 import { CaptureProvider, useCapture } from "./Capture";
 import { Canvas } from "./Canvas";
 import { CanvasControls } from "./CanvasControls";
@@ -342,6 +343,15 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         run: () => store().setRouterMode("extension"),
       },
       {
+        id: "blocked-fixes",
+        label: "10 blocked sites — fixes & per-site routes",
+        hint: "router · EOD list",
+        run: () =>
+          document
+            .getElementById("blocked-fixes")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      },
+      {
         id: "router-proxy",
         label: "Preview mode: Proxy experimental",
         hint: "router",
@@ -431,6 +441,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         <Canvas />
       </div>
 
+      <BlockedSites />
 
       <BlockedDialog />
       <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />

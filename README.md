@@ -35,15 +35,27 @@ or separate modes.
   browsers enforce `X-Frame-Options` / CSP `frame-ancestors` before page
   code runs. **Auto route** (default) starts from **Live iframe** for
   embeddable sites, localhost, staging and the demo, and routes
-  header-blocked sites to **Screenshot** mode (labelled placeholders +
-  guided tab capture + PNG/JPG/WebP/PDF export) instead of blank frames.
-  **Extension unblock** is the optional Everywidth Unblock companion (a
-  separate local install; prototype in `extension/everywidth-unblock/`,
-  downloadable from the panel, detection handshake included) that strips
-  framing headers locally only for Everywidth-initiated sub-frames.
+  header-blocked sites to **Screenshot** mode instead of blank frames.
+  Screenshot means two unambiguous routes: **#3 server-rendered
+  headless exact widths, no user scrolling** (best on mobile;
+  `service-required` until configured, never faked) and **#4 guided tab
+  capture — you scroll the real tab in another tab/window, Everywidth
+  stitches/exports** (not live in every frame; limited on mobile,
+  desktop Chrome recommended). **Extension unblock** is the optional
+  Everywidth Unblock companion (separate local install; prototype
+  v0.2.0 in `extension/everywidth-unblock/`, one-click
+  `everywidth-unblock.zip` + individual files from the panel, detection
+  handshake included) that strips framing headers locally only for
+  Everywidth-initiated sub-frames. The workspace's **10 blocked sites ·
+  fixes** section lists the Dec 17, 2026 re-verified sites (github,
+  google, wakewater, youtube, facebook, instagram, x, linkedin,
+  netflix, apple) with exact headers, per-site Live/Screenshot/
+  Extension/Proxy status, one-click Screenshot/Extension/Guided
+  routes, the 8 fixes, and mobile guidance.
   **Proxy · experimental** is gated off by default behind a per-session
   toggle — Everywidth ships no open public proxy. The verdict pill comes
-  from a verified embed test list (Dec 16, 2026) refreshed by the
+  from a verified embed test list (Dec 16, 2026; 10 blocked sites
+  re-verified Dec 17, 2026 18:33 UTC) refreshed by the
   SSRF-guarded `GET /api/embed-check` endpoint (Check headers button, and
   automatically for unlisted hosts). Every site that can't be shown live
   explains itself in a plain-language popup once per site per session —
@@ -322,11 +334,19 @@ Key rules:
   `frame-ancestors` cannot be embedded by any normal web page — no
   script, service worker, or fetch trick overrides that cross-origin.
   The hybrid preview router routes around it honestly: Auto route sends
-  blocked sites to Screenshot mode (guided capture; exact-width headless
-  rendering is `service-required` until a screenshot service is
-  configured), Extension unblock previews them live via a separate local
-  install, and Proxy stays experimental/gated with no open public proxy.
-  Open-original / staging / localhost paths remain available.
+  blocked sites to Screenshot mode — #3 server-rendered headless exact
+  widths with **no user scrolling** (`service-required` until a
+  screenshot service is configured; best on mobile) or #4 **guided tab
+  capture, where you scroll the real tab in another tab/window and
+  Everywidth stitches** (not live in every frame; limited on mobile,
+  desktop Chrome recommended). Extension unblock (downloadable
+  `everywidth-unblock.zip` v0.2.0, load-unpacked on desktop
+  Chrome/Edge/Brave; not mobile Chrome/Safari) previews them live via a
+  separate local install, scoped to Everywidth sub-frames, with
+  login/cookie/DRM/bot/CSP/service-worker limits. Proxy stays
+  experimental/gated with no open public proxy. Open-original /
+  staging / localhost paths remain available. Per-site status and
+  one-click routes: "10 blocked sites · fixes" in the workspace.
 - **Sync scroll** works only where the browser allows scripting a frame
   (demo and same-origin pages). Cross-origin frames scroll independently.
 - **Screencapture, honestly.** A web page cannot silently screenshot
@@ -353,10 +373,16 @@ Key rules:
     restores your scroll position, and stops at a safety cap
     (30,000 CSS px / 60 segments) with a clear note. Very tall images
     scale down to stay within browser canvas limits, also noted.
-    Cross-origin full page is *guided*: browsers cannot scroll another
-    site, so you scroll the frame one screen at a time and Everywidth
-    stitches each tab-capture segment — seams follow your scroll step
-    and sticky headers repeat, both labelled in the preview.
+    Cross-origin full page is *guided tab capture (#4)*: browsers cannot
+    scroll another site, so you open the real site in another
+    tab/window, scroll it yourself one screen at a time, and Everywidth
+    stitches each segment into one shown/exported image — it does not
+    live-render that tab inside every device frame simultaneously.
+    Seams follow your scroll step and sticky headers repeat, both
+    labelled in the preview. Limited on mobile (tab
+    switching/display-capture support); desktop Chrome recommended.
+    Contrast #3 Screenshot/headless: server-rendered exact widths, no
+    user scrolling.
     Some browsers (notably iOS Safari) and some embedding pages block
     tab capture entirely; rendered capture still works there for the
     demo. Paused frames capture as labelled placeholders, never as

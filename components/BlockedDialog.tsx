@@ -71,7 +71,7 @@ export function BlockedDialog() {
     setRouterMode(next);
     toast(
       next === "screenshot"
-        ? "Screenshot mode — guided capture for sites that block embedding."
+        ? "Screenshot mode — guided tab capture today (you scroll the real tab; Everywidth stitches). Server-rendered exact widths need the headless service."
         : extensionDetected
           ? "Extension unblock — companion detected, frames should load live."
           : "Extension unblock — install the companion from the preview-mode panel to preview live.",
@@ -166,7 +166,9 @@ export function BlockedDialog() {
       <p className="blocked-alts">What you can do instead</p>
       <div className="blocked-actions">
         <button type="button" className="btn small" onClick={() => pickMode("screenshot")}>
-          {effective === "screenshot" ? "Screenshot mode · current" : "Screenshot mode"}
+          {effective === "screenshot"
+            ? "Screenshot mode · current"
+            : "Screenshot mode — guided today"}
         </button>
         <button type="button" className="btn ghost small" onClick={() => pickMode("extension")}>
           {effective === "extension"
@@ -196,6 +198,13 @@ export function BlockedDialog() {
           Dismiss
         </button>
       </div>
+      <p className="blocked-body" style={{ marginTop: 12 }}>
+        On mobile, server-rendered Screenshot/headless works best (exact widths, images
+        in frames, export/share — service pending); guided tab capture is limited by
+        tab switching/display-capture support (desktop Chrome recommended); the Unblock
+        extension is not available in mobile Chrome/Safari (desktop Chrome/Edge/Brave,
+        or Android Firefox/Kiwi where supported). Open original / staging still works.
+      </p>
     </dialog>
   );
 }
