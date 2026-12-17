@@ -38,7 +38,7 @@ product — no landing pages, tool pages, or separate modes.
   (see [`CHANGELOG.md`](CHANGELOG.md)).
   Repository description: “See your site at every width — a free responsive
   preview workspace.”
-  Topics: `responsive-design`, `viewport`, `nextjs`, `react`,
+  Topics: `responsive-design`, `viewport`, `qa`, `nextjs`, `react`,
   `typescript`, `accessibility`, `web-development`.
 - **Free, completely.** No tiers, no gates, no watermark, no sign-up wall.
 - **Honest about limits.** Viewport simulation, labelled as such. Sites that
