@@ -99,18 +99,28 @@ describe("router persistence", () => {
   });
 });
 
-describe("extension prototype + screenshot contract", () => {
+describe("standalone extension + screenshot contract", () => {
   it("ships the scoped MV3 package with a handshake", () => {
     expect(EXTENSION_FILES.map((file) => file.filename)).toEqual([
       "manifest.json",
       "rules.json",
       "content.js",
       "background.js",
+      "devices.js",
+      "ew.css",
       "popup.html",
       "popup.js",
+      "preview.html",
+      "preview.js",
+      "sidepanel.html",
+      "sidepanel.js",
       "options.html",
       "options.js",
-      "everywidth-unblock-README.md",
+      "capture.html",
+      "capture.js",
+      "README.md",
+      "PRIVACY.md",
+      "CHANGELOG.md",
     ]);
     const rules = JSON.parse(EXTENSION_FILES[1].content) as {
       condition: { resourceTypes: string[]; initiatorDomains: string[] };

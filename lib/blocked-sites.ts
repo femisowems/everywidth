@@ -66,9 +66,9 @@ export const BLOCKED_FIXES: BlockedFix[] = [
   },
   {
     n: 5,
-    title: "Everywidth Unblock extension",
-    body: "The true live preview for blocked sites: a Chrome/Edge companion that strips framing headers locally for any http/https site framed by Everywidth (generic — the 10 below are only the test matrix), only for sub-frames initiated by Everywidth; top-level browsing untouched, no credentials handled. Download everywidth-unblock.zip (v0.2.0) from the preview-mode panel, unzip, load unpacked via chrome://extensions → Developer mode, Check again for the detection handshake, then reload frames. README carries install steps, the 10-site test matrix, and login/cookie/DRM/bot/CSP/service-worker/mobile limits. Not in mobile Chrome/Safari — desktop Chrome/Edge/Brave, or Android Firefox/Kiwi where supported.",
-    status: "Prototype v0.2.0",
+    title: "Everywidth extension (standalone)",
+    body: "The true live preview for blocked sites — now standalone v0.3.0: preview the current tab at every width from the popup, right-click or Alt+Shift+E, quick-check in the side panel, sweep breakpoints, sync scroll, screenshot (visible + full-page), share/export, plus a privacy pack for same-profile sessions. Header stripping is local and scoped — session rule per open surface plus Everywidth web frames — generic for any http/https site (10 below are only the test matrix), top-level browsing untouched, no credentials handled. Download everywidth-unblock.zip (v0.3.0) from Help, unzip, load unpacked via chrome://extensions → Developer mode. Here, Auto detects it silently; standalone, no Everywidth tab is needed. Not in mobile Chrome/Safari — desktop Chrome/Edge/Brave; Firefox build still needed.",
+    status: "Standalone v0.3.0",
     statusKind: "warn",
   },
   {
@@ -110,7 +110,7 @@ export interface BlockedSite {
 const GUIDED_TODAY =
   "Guided tab capture ✓ today — you scroll the real tab in another tab/window, Everywidth stitches and exports PNG/JPG/WebP/PDF (not live in every frame). Exact device widths need the server-rendered headless service (#3, no user scrolling) — still service-required, never faked.";
 const EXTENSION_TODAY =
-  "Unblock prototype v0.2.0 ✓ load-unpacked, strips headers only for Everywidth sub-frames.";
+  "Standalone v0.3.0 ✓ load-unpacked, session-scoped to its own surfaces + Everywidth web frames.";
 const PROXY_GATED = "Gated experimental, off — no open public proxy.";
 
 export const BLOCKED_SITES: BlockedSite[] = [

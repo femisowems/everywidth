@@ -1,0 +1,60 @@
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.0 draft)
+
+_Last updated: Dec 17, 2026. Host this file at a public URL before a
+Chrome Web Store / Edge Add-ons submission and link it in the listing._
+
+## What the extension does
+
+Everywidth previews web pages at multiple viewport widths inside
+extension surfaces (popup, side panel, preview workspace) and,
+optionally, inside the Everywidth web app. To do that it locally
+removes framing response headers (`X-Frame-Options`,
+`Content-Security-Policy`) for sub-frame requests inside those
+surfaces only, while they are open.
+
+## Data collection: none
+
+- No analytics, telemetry, accounts, ads or tracking.
+- No network calls of our own and no remote code. The only requests
+  are the pages you choose to preview, loaded by your browser.
+- Header modification is declarative (`declarativeNetRequest`); the
+  extension never sees response bodies, page content, form data or
+  credentials, and never handles sign-in.
+- The current tab's URL is read only when you invoke the extension
+  (toolbar, menu, shortcut) so it can be previewed.
+
+## Data stored on your machine
+
+- Settings (default preset, theme, unblock on/off) in local
+  extension storage.
+- Recent preview URLs **only if you opt in** in Settings (off by
+  default, last 8, local only, clearable anytime).
+- The most recent screenshot in session storage, cleared when the
+  browser closes, until you download or copy it.
+- Nothing is synced to us or any third party. Uninstalling removes
+  stored settings.
+
+## Permissions
+
+See the justified table in `README.md` / the options page. The
+optional `scripting` permission is requested only when you enable
+sync scroll or full-page capture.
+
+## Contact
+
+Via the Everywidth web app / GitHub repository listed in the store
+listing. This policy changes only with a version bump recorded in
+`CHANGELOG.md`.
+
+## Same-profile sessions
+
+Preview frames run in your browser profile at simulated viewport
+sizes; they are not an isolated device. A framed site may see your
+existing logged-in session if the browser sends cookies in that
+context. The extension never reads cookie values, page content or
+credentials. Optional, click-only privacy controls: cookie-free
+preview frames, per-site allowlist, cookie-presence warning badge
+(presence only), clear site data for a named host, profile-wide
+third-party-cookie toggle, and Incognito preview guidance. Each
+optional permission (`cookies`, `browsingData`, `privacy`,
+`scripting`) is requested only when you use that feature.

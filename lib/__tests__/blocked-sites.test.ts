@@ -28,7 +28,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.2.0");
+      expect(site.extensionNote).toContain("v0.3.0");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,31 +59,70 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth Unblock MV3 package", () => {
-  it("ships manifest/icons/popup/options/rules/handshake, scoped only", () => {
-    expect(EXTENSION_VERSION).toBe("0.2.0");
+describe("Everywidth standalone extension MV3 package (v0.3.0)", () => {
+  it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
+    expect(EXTENSION_VERSION).toBe("0.3.0");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
       "rules.json",
       "content.js",
       "background.js",
+      "devices.js",
+      "ew.css",
       "popup.html",
       "popup.js",
+      "preview.html",
+      "preview.js",
+      "sidepanel.html",
+      "sidepanel.js",
       "options.html",
       "options.js",
-      "everywidth-unblock-README.md",
+      "capture.html",
+      "capture.js",
+      "README.md",
+      "PRIVACY.md",
+      "CHANGELOG.md",
     ]);
     const manifest = JSON.parse(EXTENSION_FILES[0].content) as Record<
       string,
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.2.0");
+    expect(manifest.version).toBe("0.3.0");
+    expect(manifest.name).toBe("Everywidth — Preview & Unblock");
+    expect(manifest.minimum_chrome_version).toBe("114");
     expect(manifest.icons).toMatchObject({ "128": "icons/icon128.png" });
-    expect(manifest.options_page).toBe("options.html");
+    expect(manifest.permissions).toEqual([
+      "declarativeNetRequest",
+      "contextMenus",
+      "storage",
+      "sidePanel",
+      "activeTab",
+    ]);
+    // Privacy/sync/capture permissions are optional + click-requested only.
+    expect(manifest.optional_permissions).toEqual([
+      "scripting",
+      "cookies",
+      "browsingData",
+      "privacy",
+    ]);
+    expect(manifest.side_panel).toEqual({ default_path: "sidepanel.html" });
+    expect(manifest.options_ui).toMatchObject({ page: "options.html" });
+    const commands = manifest.commands as Record<
+      string,
+      { suggested_key: { default: string } }
+    >;
+    expect(commands["preview-current-tab"].suggested_key.default).toBe(
+      "Alt+Shift+E",
+    );
+    expect(commands["open-side-panel"].suggested_key.default).toBe("Alt+Shift+W");
+    // No static ruleset: session (standalone) + dynamic (web) rules are
+    // managed by the background worker so allowlist/cookie-free apply.
+    expect(manifest).not.toHaveProperty("declarative_net_request");
     const rules = JSON.parse(EXTENSION_FILES[1].content) as {
       condition: { resourceTypes: string[]; initiatorDomains: string[] };
+      action: { responseHeaders: { header: string }[] };
     }[];
     expect(rules[0].condition.resourceTypes).toEqual(["sub_frame"]);
     expect(rules[0].condition.initiatorDomains).toEqual([
@@ -91,28 +130,36 @@ describe("Everywidth Unblock MV3 package", () => {
       "localhost",
       "127.0.0.1",
     ]);
-    const all = EXTENSION_FILES.map((file) => file.content).join("\n");
-    expect(all).toContain("everywidth-unblock:ready");
-    expect(all).toContain("everywidth-unblock:ping");
-    expect(all).toContain("Test matrix");
-    expect(all).toContain("netflix.com");
-    expect(all).toContain("mobile Chrome/Safari");
-    expect(all).toContain("Disable / uninstall");
-    // Generic for any target site, not a 10-site allowlist.
-    expect(all).toContain("any http/https site");
-    const rule = (
-      JSON.parse(EXTENSION_FILES[1].content) as {
-        condition: Record<string, unknown>;
-        action: { responseHeaders: { header: string }[] };
-      }[]
-    )[0];
-    expect(rule.condition).not.toHaveProperty("urlFilter");
-    expect(rule.condition).not.toHaveProperty("requestDomains");
-    expect(rule.action.responseHeaders.map((h) => h.header)).toEqual([
+    expect(rules[0].condition).not.toHaveProperty("urlFilter");
+    expect(rules[0].condition).not.toHaveProperty("requestDomains");
+    expect(rules[0].action.responseHeaders.map((h) => h.header)).toEqual([
       "x-frame-options",
       "content-security-policy",
       "content-security-policy-report-only",
     ]);
+
+    const all = EXTENSION_FILES.map((file) => file.content).join("\n");
+    // Handshake + standalone entry points + session scoping.
+    expect(all).toContain("everywidth-unblock:ready");
+    expect(all).toContain("everywidth-unblock:ping");
+    expect(all).toContain("updateSessionRules");
+    expect(all).toContain("updateDynamicRules");
+    expect(all).toContain("ew-preview-page");
+    expect(all).toContain("Preview this page at every width");
+    // Privacy pack: cookie-free, presence-only badge, incognito, clear.
+    expect(all).toContain("cookieFreePreview");
+    expect(all).toContain("Same profile");
+    expect(all).toContain("values are");
+    expect(all).toContain("ew-open-incognito");
+    expect(all).toContain("ew-clear-site-data");
+    expect(all).toContain("allowlistOnly");
+    // Docs: test matrix, limits, uninstall, generic scope.
+    expect(all).toContain("netflix.com");
+    expect(all).toContain("mobile Chrome/Safari");
+    expect(all).toContain("any http/https site");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.0");
+    expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
+    expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
   });
 
   it("zip entries include README + 4 PNG icons and form a valid zip", () => {
