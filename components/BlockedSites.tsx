@@ -8,7 +8,6 @@ import {
 } from "@/lib/blocked-sites";
 import { useEverywidthStore } from "@/lib/store";
 import { useCapture } from "./Capture";
-import { useToasts } from "./Toasts";
 
 /**
  * "10 websites not working live — and the fixes that make them work"
@@ -21,7 +20,6 @@ import { useToasts } from "./Toasts";
  * "blocked" — no fake frames.
  */
 export function BlockedSites() {
-  const { toast } = useToasts();
   const capture = useCapture();
 
   const scrollToWorkspace = () => {
@@ -35,11 +33,6 @@ export function BlockedSites() {
     store.setPreview("url", site.url);
     store.setRouterMode(mode);
     scrollToWorkspace();
-    toast(
-      mode === "screenshot"
-        ? `${site.host} → Screenshot route. Guided tab capture works today (you scroll the real tab; Everywidth stitches). Server-rendered exact widths need the headless service — service-required, never faked.`
-        : `${site.host} → Extension unblock route. Download everywidth-unblock.zip (v0.2.0) in the preview-mode panel, unzip, chrome://extensions → Developer mode → Load unpacked, Check again, then reload frames.`,
-    );
   };
 
   /**
@@ -53,20 +46,15 @@ export function BlockedSites() {
     const store = useEverywidthStore.getState();
     store.setPreview("url", site.url);
     store.setRouterMode("screenshot");
-    const opened = window.open(site.url, "_blank", "noopener,noreferrer");
+    window.open(site.url, "_blank", "noopener,noreferrer");
     scrollToWorkspace();
-    toast(
-      opened
-        ? `Guided capture for ${site.host}: share the ${site.host} tab you just opened, scroll it yourself one screen at a time, and capture each next segment here. Everywidth stitches one image — it does not live-render that tab in every frame.`
-        : `Guided capture for ${site.host}: open ${site.url} in another tab first (popup blocked), then share that tab in the picker and scroll it yourself.`,
-    );
     // Let the mode switch settle so capture sees Screenshot mode.
     window.setTimeout(() => capture.captureFullPageFocused(), 60);
   };
 
   return (
     <section
-      className="blocked-sites card"
+      className="blocked-sites"
       id="blocked-fixes"
       aria-labelledby="blocked-fixes-title"
     >
@@ -83,7 +71,7 @@ export function BlockedSites() {
         <span className="mono">frame-ancestors</span> before any page code runs, and no
         script, service worker or fetch trick overrides it cross-origin. So “working by
         end of day” means each site has a real, labelled route in Everywidth — Screenshot
-        visual QA, Extension live unblock, guided capture/export and the blocked popup —
+        visual QA, Extension live unblock, guided capture/export and an on-demand Why? explanation —
         not fake live frames. One exception proves the rule: wakewater.com is your own
         site, so relaxing its headers (or previewing staging/localhost) makes Live iframe
         work for everyone.

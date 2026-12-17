@@ -6,6 +6,16 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Quiet workspace / silent Unblock**: the extension now just unblocks.
+  Auto routes blocked sites live via Unblock when detected with only a
+  tiny "● Unblock on" pill — automatic popup, toasts and confirmations
+  removed; one-line router with modes collapsed under Preview options;
+  10-site fixes/install/test matrix collapsed into Help below the
+  workspace (including why the confirmations existed); Why? / Get
+  Unblock only when the extension is absent.
+
 ### Added
 
 - **10 blocked sites · EOD fixes** (re-verified Dec 17, 2026 18:33 UTC):

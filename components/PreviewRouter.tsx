@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  EXTENSION_FILES,
   extensionZipEntries,
   ROUTER_MODES,
   effectiveRouterMode,
@@ -22,11 +21,12 @@ import { copyText, useToasts } from "./Toasts";
 /**
  * Hybrid preview router panel (see lib/router.ts).
  *
- * Auto route is the default: Live iframe for embeddable / localhost /
- * staging / demo, Screenshot placeholders + guided capture when the
- * header verdict says the site forbids framing. Every mode can be
- * picked explicitly (M cycles); the choice persists and shares —
- * except the experimental proxy gate, which is per-session only.
+ * Quiet by design: one line — a tiny status pill and, only without
+ * the extension, Why? / Get Unblock. Auto loads embeddable sites live,
+ * blocked sites live via Unblock when detected (silently), otherwise
+ * Screenshot placeholders. Modes and detail live collapsed under
+ * "Preview options"; install steps live in Help below the workspace.
+ * Nothing here pops up, toasts, or asks for confirmation.
  */
 
 interface EmbedCheckResponse {
@@ -45,10 +45,6 @@ function downloadBlob(filename: string, blob: Blob) {
   anchor.download = filename;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-}
-
-function downloadText(filename: string, content: string, mime: string) {
-  downloadBlob(filename, new Blob([content], { type: mime }));
 }
 
 /** One-click zip of the exact prototype files (generated locally). */
@@ -80,7 +76,7 @@ export function PreviewRouter() {
   const [checking, setChecking] = useState(false);
   const checkedForRef = useRef<string>("");
 
-  const effective = effectiveRouterMode(routerMode, mode, verdict.status);
+  const effective = effectiveRouterMode(routerMode, mode, verdict.status, extensionDetected);
   const host = (() => {
     try {
       return url ? new URL(url).hostname : "";
@@ -92,22 +88,15 @@ export function PreviewRouter() {
   const checkHeaders = useCallback(
     async (announce: boolean) => {
       const store = useEverywidthStore.getState();
-      if (store.mode !== "url" || !store.url) {
-        if (announce) toast("Load a URL first — the demo page needs no header check.");
-        return;
-      }
+      void announce; // silent either way — the pill reflects the verdict
+      if (store.mode !== "url" || !store.url) return;
       let targetHost = "";
       try {
         targetHost = new URL(store.url).hostname;
       } catch {
         /* verdict already unknown */
       }
-      if (isLocalRouterHost(targetHost)) {
-        if (announce) {
-          toast(`${targetHost} is local — Live iframe is the right mode; no server check needed.`);
-        }
-        return;
-      }
+      if (isLocalRouterHost(targetHost)) return;
       setChecking(true);
       try {
         const response = await fetch(
@@ -137,38 +126,15 @@ export function PreviewRouter() {
               : "."),
         };
         setRouterVerdict(next);
-        // A definite blocked verdict explains itself once per site;
-        // a manual check that stays unknown opens the softer copy.
-        if (next.status === "blocked") {
-          useEverywidthStore.getState().openBlockedExplanation("blocked");
-        } else if (next.status === "unknown" && announce) {
-          useEverywidthStore.getState().openBlockedExplanation("unknown", true);
-        }
-        if (announce) {
-          const eff = effectiveRouterMode(
-            useEverywidthStore.getState().routerMode,
-            "url",
-            next.status,
-          );
-          toast(`Header verdict for ${targetHost}: ${next.status} → ${routerModeLabel(eff)}.`);
-        }
       } catch {
         if (useEverywidthStore.getState().url !== store.url) return;
         const fallback = knownVerdict(store.url);
         setRouterVerdict(fallback);
-        if (fallback.status === "blocked") {
-          useEverywidthStore.getState().openBlockedExplanation("blocked");
-        }
-        if (announce) {
-          toast(
-            `Header check unavailable — using the verified embed test list verdict: ${fallback.status}.`,
-          );
-        }
       } finally {
         setChecking(false);
       }
     },
-    [setRouterVerdict, toast],
+    [setRouterVerdict],
   );
 
   // Unknown hosts get one automatic live check per URL, so Auto route
@@ -180,15 +146,6 @@ export function PreviewRouter() {
     checkedForRef.current = url;
     void checkHeaders(false);
   }, [mode, url, verdict.status, checkHeaders]);
-
-  // Blocked sites explain themselves once per site per session —
-  // on preview, on restore, and when a live check turns blocked.
-  // Embeddable sites never see the popup; Why? reopens it on demand.
-  useEffect(() => {
-    if (mode === "url" && url && verdict.status === "blocked") {
-      openBlockedExplanation("blocked");
-    }
-  }, [mode, url, verdict.status, openBlockedExplanation]);
 
   // The blocked dialog's Check headers action routes through here.
   const lastCheckRequestRef = useRef(0);
@@ -217,71 +174,86 @@ export function PreviewRouter() {
   }, [setExtensionDetected]);
 
   const pickMode = (next: RouterMode) => {
+    // Silent: the pill reflects the mode; no toast or popup.
     setRouterMode(next);
-    if (verdict.status === "blocked" && (next === "live" || next === "extension")) {
-      // Once-per-site still applies; Why? remains if already explained.
-      window.setTimeout(() => openBlockedExplanation("blocked"), 0);
+  };
+
+  const openHelp = () => {
+    const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
+    if (help) {
+      help.open = true;
+      help.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    const eff = effectiveRouterMode(next, mode, verdict.status);
-    toast(
-      `Preview mode: ${routerModeLabel(next)}${next === "auto" ? ` → ${routerModeLabel(eff)}` : ""}.`,
-    );
   };
 
   const checkExtension = () => {
     const datasetVersion = document.documentElement.dataset.everywidthUnblock;
     if (datasetVersion) setExtensionDetected(true, datasetVersion);
     window.postMessage({ type: "everywidth-unblock:ping" }, "*");
-    window.setTimeout(() => {
-      const detected = useEverywidthStore.getState().extensionDetected;
-      toast(
-        detected
-          ? "Everywidth Unblock detected — reload frames to preview blocked sites live."
-          : "Everywidth Unblock not detected yet — install the prototype, then check again.",
-      );
-    }, 350);
+    // Silent: detection flips the pill to "● Unblock on" on its own.
   };
 
   const pill =
-    verdict.status === "blocked"
-      ? { text: `Blocked headers → ${routerModeLabel(effective)}`, className: "pill bad" }
-      : verdict.status === "embeddable"
-        ? { text: `Embeddable · ${routerModeLabel(effective)}`, className: "pill ok" }
-        : verdict.status === "demo"
-          ? { text: `Demo · ${routerModeLabel(effective)}`, className: "pill ok" }
-          : { text: `Headers unknown · ${routerModeLabel(effective)}`, className: "pill warn" };
+    verdict.status === "blocked" && extensionDetected
+      ? { text: "● Unblock on", className: "pill ok" }
+      : verdict.status === "blocked"
+        ? { text: "Blocked", className: "pill bad" }
+        : verdict.status === "embeddable"
+          ? { text: "Live", className: "pill ok" }
+          : verdict.status === "demo"
+            ? { text: "Demo · live", className: "pill ok" }
+            : { text: "Live · headers unknown", className: "pill warn" };
+  const shortLine =
+    verdict.status === "demo"
+      ? "Demo page in every frame."
+      : verdict.status === "blocked" && extensionDetected
+        ? `${host} · live`
+        : verdict.status === "blocked"
+          ? `${host} blocks embedding · ${routerModeLabel(effective)} — Get Unblock for live frames.`
+          : `${host} · live${extensionDetected ? "" : " — Why? if frames stay blank"}`;
 
   return (
     <div className="router" id="router-panel" aria-labelledby="router-title">
       <div className="router-head">
-        <strong id="router-title">Preview mode</strong>
+        <strong id="router-title" className="sr-only">
+          Preview mode
+        </strong>
         <span className={pill.className}>{pill.text}</span>
-        <span className="router-verdict" role="status" aria-live="polite">
-          {verdict.detail} ({verdict.source})
+        <span
+          className="router-verdict"
+          role="status"
+          aria-live="polite"
+          title={`${verdict.detail} (${verdict.source})`}
+        >
+          {shortLine}
         </span>
         <span className="spacer" />
-        {showWhyButtons({ mode, verdict: verdict.status, anySlow }) && (
+        {showWhyButtons({ mode, verdict: verdict.status, anySlow, extensionDetected }) && (
           <button
             type="button"
             id="blocked-why-btn"
             className="btn ghost small"
             aria-haspopup="dialog"
             aria-label={`Why ${host || "this site"} can't be viewed live here`}
-            onClick={() => openBlockedExplanation(verdict.status === "blocked" ? "blocked" : anySlow ? "slow" : "unknown", true)}
+            onClick={() =>
+              openBlockedExplanation(
+                verdict.status === "blocked" ? "blocked" : anySlow ? "slow" : "unknown",
+                true,
+              )
+            }
           >
-            {verdict.status === "blocked" ? "Why can't this be shown?" : "Why might frames be blank?"}
+            Why?
           </button>
         )}
-        <button
-          type="button"
-          className="btn ghost small"
-          onClick={() => void checkHeaders(true)}
-          disabled={checking}
-        >
-          {checking ? "Checking…" : "Check headers"}
-        </button>
+        {mode === "url" && verdict.status === "blocked" && !extensionDetected && (
+          <button type="button" className="btn ghost small" onClick={openHelp}>
+            Get Unblock
+          </button>
+        )}
       </div>
 
+      <details className="router-options">
+        <summary>Preview options</summary>
       <div className="router-modes" role="group" aria-label="Preview mode router">
         {ROUTER_MODES.map((candidate) => (
           <button
@@ -300,14 +272,22 @@ export function PreviewRouter() {
             {routerModeLabel(candidate)}
           </button>
         ))}
+        <button
+          type="button"
+          className="btn ghost small"
+          onClick={() => void checkHeaders(true)}
+          disabled={checking}
+        >
+          {checking ? "Checking…" : "Check headers"}
+        </button>
       </div>
 
       <div className="router-detail">
         {routerMode === "auto" && (
           <p>
-            <b>Auto route → {routerModeLabel(effective)}.</b> Live iframe is the default;
-            only a blocked header verdict routes away from it. Pick a mode explicitly to
-            override.
+            <b>Auto → {routerModeLabel(effective)}.</b> Embeddable sites load live;
+            blocked sites load live via Unblock when it is detected, otherwise
+            Screenshot. Pick a mode explicitly to override.
           </p>
         )}
 
@@ -404,96 +384,51 @@ export function PreviewRouter() {
 
         {effective === "extension" && (
           <>
-            <p>
-              <b>Extension unblock.</b> A separate companion install — not part of the web
-              page. <b>Everywidth Unblock</b> removes{" "}
-              <span className="mono">X-Frame-Options</span> / CSP framing rules locally in
-              your browser for <b>any http/https site</b> framed by Everywidth — generic,
-              not a 10-site allowlist (the 10 below are only the test matrix) — only for
-              sub-frame requests initiated by Everywidth, so blocked sites preview live.
-              Top-level browsing is never touched, no credentials are handled, and
-              nothing is stripped for other initiators or other people.
-            </p>
-            <p>
-              Status (detection handshake):{" "}
-              <b>
-                {extensionDetected
-                  ? `detected${extensionVersion ? ` · v${extensionVersion}` : ""} — frames should load live.`
-                  : "not detected in this browser yet."}
-              </b>{" "}
-              Header stripping is scoped:{" "}
-              <span className="mono">declarativeNetRequest</span> removes{" "}
-              <span className="mono">X-Frame-Options</span> /{" "}
-              <span className="mono">Content-Security-Policy</span> only for{" "}
-              <span className="mono">sub_frame</span> requests initiated by Everywidth
-              (production, localhost, 127.0.0.1; add a self-hosted/artifact-preview
-              origin to <span className="mono">initiatorDomains</span> + content-script
-              matches if needed — Chrome allows no wildcard initiators).
-            </p>
-            <ol className="ext-steps">
-              <li>
-                <b>Download everywidth-unblock.zip</b> (v0.2.0) below and unzip it — you
-                get one folder with manifest, rules, scripts, popup, options, icons and README.
-              </li>
-              <li>
-                In <b>desktop Chrome</b> open <span className="mono">chrome://extensions</span>,
-                enable <b>Developer mode</b> (top right).
-              </li>
-              <li>
-                <b>Load unpacked</b> → choose the unzipped folder. (Edge/Brave: same flow
-                via their extensions page. Not available in mobile Chrome/Safari;
-                Android Firefox/Kiwi only where supported.)
-              </li>
-              <li>
-                Come back here, tap <b>Check again</b> — status should flip to{" "}
-                <b>detected · v0.2.0</b> — then <b>Reload frames</b>.
-              </li>
-              <li>
-                Test the 10 blocked sites from the{" "}
-                <a href="#blocked-fixes">per-site cards below</a> (Extension route each):
-                github, google, wakewater, youtube, facebook, instagram, x, linkedin,
-                netflix, apple. Expect the public page live in frames.
-              </li>
-            </ol>
-            <p>
-              Impossible cases (record, don&apos;t work around): login/auth and
-              third-party cookies, consent/bot checks, DRM video (Netflix/YouTube
-              playback), CSP beyond framing, service workers / strict site policies,
-              and mobile browsers (no install in mobile Chrome/Safari). Removing CSP
-              wholesale is broad — narrow before any public release. Popup toggles the
-              ruleset; options page documents scope/privacy; disable or remove the
-              extension to restore normal browser behaviour.
-            </p>
-            <div className="btnrow">
-              <button
-                type="button"
-                className="btn small"
-                onClick={() => {
-                  downloadExtensionZip();
-                  toast(
-                    "everywidth-unblock.zip downloaded — unzip, then chrome://extensions → Developer mode → Load unpacked.",
-                  );
-                }}
-              >
-                ⬇ Download everywidth-unblock.zip (v0.2.0)
-              </button>
-              <button type="button" className="btn ghost small" onClick={checkExtension}>
-                Check again (handshake)
-              </button>
-              <button type="button" className="btn ghost small" onClick={reloadAll}>
-                Reload frames
-              </button>
-              {EXTENSION_FILES.map((file) => (
-                <button
-                  key={file.filename}
-                  type="button"
-                  className="btn ghost small"
-                  onClick={() => downloadText(file.filename, file.content, file.mime)}
-                >
-                  {file.filename === "everywidth-unblock-README.md" ? "README" : file.filename}
-                </button>
-              ))}
-            </div>
+            {extensionDetected ? (
+              <>
+                <p>
+                  <b>
+                    Unblock detected{extensionVersion ? ` · v${extensionVersion}` : ""}.
+                  </b>{" "}
+                  Blocked sites load live automatically in Auto — nothing to confirm. It
+                  strips framing headers locally for any http/https site framed by
+                  Everywidth; top-level browsing is untouched.
+                </p>
+                <div className="btnrow">
+                  <button type="button" className="btn ghost small" onClick={reloadAll}>
+                    Reload frames
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>
+                  <b>Extension unblock.</b> A separate companion install — not part of the
+                  web page. <b>Everywidth Unblock</b> (MV3, v0.2.0) removes{" "}
+                  <span className="mono">X-Frame-Options</span> / CSP framing rules locally
+                  for <b>any http/https site</b> framed by Everywidth — generic, not a
+                  10-site allowlist — only for sub-frame requests initiated by Everywidth.
+                  Top-level browsing untouched, no credentials handled. Install steps and
+                  the zip are in <b>Help below the workspace</b>; once installed, Auto
+                  detects it silently.
+                </p>
+                <div className="btnrow">
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => downloadExtensionZip()}
+                  >
+                    ⬇ Download everywidth-unblock.zip (v0.2.0)
+                  </button>
+                  <button type="button" className="btn ghost small" onClick={checkExtension}>
+                    Check again
+                  </button>
+                  <button type="button" className="btn ghost small" onClick={openHelp}>
+                    Install steps (Help)
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
 
@@ -517,14 +452,7 @@ export function PreviewRouter() {
                 type="checkbox"
                 id="proxy-gate"
                 checked={proxyEnabled}
-                onChange={(event) => {
-                  setProxyEnabled(event.target.checked);
-                  toast(
-                    event.target.checked
-                      ? "Experimental proxy gate enabled for this session — endpoint required, no open proxy is run here."
-                      : "Experimental proxy gate off.",
-                  );
-                }}
+                onChange={(event) => setProxyEnabled(event.target.checked)}
               />
               <span>
                 Enable experimental proxy for this session only. I understand it needs a
@@ -544,6 +472,7 @@ export function PreviewRouter() {
           </>
         )}
       </div>
+      </details>
     </div>
   );
 }

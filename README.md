@@ -57,15 +57,14 @@ or separate modes.
   from a verified embed test list (Dec 16, 2026; 10 blocked sites
   re-verified Dec 17, 2026 18:33 UTC) refreshed by the
   SSRF-guarded `GET /api/embed-check` endpoint (Check headers button, and
-  automatically for unlisted hosts). Every site that can't be shown live
-  explains itself in a plain-language popup once per site per session —
-  hostname, exact `X-Frame-Options` / `frame-ancestors` values, and
-  Screenshot / Extension unblock / Open original / staging-localhost
-  alternatives — with softer "may be slow, blocked, or require
-  login/bot check" copy (plus Check headers) for unknown/slow sites, a
-  **Why?** button on affected frames, the router, the notice, the sweep
-  and the command palette to reopen it, and no popup for embeddable
-  sites. `M` cycles modes; the mode persists
+  automatically for unlisted hosts). The workspace is quiet by design:
+  one-line router, modes collapsed under **Preview options**, 10-site
+  fixes/install/test matrix collapsed in **Help** below the workspace.
+  With Unblock detected, Auto loads blocked sites live silently (tiny
+  "● Unblock on" pill) — no popup, toast or confirmation. Without it, a
+  small **Why?** / **Get Unblock** is the only affordance; Why? opens
+  the plain-language explanation (hostname, exact headers, alternatives)
+  on tap. `M` cycles modes; the mode persists
   and shares, the proxy gate never does. See
   [`docs/HYBRID-ROUTER.md`](docs/HYBRID-ROUTER.md).
 - **Frame controls** — add, duplicate, focus, reorder, pause (unmounts the
