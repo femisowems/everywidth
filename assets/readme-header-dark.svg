@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 84" role="img" aria-label="Everywidth">
+  <g transform="translate(6 17) scale(1.35)" fill="none" stroke-width="3.4">
+    <rect x="2" y="8" width="12" height="24" rx="3" stroke="#a78bfa"/>
+    <rect x="11" y="3" width="17" height="30" rx="3" stroke="#8b5cf6"/>
+    <rect x="21" y="9" width="25" height="18" rx="3" stroke="#f0f6fc"/>
+  </g>
+  <text x="86" y="61" font-family="'Public Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="48" font-weight="800" letter-spacing="-1.9"><tspan fill="#f0f6fc">Every</tspan><tspan fill="#8b5cf6">width</tspan></text>
+</svg>
