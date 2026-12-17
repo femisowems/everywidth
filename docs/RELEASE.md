@@ -66,6 +66,14 @@ tool, research, developer, FAQ, privacy, or support pages.
 - Conventional, scoped commits; PR commits carry the Copilot co-author
   trailer. PRs fill in the template: summary, screenshots/video, test plan,
   accessibility checks, performance/iframe-budget notes, rollback.
+- **Copilot code review is off** (maintainer decision, 2026-12-17, after a
+  review request hit insufficient Copilot quota): never request a Copilot
+  review on a PR. No in-repo trigger exists — no `CODEOWNERS`, no
+  workflow trigger, PR template clean (verified 2026-12-17). Automatic
+  reviews, if enabled, live in GitHub Settings → Copilot / rulesets and
+  are an owner toggle (see §2). The Copilot co-author trailer is separate
+  commit attribution per the maintainer's standing instruction and does
+  not consume review quota — keep it.
 - CI (`.github/workflows/ci.yml`, `verify` job) must pass: `npm ci`,
   placeholder-marker check, typecheck, lint, unit tests, production build.
 - Vercel: previews for PRs and `develop`; production only from `main`.
@@ -125,6 +133,11 @@ Settings, or leave this list as the record until applied:
 > After applying, re-check that `develop` still exists (auto-delete must
 > only remove merged head branches, never `develop` itself; if a release
 > merge ever removes it, recreate `develop` from `main`).
+- [ ] Copilot code review **off** (2026-12-17): Settings → Copilot →
+      Code review → automatic reviews disabled, and no ruleset with
+      "Request Copilot review" targeting `main`/`develop`. Nothing in
+      the repo requests it; agents must not request it manually either.
+      (Co-author trailer is unrelated — see protocol above.)
 - [ ] Enable private vulnerability reporting (Settings → Security) so
       `SECURITY.md`'s reporting path works.
 - [ ] Confirm issue templates and the PR template render correctly.
