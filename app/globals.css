@@ -203,6 +203,12 @@ a { color: var(--violet); }
 .urlbar form { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; min-width: 0; max-width: 100%; }
 .urlbar form > * { min-width: 0; max-width: 100%; }
 .urlbar .grow { flex: 1 1 min(300px, 100%); }
+/* URL actions never wrap to a second line (that made Share taller than
+   Preview/Demo on phones): icon + "Share" on mobile, full text on desktop. */
+.urlbar .btn { white-space: nowrap; }
+.urlbar .btn .lbl-short, .share-btn .share-ico { display: none; }
+.share-btn .share-ico { flex: none; line-height: 0; }
+.share-btn.is-copied { background: var(--green-soft); border-color: var(--green); color: var(--green); }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .field label, .lbl { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 input[type="url"], input[type="text"], input[type="number"], input[type="search"], select, textarea {
@@ -262,10 +268,23 @@ input[type="range"] { accent-color: var(--violet); width: 100%; min-height: 32px
 .canvas { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; min-width: 0; max-width: 100%; }
 .frame-card { display: flex; flex-direction: column; gap: 8px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .frame-card.focused { flex: 1 1 100%; }
-.frame-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-width: 0; max-width: 100%; }
-.frame-head > * { min-width: 0; overflow-wrap: anywhere; }
-.frame-head h3 { margin: 0; font-size: 0.92rem; }
-.frame-dims { color: var(--muted); font-size: 0.8rem; }
+/* Frame header: name on its own line, dimensions truncated on the line
+   below, Live pill pinned right — the two text lines can never overlap
+   each other or the pill at any card width. */
+.frame-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px 10px; align-items: start; min-width: 0; max-width: 100%;
+}
+.frame-title { min-width: 0; }
+.frame-head h3 {
+  margin: 0; font-size: 0.97rem; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.frame-dims {
+  color: var(--muted); font-size: 0.78rem; margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.frame-head .frame-badge { flex: none; white-space: nowrap; margin-top: 1px; }
 .frame-badge {
   font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 2px 9px;
   background: var(--surface-2); color: var(--muted); border: 1px solid var(--line);
@@ -768,7 +787,10 @@ button.pill { cursor: pointer; font: inherit; }
   .urlbar form { gap: 8px; }
   .urlbar .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .urlbar .grow { flex: 1 1 100%; }
-  .urlbar .btn { flex: 1 1 0; min-height: 48px; padding: 9px 10px; }
+  .urlbar .btn { flex: 1 1 0; min-height: 48px; height: 48px; padding: 9px 4px; font-size: 0.92rem; }
+  .urlbar .btn .lbl-long { display: none; }
+  .urlbar .btn .lbl-short { display: inline; }
+  .share-btn .share-ico { display: inline-flex; }
   .url-meta { margin-top: 8px; font-size: 0.84rem; }
   .workspace-grid { margin-top: 10px; gap: 10px; }
   .workspace-grid .canvas-shell { order: 1; }
@@ -776,10 +798,8 @@ button.pill { cursor: pointer; font: inherit; }
   .canvas-shell { padding: 10px; border-radius: 14px; }
   .canvas { gap: 14px; }
   .frame-card { flex: 1 1 100%; gap: 6px; }
-  .frame-head { flex-wrap: nowrap; gap: 8px; }
-  .frame-head h3 { font-size: 1rem; white-space: nowrap; }
-  .frame-dims { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.76rem; }
-  .frame-badge { flex: none; }
+  .frame-head { gap: 6px 8px; }
+  .frame-dims { font-size: 0.76rem; }
   .frame-tools { width: 100%; gap: 5px; }
   .ft-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 6px 2px; border-radius: 12px; }
   .ft-txt { display: none; }
@@ -802,5 +822,5 @@ button.pill { cursor: pointer; font: inherit; }
   .help-details { margin-top: 14px; }
 }
 @media (max-width: 380px) {
-  .frame-dims { display: none; }
+  .frame-dims { font-size: 0.72rem; }
 }

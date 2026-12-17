@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DEVICES, PRESETS } from "@/lib/devices";
-import { loadWorkspace, saveWorkspace } from "@/lib/persistence";
+import { loadWorkspaceWithMigration, saveWorkspace } from "@/lib/persistence";
 import { matchShortcut } from "@/lib/shortcuts";
 import { decodeShareState, encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
@@ -67,7 +67,8 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       return;
     }
 
-    const saved = loadWorkspace();
+    const loaded = loadWorkspaceWithMigration();
+    const saved = loaded?.data ?? null;
     if (saved) store.hydrate(saved);
 
     if (initialPreset) {
@@ -82,8 +83,10 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
     }
     if (saved && !initialPreset && !initialUrl) {
       toast(
-        `Welcome back — restored your last setup: ${useEverywidthStore.getState().frames.length} screens, ` +
-          `${useEverywidthStore.getState().mode === "url" ? useEverywidthStore.getState().url : "demo page"}.`,
+        loaded?.migratedDefaults
+          ? "Start simple — reset to Desktop Full HD + iPhone 16 Pro (2 frames). Your URL and mode were kept; add devices from the library anytime."
+          : `Welcome back — restored your last setup: ${useEverywidthStore.getState().frames.length} screens, ` +
+              `${useEverywidthStore.getState().mode === "url" ? useEverywidthStore.getState().url : "demo page"}.`,
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeShareState, encodeShareState } from "../share-state";
-import { parsePersisted, serializeWorkspace } from "../persistence";
+import { parsePersisted, parsePersistedWithMigration, serializeWorkspace } from "../persistence";
 import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "../types";
 
 const sample: WorkspaceData = {
@@ -160,9 +160,9 @@ describe("custom width & sweep opt-in (customEnabled)", () => {
 });
 
 describe("persistence", () => {
-  it("round-trips through the v3 wrapper", () => {
+  it("round-trips through the v4 wrapper", () => {
     const serialized = serializeWorkspace(sample);
-    expect(JSON.parse(serialized).schemaVersion).toBe(3);
+    expect(JSON.parse(serialized).schemaVersion).toBe(4);
     const restored = parsePersisted(serialized);
     expect(restored?.url).toBe(sample.url);
     expect(restored?.recent).toEqual(sample.recent);
@@ -181,6 +181,57 @@ describe("persistence", () => {
   it("reads legacy v1 flat payloads", () => {
     const legacy = JSON.stringify({ mode: "demo", frames: [{ d: "ipadair" }] });
     expect(parsePersisted(legacy)?.frames).toEqual([{ d: "ipadair" }]);
+  });
+
+  it("schema v4 one-time reset: pre-v4 saved 7 devices become Desktop + iPhone, URL/mode kept", () => {
+    const seven = [
+      "iphone16pro", "galaxys24", "ipadair", "macbookpro14",
+      "laptop1366", "desktop1440", "desktop1920",
+    ].map((d) => ({ d }));
+    const stored = JSON.stringify({
+      schemaVersion: 3,
+      savedAt: "2026-12-17T00:00:00.000Z",
+      data: {
+        mode: "url", url: "https://example.com/", preset: "",
+        framesCustomized: true, frames: seven,
+        frameStates: seven.map(() => ({ paused: true })), focusedIndex: 3,
+        routerMode: "live",
+      },
+    });
+    const parsed = parsePersistedWithMigration(stored);
+    expect(parsed?.migratedDefaults).toBe(true);
+    expect(parsed?.data.frames).toEqual([{ d: "desktop1920" }, { d: "iphone16pro" }]);
+    expect(parsed?.data.preset).toBe("start");
+    expect(parsed?.data.framesCustomized).toBe(false);
+    expect(parsed?.data.frameStates).toEqual([]);
+    expect(parsed?.data.focusedIndex).toBeNull();
+    expect(parsed?.data.mode).toBe("url");
+    expect(parsed?.data.url).toBe("https://example.com/");
+    expect(parsed?.data.routerMode).toBe("live");
+  });
+
+  it("schema v4: layouts saved after the reset restore exactly, even 7 customized", () => {
+    const seven = [
+      "iphone16pro", "galaxys24", "ipadair", "macbookpro14",
+      "laptop1366", "desktop1440", "desktop1920",
+    ].map((d) => ({ d }));
+    const data: WorkspaceData = {
+      ...DEFAULT_WORKSPACE_DATA, preset: "", framesCustomized: true, frames: seven,
+    };
+    const parsed = parsePersistedWithMigration(serializeWorkspace(data));
+    expect(parsed?.migratedDefaults).toBe(false);
+    expect(parsed?.data.frames).toEqual(seven);
+  });
+
+  it("schema v4 reset leaves pre-v4 layouts of 2 or fewer frames alone", () => {
+    const stored = JSON.stringify({
+      schemaVersion: 3,
+      data: { mode: "demo", preset: "", framesCustomized: true,
+        frames: [{ d: "macbookpro14" }, { d: "galaxys24" }] },
+    });
+    const parsed = parsePersistedWithMigration(stored);
+    expect(parsed?.migratedDefaults).toBe(false);
+    expect(parsed?.data.frames).toEqual([{ d: "macbookpro14" }, { d: "galaxys24" }]);
   });
 
   it("returns null for garbage", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl, previewLabel } from "@/lib/url";
@@ -22,6 +22,10 @@ export function UrlBar() {
 
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   useEffect(() => {
     if (mode === "url") setInput(url);
@@ -44,6 +48,11 @@ export function UrlBar() {
     const link = `${window.location.origin}${window.location.pathname}${hash}`;
     window.history.replaceState(null, "", hash);
     const ok = await copyText(link);
+    if (ok) {
+      setCopied(true);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2200);
+    }
     toast(
       ok
         ? "Share link copied — it restores this exact setup."
@@ -88,8 +97,21 @@ export function UrlBar() {
         >
           Demo page
         </button>
-        <button type="button" className="btn ghost" onClick={copyShareLink}>
-          Copy share link
+        <button
+          type="button"
+          className={`btn ghost share-btn${copied ? " is-copied" : ""}`}
+          onClick={copyShareLink}
+          aria-label={copied ? "Share link copied" : "Copy share link"}
+          title="Copy a link that restores this exact setup — URL, screens and options"
+        >
+          <span className="share-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </span>
+          <span className="lbl-long">{copied ? "Copied ✓" : "Copy share link"}</span>
+          <span className="lbl-short">{copied ? "Copied ✓" : "Share"}</span>
         </button>
       </form>
 
