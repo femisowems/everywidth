@@ -1,56 +1,80 @@
 {
-  "manifest_version": 3,
-  "name": "Everywidth Unblock",
-  "version": "0.2.0",
-  "description": "Locally removes framing headers for any site framed by Everywidth — only sub-frames initiated by Everywidth — so blocked sites preview live.",
-  "homepage_url": "https://everywidth-xi.vercel.app",
-  "minimum_chrome_version": "102",
-  "icons": {
-    "16": "icons/icon16.png",
-    "32": "icons/icon32.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
-  },
   "action": {
-    "default_title": "Everywidth Unblock",
-    "default_popup": "popup.html",
     "default_icon": {
+      "128": "icons/icon128.png",
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
-    }
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "Everywidth \u2014 preview this page at every width"
   },
-  "options_page": "options.html",
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": [
-    "declarativeNetRequest"
-  ],
-  "host_permissions": [
-    "<all_urls>"
-  ],
-  "declarative_net_request": {
-    "rule_resources": [
-      {
-        "id": "unblock",
-        "enabled": true,
-        "path": "rules.json"
+  "commands": {
+    "open-side-panel": {
+      "description": "Open the Everywidth side panel",
+      "suggested_key": {
+        "default": "Alt+Shift+W",
+        "mac": "Alt+Shift+W"
       }
-    ]
+    },
+    "preview-current-tab": {
+      "description": "Preview the current tab at every width",
+      "suggested_key": {
+        "default": "Alt+Shift+E",
+        "mac": "Alt+Shift+E"
+      }
+    }
   },
   "content_scripts": [
     {
+      "js": [
+        "content.js"
+      ],
       "matches": [
         "https://everywidth-xi.vercel.app/*",
         "http://localhost/*",
         "http://127.0.0.1/*"
       ],
-      "js": [
-        "content.js"
-      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "description": "Preview any page at phone, tablet and desktop widths from your toolbar \u2014 standalone, no Everywidth tab needed. Blocked sites unblock locally, only inside Everywidth frames.",
+  "homepage_url": "https://everywidth-xi.vercel.app",
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "minimum_chrome_version": "114",
+  "name": "Everywidth \u2014 Preview & Unblock",
+  "optional_permissions": [
+    "scripting",
+    "cookies",
+    "browsingData",
+    "privacy"
+  ],
+  "options_ui": {
+    "open_in_tab": true,
+    "page": "options.html"
+  },
+  "permissions": [
+    "declarativeNetRequest",
+    "contextMenus",
+    "storage",
+    "sidePanel",
+    "activeTab"
+  ],
+  "short_name": "Everywidth",
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "version": "0.3.0"
 }

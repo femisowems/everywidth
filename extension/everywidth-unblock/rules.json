@@ -1,9 +1,6 @@
 [
   {
-    "id": 1,
-    "priority": 1,
     "action": {
-      "type": "modifyHeaders",
       "responseHeaders": [
         {
           "header": "x-frame-options",
@@ -17,17 +14,20 @@
           "header": "content-security-policy-report-only",
           "operation": "remove"
         }
-      ]
+      ],
+      "type": "modifyHeaders"
     },
     "condition": {
-      "resourceTypes": [
-        "sub_frame"
-      ],
       "initiatorDomains": [
         "everywidth-xi.vercel.app",
         "localhost",
         "127.0.0.1"
+      ],
+      "resourceTypes": [
+        "sub_frame"
       ]
-    }
+    },
+    "id": 1,
+    "priority": 1
   }
 ]

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everywidth capture</title>
+<link rel="stylesheet" href="ew.css">
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+img.shot{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;
+  background:#fff;box-shadow:0 12px 32px rgba(23,20,31,.14)}
+.scroll{overflow:auto;max-height:78vh;border-radius:12px}
+</style></head><body>
+<div class="wrap">
+  <h1><span class="wm">Every<em>width</em></span> capture</h1>
+  <p id="meta" class="muted" role="status">Loading capture…</p>
+  <div class="btnrow" style="margin:12px 0">
+    <button class="btn" id="downloadBtn" type="button">Download PNG</button>
+    <button class="btn ghost" id="copyBtn" type="button">Copy image</button>
+    <button class="btn ghost" id="previewBtn" type="button">Preview this site at every width</button>
+  </div>
+  <div class="scroll"><img class="shot" id="shot" alt="Captured screenshot"></div>
+  <p class="muted" style="font-size:.88rem">Captures stay on this machine (session storage,
+  cleared when the browser closes) until you download or copy them. <b>Check before
+  sharing:</b> frames share your Chrome profile, so a capture may include logged-in
+  account UI. Full-page captures are
+  scroll-and-stitch: sticky/fixed elements may repeat, and DRM video never appears.</p>
+</div>
+<script src="devices.js"></script>
+<script src="capture.js"></script>
+</body></html>

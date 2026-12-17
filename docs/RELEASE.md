@@ -217,3 +217,28 @@ physical hardware; embedding-blocked sites cannot be framed by any website;
 no silent cross-origin screenshots (tab capture is permission-based
 and cropped) or cross-origin sync scroll (browser security rules),
 labelled plainly in the product.
+
+---
+
+## Extension release notes — v0.3.0 standalone (Dec 17, 2026)
+
+Everywidth — Preview & Unblock v0.3.0 is standalone: preview any tab
+at every width from the toolbar popup, right-click page/link, or
+`Alt+Shift+E`, with an `Alt+Shift+W` side panel — no Everywidth tab
+needed. Adds presets/custom widths/breakpoint sweep, sync scroll,
+visible + full-page screenshots, share/export + settings, and a
+privacy pack for same-profile sessions (session badge with
+cookie-presence only, cookie-free preview frames, per-site allowlist,
+Incognito preview, confirmed clear-site-data, third-party-cookie
+toggle). Download `everywidth-unblock.zip` from Help in the web app,
+unzip, load unpacked (`chrome://extensions` → Developer mode).
+Chrome/Edge/Brave, Chrome 114+; not mobile Chrome/Safari.
+
+**Before store release:** real-browser pass (Chrome/Edge/Brave,
+10-site standalone matrix, side-panel scoping, sync scroll, captures)
+— still pending, deliberately not claimed; Chrome Web Store listing
+(single purpose, permission justifications, hosted PRIVACY.md URL,
+no-collection disclosures, 1280×800 screenshots, reviewer
+instructions, staged rollout); Edge Add-ons separate listing; Brave
+via Chrome listing; Firefox separate build. Tag the release zip with
+a checksum; never reuse a version number.

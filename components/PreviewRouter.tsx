@@ -13,6 +13,7 @@ import {
 } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
 import { showWhyButtons } from "@/lib/blocked";
+import { isAccountHost } from "@/lib/session";
 import type { RouterMode } from "@/lib/types";
 import { createZipBlob } from "@/lib/zip";
 import { useCapture } from "./Capture";
@@ -47,7 +48,7 @@ function downloadBlob(filename: string, blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
-/** One-click zip of the exact prototype files (generated locally). */
+/** One-click zip of the exact standalone package files (generated locally). */
 function downloadExtensionZip() {
   downloadBlob(
     "everywidth-unblock.zip",
@@ -178,12 +179,12 @@ export function PreviewRouter() {
     setRouterMode(next);
   };
 
-  const openHelp = () => {
+  const openHelp = (anchorId?: string) => {
     const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
-    if (help) {
-      help.open = true;
-      help.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    if (help) help.open = true;
+    const target =
+      (anchorId && document.getElementById(anchorId)) || help;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const checkExtension = () => {
@@ -219,6 +220,16 @@ export function PreviewRouter() {
           Preview mode
         </strong>
         <span className={pill.className}>{pill.text}</span>
+        {mode === "url" && isAccountHost(host) && (
+          <button
+            type="button"
+            className="pill warn"
+            title="Frames share this Chrome profile — they are viewport sizes, not an isolated device. Tap for cookie-free / incognito options."
+            onClick={() => openHelp("standalone-privacy")}
+          >
+            ⚠ Same profile · may be logged in
+          </button>
+        )}
         <span
           className="router-verdict"
           role="status"
@@ -246,7 +257,7 @@ export function PreviewRouter() {
           </button>
         )}
         {mode === "url" && verdict.status === "blocked" && !extensionDetected && (
-          <button type="button" className="btn ghost small" onClick={openHelp}>
+          <button type="button" className="btn ghost small" onClick={() => openHelp()}>
             Get Unblock
           </button>
         )}
@@ -403,11 +414,12 @@ export function PreviewRouter() {
             ) : (
               <>
                 <p>
-                  <b>Extension unblock.</b> A separate companion install — not part of the
-                  web page. <b>Everywidth Unblock</b> (MV3, v0.2.0) removes{" "}
+                  <b>Extension unblock.</b> A standalone install — no Everywidth tab
+                  needed. <b>Everywidth — Preview &amp; Unblock</b> (MV3, v0.3.0) previews
+                  any tab at every width (toolbar / right-click / Alt+Shift+E) and removes{" "}
                   <span className="mono">X-Frame-Options</span> / CSP framing rules locally
-                  for <b>any http/https site</b> framed by Everywidth — generic, not a
-                  10-site allowlist — only for sub-frame requests initiated by Everywidth.
+                  for <b>any http/https site</b> framed by Everywidth (its own workspace/side panel or this web app) —
+                  generic, not a 10-site allowlist — session-scoped per open surface.
                   Top-level browsing untouched, no credentials handled. Install steps and
                   the zip are in <b>Help below the workspace</b>; once installed, Auto
                   detects it silently.
@@ -418,12 +430,12 @@ export function PreviewRouter() {
                     className="btn small"
                     onClick={() => downloadExtensionZip()}
                   >
-                    ⬇ Download everywidth-unblock.zip (v0.2.0)
+                    ⬇ Download everywidth-unblock.zip (v0.3.0 standalone)
                   </button>
                   <button type="button" className="btn ghost small" onClick={checkExtension}>
                     Check again
                   </button>
-                  <button type="button" className="btn ghost small" onClick={openHelp}>
+                  <button type="button" className="btn ghost small" onClick={() => openHelp()}>
                     Install steps (Help)
                   </button>
                 </div>

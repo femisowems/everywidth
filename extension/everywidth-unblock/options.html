@@ -1,64 +1,182 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Everywidth Unblock — scope, privacy &amp; testing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everywidth — settings, scope &amp; privacy</title>
+<link rel="stylesheet" href="ew.css">
 <style>
-body{font:16px/1.6 system-ui,sans-serif;margin:0 auto;padding:32px 20px;max-width:760px;color:#17141f}
-h1 em{font-style:normal;color:#6d28d9}code{background:#ececf1;border-radius:5px;padding:1px 6px}
-li{margin:4px 0}.note{background:#fdf0e2;border:1px solid #b54708;border-radius:12px;padding:12px 16px}
+.wrap{max-width:820px;margin:0 auto;padding:28px 20px 56px}
+.field{margin:14px 0}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer}
+.check input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--violet)}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;font-size:.92rem}
+th{background:var(--surface2)}
 </style></head><body>
-<h1>Every<em>width</em> Unblock v0.2.0</h1>
-<p>Separate companion extension — not part of the Everywidth web page.
-It removes <code>X-Frame-Options</code> and
-<code>Content-Security-Policy</code> (+ report-only) response headers
-locally in your browser for <b>any http/https site</b> framed by
-Everywidth — generic, not a 10-site allowlist (the 10 below are only
-the test matrix). Top-level browsing is never touched; no credentials
-are handled.</p>
-<h2>Scope (exactly what it does)</h2>
-<ul>
-<li>Declarative rule in <code>rules.json</code>: remove those headers
-for any target site, only for <code>sub_frame</code> requests whose
-initiator is Everywidth (everywidth-xi.vercel.app, localhost,
-127.0.0.1). Self-hosted/artifact-preview origin: add it to
-<code>initiatorDomains</code> + <code>content_scripts.matches</code>,
-then reload unpacked — Chrome allows no wildcard initiators.</li>
-<li>Content script only on Everywidth pages; announces the version for
-the detection handshake (<code>everywidth-unblock:ready</code> /
-<code>:ping</code>). No page content is read.</li>
-<li>Popup toggles the ruleset on/off. Nothing else runs.</li>
-</ul>
-<h2>Privacy &amp; security</h2>
-<ul>
-<li>No analytics, no network calls, no storage of URLs or page content.</li>
-<li>The extension never sees response bodies (declarative rules).</li>
-<li><code>host_permissions: &lt;all_urls&gt;</code> is required by Chrome
-for modifyHeaders rules on arbitrary framed sites; the rule condition
-narrows stripping to Everywidth-initiated sub-frames only. Review
-<code>rules.json</code> — that is the whole behaviour. Narrow before
-any public/Web Store release; removing CSP wholesale is broad.</li>
-</ul>
-<h2>Test the 10 blocked sites</h2>
-<p>Reload Everywidth — Auto detects Unblock silently (tiny
-"● Unblock on" pill) and blocked sites load live on their own. Then
-try each site (Extension route cards live in collapsed Help):
-github.com, google.com, wakewater.com, youtube.com, facebook.com,
-instagram.com, x.com, linkedin.com, netflix.com, apple.com. Expect
-the public page live in frames.</p>
-<p class="note">Impossible cases: login/auth and third-party cookies,
-consent/bot checks, DRM video (Netflix/YouTube playback), CSP beyond
-framing, service workers / strict site policies, mobile browsers.
-Record limits — do not work around credentials.</p>
-<h2>Mobile</h2>
-<p>Not available in mobile Chrome/Safari. Desktop Chrome/Edge/Brave, or
-Android Firefox/Kiwi where supported. On mobile, server-rendered
-Screenshot/headless (exact widths, no scrolling) is the friendly route
-once configured; guided tab capture is limited there.</p>
-<h2>Disable / uninstall</h2>
-<ul>
-<li>Pause: toolbar popup → Disable unblock, or chrome://extensions →
-toggle off.</li>
-<li>Remove: chrome://extensions → Everywidth Unblock → Remove. Normal
-framing behaviour returns immediately; nothing remains.</li>
-</ul>
+<div class="wrap">
+  <h1><span class="wm">Every<em>width</em></span> — settings, scope &amp; privacy</h1>
+  <p class="muted">Standalone v0.3.0. Preview any page at every width from the toolbar,
+  side panel, right-click menu or <span class="mono">Alt+Shift+E</span> — no Everywidth
+  web tab needed. The web app still works too: Auto detects this extension silently.</p>
+
+  <h2>Settings</h2>
+  <div class="card">
+    <div class="field">
+      <label class="lbl" for="presetSel">Default preset in the workspace</label>
+      <select id="presetSel"></select>
+    </div>
+    <div class="field">
+      <label class="lbl" for="themeSel">Extension theme</label>
+      <select id="themeSel">
+        <option value="auto">Match browser</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="unblockChk">
+        <span>Unblock framing headers inside Everywidth frames
+        <span class="muted" style="display:block;font-weight:400">Off = normal browser
+        framing behaviour everywhere, including the web app.</span></span></label>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="recentsChk">
+        <span>Remember recent preview URLs on this machine
+        <span class="muted" style="display:block;font-weight:400">Off by default. When on,
+        the last 8 previewed URLs are kept in local extension storage for autocomplete.
+        Never synced, never sent anywhere.</span></span></label>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost small" id="exportBtn" type="button">Export settings JSON</button>
+      <button class="btn ghost small" id="clearBtn" type="button">Clear stored data</button>
+      <span class="muted" id="savedMsg" role="status"></span>
+    </div>
+  </div>
+
+  <h2>Privacy — same profile, not an isolated device</h2>
+  <div class="card">
+    <p><b>Frames are viewport sizes inside this Chrome profile.</b> They are not a
+    separate phone, browser or account. If the browser sends cookies in the framed
+    context, the site sees your existing session — that is why Google can show your
+    avatar inside a “MacBook” frame. Everywidth itself cannot read cross-origin frame
+    content, cookie values or credentials, and never handles sign-in. Captures may
+    therefore include logged-in account UI — check before sharing.</p>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="cookieFreeChk">
+        <span>Cookie-free preview frames
+        <span class="muted" style="display:block;font-weight:400">Strips <code>Cookie</code>/<code>Set-Cookie</code>
+        inside Everywidth preview frames only, so sites should not see your session there.
+        Normal tabs keep their cookies. Not full isolation (storage partitioning,
+        fingerprinting and IP are separate).</span></span></label>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="allowlistChk">
+        <span>Per-site allowlist — unblock only these hosts
+        <span class="muted" style="display:block;font-weight:400">One host per line (subdomains included).
+        Empty list + this on = unblock nothing. Applies to the workspace, side panel and web app.</span></span></label>
+      <textarea id="allowlistTxt" rows="4" style="width:100%;margin-top:8px"
+        placeholder="github.com&#10;apple.com&#10;localhost" aria-label="Allowlisted hosts, one per line"></textarea>
+      <div class="btnrow"><button class="btn ghost small" id="allowlistSave" type="button">Save allowlist</button></div>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="sessionBadgeChk">
+        <span>Session warning badge (cookie presence only)
+        <span class="muted" style="display:block;font-weight:400">Asks for the optional
+        <code>cookies</code> permission and reports only whether cookies exist for a host —
+        values and names are never read, shown or stored. Known account sites warn either way.</span></span></label>
+    </div>
+    <div class="field">
+      <p style="margin:0 0 6px"><b>Block third-party cookies profile-wide</b>
+      <span class="muted">(optional <code>privacy</code> permission; affects every site in
+      this profile, may break embeds/sign-in, and policy or another extension can override it)</span></p>
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn ghost small" id="tpCookiesBtn" type="button">Check / toggle…</button>
+        <span class="muted" id="tpCookiesMsg" role="status"></span>
+      </div>
+    </div>
+    <div class="field">
+      <p style="margin:0 0 6px"><b>Clear site data</b>
+      <span class="muted">(optional <code>browsingData</code> permission; logs the site out
+      in this whole profile, not just the preview)</span></p>
+      <span style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="clearHost" placeholder="google.com" aria-label="Host to clear site data for" style="flex:1 1 200px">
+        <button class="btn ghost small" id="clearHostBtn" type="button">Clear site data…</button>
+      </span>
+    </div>
+    <p><b>Isolated preview, strongest first:</b> separate Chrome profile or Guest window
+    (fully separate cookie jar) → Incognito preview (popup/workspace button; first allow
+    the extension in Incognito at <code>chrome://extensions</code> → Details) →
+    cookie-free frames above → clear site data → block third-party cookies at
+    <code>chrome://settings/cookies</code>.</p>
+  </div>
+
+  <h2>Exactly what it does (scope)</h2>
+  <ul>
+    <li><b>Standalone workspace + side panel:</b> while either is open, a session rule removes
+    <code>X-Frame-Options</code> and <code>Content-Security-Policy</code> (+ report-only)
+    response headers for <code>sub_frame</code> requests in that tab / initiated by this
+    extension. Close the surface and the rule is gone.</li>
+    <li><b>Everywidth web app:</b> a dynamic rule (managed by the background worker so the
+    allowlist and cookie-free settings apply; <code>rules.json</code> in the package
+    documents its shape) does the same only
+    for sub-frames initiated by Everywidth (production, localhost, 127.0.0.1).</li>
+    <li>Any http/https site can be framed this way — generic, not a site allowlist.
+    <b>Top-level browsing is never touched</b> and no credentials are handled, read or sent.</li>
+    <li>The handshake content script runs only on Everywidth pages and announces the version.</li>
+    <li>Sync scroll and full-page capture ask for the optional <code>scripting</code>
+    permission on the click that needs it — decline and everything else still works.</li>
+  </ul>
+  <p class="note"><b>Honest limits:</b> removing CSP wholesale is broad (Chrome's header rules
+  can remove a header, not edit one directive out of it), which is why the scope is
+  session-only and surface-only. Login/third-party-cookie refusals, consent/bot checks,
+  DRM video, service workers and strict site policies can still break framed pages.
+  Not available in mobile Chrome/Safari.</p>
+
+  <h2>Permissions, justified</h2>
+  <table>
+    <tr><th>Permission</th><th>Why</th></tr>
+    <tr><td><code>declarativeNetRequest</code> + host <code>&lt;all_urls&gt;</code></td>
+      <td>Remove framing headers for any site you choose to preview. Chrome requires host
+      access for header modification on arbitrary framed sites; the rule conditions narrow
+      actual stripping to Everywidth frames only. Review <code>rules.json</code> and the
+      session rule in <code>background.js</code> — that is the whole behaviour.</td></tr>
+    <tr><td><code>activeTab</code></td><td>Read the current tab's URL when you click the
+      toolbar button, menu item or shortcut, so it can be previewed.</td></tr>
+    <tr><td><code>contextMenus</code> / commands</td><td>“Preview this page/link at every
+      width” and <span class="mono">Alt+Shift+E</span> / <span class="mono">Alt+Shift+W</span>.</td></tr>
+    <tr><td><code>sidePanel</code></td><td>The quick-check panel beside the real tab.</td></tr>
+    <tr><td><code>storage</code></td><td>Settings above (local) and the current capture
+      (session, cleared on browser close).</td></tr>
+    <tr><td><code>scripting</code> (optional)</td><td>Only on request: sync-scroll mirroring
+      inside frames and full-page capture scrolling.</td></tr>
+    <tr><td><code>cookies</code> (optional)</td><td>Session badge: cookie presence for a
+      host only. Values/names never read into UI, logs or storage.</td></tr>
+    <tr><td><code>browsingData</code> (optional)</td><td>Clear site data for a host you
+      name and confirm. Profile-wide for that site.</td></tr>
+    <tr><td><code>privacy</code> (optional)</td><td>Profile-wide third-party-cookie toggle,
+      only from Settings, with override state shown.</td></tr>
+  </table>
+
+  <h2>Privacy</h2>
+  <ul>
+    <li>No analytics, no accounts, no network calls of our own, no remote code.</li>
+    <li>URLs are stored only if recents are opted in above; captures only in session storage.</li>
+    <li>Header stripping is declarative — the extension never sees response bodies.</li>
+    <li>Full text: <code>PRIVACY.md</code> in the package.</li>
+  </ul>
+
+  <h2>Test the 10 header-blocked sites</h2>
+  <p>Right-click → <b>Preview this page at every width</b> on each, or paste into the popup:
+  github.com, google.com, wakewater.com, youtube.com, facebook.com, instagram.com, x.com,
+  linkedin.com, netflix.com, apple.com. Expect the public page live in frames; login,
+  consent, bot-check and DRM flows may still refuse — record that, don't work around it.</p>
+
+  <h2>Disable / uninstall</h2>
+  <ul>
+    <li>Pause: popup → <b>Pause unblock</b>, or the toggle above.</li>
+    <li>Remove: <code>chrome://extensions</code> → Everywidth → Remove. Normal framing
+    behaviour returns immediately; stored settings go with it.</li>
+  </ul>
+</div>
+<script src="devices.js"></script>
 <script src="options.js"></script>
 </body></html>

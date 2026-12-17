@@ -1,82 +1,183 @@
-# Everywidth Unblock (prototype v0.2.0)
+# Everywidth — Preview & Unblock (standalone v0.3.0)
 
-Separate companion extension — not part of the Everywidth web page.
-It removes X-Frame-Options and Content-Security-Policy (plus
-report-only) response headers locally in your browser for **any
-http/https site** framed by Everywidth — generic header stripping, not
-a 10-site allowlist (the 10 below are only the test matrix). Scope is
-Everywidth-only: only `sub_frame` requests initiated by an Everywidth
-origin (see `initiatorDomains` in `rules.json`); top-level browsing is
-never touched and no credentials are handled.
+Preview any page at phone, tablet, laptop and desktop widths **from the
+extension itself** — no Everywidth web tab needed. Sites that forbid
+embedding (`X-Frame-Options` / CSP `frame-ancestors`) are unblocked
+locally, only inside Everywidth frames, only while a preview surface is
+open. The Everywidth web app keeps working too: Auto detects this
+extension silently and blocked sites load live there.
 
-## Load unpacked (desktop Chrome)
-1. Download `everywidth-unblock.zip` from Everywidth's collapsed
-   **Help** section below the workspace (or **Get Unblock** on a blocked
-   site) and unzip it — one folder with `manifest.json`, `rules.json`,
-   `content.js`, `background.js`, `popup.html/js`, `options.html/js`,
-   `icons/`, `README.md`.
-2. Open `chrome://extensions` and enable **Developer mode** (top right).
-3. **Load unpacked** → choose the unzipped folder.
-   Edge/Brave: same flow via their extensions page.
-4. Reload Everywidth. That is it — **Auto detects Unblock silently and
-   blocked sites load live on their own**, with only a tiny
-   "● Unblock on" pill. No mode to pick, no confirmation screens. (The
-   only prompts are Chrome's own install/permission ones.)
+Generic for **any http/https site** — the 10 sites below are only the
+test matrix. Top-level browsing is never touched and no credentials
+are handled, read or sent.
 
-## Popup & options
-Click the toolbar icon for status and an enable/disable toggle for the
-header-stripping ruleset (no page data is read). The options page
-(right-click icon → Options, or chrome://extensions → Details →
-Extension options) explains scope, privacy, testing and uninstall.
+## The seven standalone features (new in v0.3.0)
 
-## Privacy & security
-- No analytics, no network calls, no storage of page content or URLs.
-- The content script runs only on Everywidth pages (production,
-  localhost, 127.0.0.1) and only announces the extension version for
-  the detection handshake (`everywidth-unblock:ready` / `:ping`).
-- Header stripping is declarative (`declarativeNetRequest` rules in
-  `rules.json`): the extension never sees response bodies.
-- `host_permissions: <all_urls>` is required by Chrome for
-  modifyHeaders rules to apply to arbitrary framed sites; the rule
-  condition narrows actual stripping to `sub_frame` requests initiated
-  by Everywidth only. Review `rules.json` before installing — that is
-  the whole behaviour. Narrow before any public/Web Store release.
+1. **Preview current tab at every width** — toolbar popup, right-click
+   page/link ("Preview this page/link at every width"), or
+   `Alt+Shift+E`. Opens the standalone workspace (`preview.html`) with
+   exact CSS-viewport frames for the current tab or any pasted URL
+   (localhost included).
+2. **Side panel quick check** — `Alt+Shift+W` or the popup button.
+   One width at a time beside the real tab (360/393/768/1024/1280),
+   follows tab switches, unblock scope drops when the panel closes.
+3. **Presets, custom widths & breakpoint sweep** — Core trio / Launch
+   check / Mobile only / Tablet + desktop / Breakpoint edges, any
+   custom width 240–2560, rotate, and a 320→1920 sweep slider with
+   play + pin-this-width.
+4. **Sync scroll** — mirrors scroll position across frames. Asks for
+   the optional `scripting` permission on the click; best-effort
+   (some sites refuse injection).
+5. **Screenshots** — visible-area capture of the tab or workspace,
+   plus full-page scroll-and-stitch of the current tab (optional
+   `scripting`, 60-segment / 30,000px caps, scroll restored, sticky
+   elements may repeat). Download PNG or copy image.
+6. **Privacy pack — same-profile session controls** — session warning
+   badge (known account sites + opt-in cookie-*presence* check, values
+   never read), cookie-free preview frames, per-site allowlist,
+   Incognito preview, clear site data (confirmed, profile-wide), and a
+   profile-wide third-party-cookie toggle. See the privacy section below.
+7. **Share/export + settings/privacy centre** — copy a web-app link
+   with the same URL/widths, copy a Markdown QA checklist, export
+   setup/settings JSON; options page controls default preset, theme,
+   unblock on/off, opt-in recents (off by default), and clear-data.
 
-## Disable / uninstall
-- Pause: toolbar popup → Disable unblock (ruleset off, handshake stays),
-  or chrome://extensions → toggle Everywidth Unblock off.
-- Remove: chrome://extensions → Everywidth Unblock → Remove. Normal
-  browser framing behaviour is restored immediately; nothing remains.
+## How standalone unblock is scoped
 
-## Scope and limits
-- Header stripping happens only on your machine, only for Everywidth
-  frames, for any target site: `declarativeNetRequest` removes
-  `X-Frame-Options` / `Content-Security-Policy` (+ report-only) only
-  for `sub_frame` requests initiated by Everywidth
-  (everywidth-xi.vercel.app, localhost, 127.0.0.1). No top-level
-  browsing changes, no credential handling.
-- Self-hosted / artifact-preview Everywidth origin? Add that origin to
-  `initiatorDomains` in `rules.json` and to `content_scripts.matches`
-  in `manifest.json`, then reload the unpacked extension. Chrome does
-  not allow wildcard initiators, by design — that is what keeps the
-  scope Everywidth-only.
-- Removing CSP wholesale is broad: narrow `host_permissions` and
-  initiatorDomains before any public release, and review per-site.
-  Service workers / strict site policies can still break pages.
-- Login/auth flows may still refuse framing or third-party cookies.
-- Impossible cases remain impossible: login/auth and third-party
-  cookies, consent/bot checks, DRM video (Netflix/YouTube playback),
-  CSP beyond framing, service workers / strict site policies, and
-  mobile browsers (no extension install in mobile Chrome/Safari).
-- Not available in mobile Chrome/Safari. Use desktop Chrome/Edge/Brave,
-  or Android Firefox/Kiwi where supported.
-- Disable or remove the extension to restore normal browser behaviour.
+- **Workspace / side panel:** while open, a `declarativeNetRequest`
+  **session rule** removes `x-frame-options`, `content-security-policy`
+  and `content-security-policy-report-only` for `sub_frame` requests
+  in that tab / initiated by this extension. The surface holds a port
+  open; closing it removes the rule. Nothing persists.
+- **Web app:** a dynamic rule managed by the background worker does the same only for
+  sub-frames initiated by Everywidth (everywidth-xi.vercel.app,
+  localhost, 127.0.0.1), honouring the allowlist/cookie-free settings
+  (`rules.json` documents its shape; no static rule bypasses them).
+  Self-hosted origin? Add it to the dynamic rule's
+  `initiatorDomains` in `background.js` + `content_scripts.matches`,
+  reload unpacked.
+- Chrome header rules can remove a header but cannot edit one CSP
+  directive out, so CSP removal is wholesale — hence the tight
+  session/surface scope and the pause toggle. Narrow before any
+  public release; review `rules.json` + `background.js`.
+
+## Load unpacked (desktop Chrome / Edge / Brave)
+
+1. Download `everywidth-unblock.zip` from Everywidth's Help section
+   and unzip it — one folder with `manifest.json`, `rules.json`,
+   `background.js`, `devices.js`, `content.js`, `ew.css`,
+   `popup.html/js`, `preview.html/js`, `sidepanel.html/js`,
+   `options.html/js`, `capture.html/js`, `icons/`, `README.md`,
+   `PRIVACY.md`, `CHANGELOG.md`.
+2. Open `chrome://extensions`, enable **Developer mode**,
+   **Load unpacked** → choose the unzipped folder.
+   Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
+3. Click the Everywidth toolbar icon on any page →
+   **Preview this page at every width**. That's standalone.
+   (Reloading Everywidth online also works — Auto detects v0.3.0.)
+
+Updating an unpacked install: replace the folder contents, then
+`chrome://extensions` → Everywidth → reload icon. Settings survive.
+Store installs update automatically (see packaging below).
+
+## Permissions, justified
+
+| Permission | Why |
+|---|---|
+| `declarativeNetRequest` + host `<all_urls>` | Remove framing headers for any site you preview. Chrome requires host access for header modification on arbitrary framed sites; rule conditions narrow stripping to Everywidth frames only. |
+| `activeTab` | Current tab URL on your click / menu / shortcut. |
+| `contextMenus`, commands | Right-click preview + `Alt+Shift+E/W`. |
+| `sidePanel` | Quick-check panel (Chrome 114+). |
+| `storage` | Settings (local) + current capture (session). |
+| `scripting` (optional) | Only when you enable sync scroll or full-page capture. |
+| `cookies` (optional) | Privacy pack: cookie-presence badge only — values/names never read, shown or stored. |
+| `browsingData` (optional) | Privacy pack: clear site data for a host you approve (profile-wide). |
+| `privacy` (optional) | Privacy pack: profile-wide third-party-cookie toggle in Settings. |
+
+No analytics, no accounts, no network calls of our own, no remote
+code, system fonts only. URLs stored only with recents opted in.
+See `PRIVACY.md`.
+
+## Limits (unchanged, honest)
+
+Login/auth and third-party cookies, consent/bot checks, DRM video
+(Netflix/YouTube playback), CSP beyond framing, service workers /
+strict site policies, and mobile browsers (no install in mobile
+Chrome/Safari) can still refuse. Public pages are the reliable case.
+Record limits — never work around credentials.
 
 ## Test matrix — the 10 header-blocked sites (Dec 17, 2026)
-For each: open Everywidth and load the site in Auto (or use its
-Extension route card in collapsed Help). Expect the public page live in
-frames; login, consent, bot-check and DRM flows may still refuse —
-record that, do not work around credentials.
+
+For each: open the site, `Alt+Shift+E` (or right-click → Preview),
+check phone + desktop frames load live; repeat in the side panel;
+screenshot once. Expect the public page; login/consent/bot/DRM may
+refuse.
 - [ ] github.com  - [ ] google.com  - [ ] wakewater.com  - [ ] youtube.com
 - [ ] facebook.com  - [ ] instagram.com  - [ ] x.com  - [ ] linkedin.com
 - [ ] netflix.com  - [ ] apple.com
+Also: example.com / starterdev.com (embeddable), localhost dev server,
+pause-unblock restores blank frames, closing the workspace drops scope.
+
+## What standalone still needs before a public/store release
+
+1. **Real-browser pass:** load unpacked in Chrome + Edge + Brave,
+   run the matrix above, verify side-panel scoping and captures.
+   (This package was built and syntax-checked, not store-reviewed.)
+2. **Chrome Web Store:** developer account, single-purpose listing
+   ("responsive preview"), permission justifications (table above),
+   privacy policy URL (host `PRIVACY.md`), data-use disclosures
+   (no collection), 1280×800 screenshots of popup/workspace/panel,
+   reviewer test instructions, staged rollout. Expect scrutiny on
+   `<all_urls>` + header removal — the session/surface scoping and
+   pause toggle are the answer; keep them.
+3. **Edge Add-ons:** same Chromium package, separate listing/review.
+   **Brave:** installs from the Chrome Web Store listing.
+4. **Firefox:** separate build — MV3 with `sidebar_action` instead of
+   `sidePanel`, event-page background instead of service worker,
+   `browser_specific_settings.gecko.id`, AMO signing/review, and a
+   `declarativeNetRequest` support check (Firefox's implementation
+   differs; header removal may need a `webRequest` fallback there).
+   Android Firefox/Kiwi where supported; mobile Chrome/Safari: no.
+5. **Versioning/updates:** semver in `manifest.json` + `CHANGELOG.md`
+   per release; store auto-update for store installs, manual reload
+   for unpacked; tag the zip (`everywidth-unblock-vX.Y.Z.zip`) with a
+   checksum in the GitHub release; never reuse a version number.
+6. **Support surface:** support email/URL in the listing, uninstall
+   + pause instructions (options page), and a feedback route that
+   doesn't collect browsing data.
+
+## Disable / uninstall
+
+- Pause: popup → **Pause unblock** (or Settings toggle).
+- Remove: `chrome://extensions` → Everywidth → Remove. Normal
+  framing behaviour returns immediately; nothing remains.
+
+## Privacy pack — same profile, not an isolated device
+
+Frames are viewport sizes inside your Chrome profile, not a separate
+device/browser/account. If the browser sends cookies in the framed
+context, the site sees your existing session — e.g. Google showing
+your avatar inside a "MacBook" frame is your real login. Everywidth
+cannot read cross-origin frame content, cookie values or credentials.
+Captures may include logged-in UI — check before sharing.
+
+- **Session warning badge:** known account sites always warn in the
+  popup/workspace/side panel. Opt-in (Settings) cookie-presence check
+  (optional `cookies` permission) sharpens it for any host — presence
+  only, values/names never read, shown or stored.
+- **Cookie-free preview frames:** strips `Cookie`/`Set-Cookie` inside
+  preview frames only (popup/workspace/Settings toggle). Normal tabs
+  keep cookies. Not full isolation.
+- **Per-site allowlist:** Settings → unblock only listed hosts
+  (subdomains included; empty + on = unblock nothing). Applies to
+  workspace, side panel and web app (the web-app rule is dynamic now;
+  `rules.json` documents its shape).
+- **Incognito preview:** popup/workspace button opens the workspace
+  in a separate cookie jar, after you allow the extension in
+  Incognito (`chrome://extensions` → Details). Separate Chrome
+  profile / Guest window is the strongest isolation.
+- **Clear site data:** workspace/Settings, optional `browsingData`,
+  two-tap confirm — logs the site out in the whole profile.
+- **Block third-party cookies profile-wide:** Settings toggle via
+  optional `privacy` permission, with override state shown; or
+  `chrome://settings/cookies`. Affects every site, not just previews.
