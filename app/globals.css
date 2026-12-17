@@ -618,3 +618,57 @@ dialog.app-dialog.blocked-dialog {
   font-weight: 800; font-size: 0.8rem; min-height: 32px; cursor: pointer;
 }
 .why-btn:hover { filter: brightness(0.97); }
+
+
+/* ---------- 10 blocked sites · EOD fixes ---------- */
+.blocked-sites { margin-top: 14px; scroll-margin-top: 84px; }
+.blocked-sites > h2 {
+  font-size: clamp(1.45rem, 3.4vw, 2.1rem); letter-spacing: -0.02em;
+  line-height: 1.12; margin: 12px 0 8px; overflow-wrap: anywhere;
+}
+.blocked-sites .sub b { color: var(--ink); }
+.blocked-clarify, .blocked-mobile { overflow-wrap: anywhere; }
+.blocked-mobile { margin: 0 0 6px; }
+.blocked-subhead { margin: 22px 0 10px; font-size: 1.08rem; }
+.fix-list {
+  list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px;
+}
+.fix-list li {
+  border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px;
+  background: var(--bg); min-width: 0; overflow-wrap: anywhere;
+}
+.fix-list b { display: block; margin-bottom: 3px; }
+.fix-list p { margin: 0 0 9px; color: var(--muted); font-size: 0.9rem; }
+.status-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 12px; margin-top: 12px;
+}
+.status-card {
+  border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  background: var(--bg); min-width: 0; overflow-wrap: anywhere;
+}
+.status-card h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.status-hdrs { margin: 4px 0 10px; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.status-card dl { margin: 0; display: grid; }
+.status-card dl div {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 12px;
+  padding: 7px 0; border-top: 1px solid var(--line); min-width: 0;
+}
+.status-card dt { font-weight: 800; font-size: 0.82rem; color: var(--muted); }
+.status-card dd { margin: 0; font-size: 0.88rem; overflow-wrap: anywhere; min-width: 0; }
+.status-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.status-acts .btn { flex: 1 1 150px; min-width: 0; white-space: normal; text-align: center; }
+@media (max-width: 640px) {
+  .blocked-sites { padding: 14px; }
+  .status-acts .btn { flex-basis: 100%; min-height: 44px; }
+  .fix-list, .status-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .status-card dl div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+}
+
+.ext-steps { margin: 0 0 10px; padding-left: 22px; color: var(--muted); display: grid; gap: 5px; overflow-wrap: anywhere; }
+.ext-steps b { color: var(--ink); }
+.router-detail .btnrow .btn { flex: 1 1 170px; min-width: 0; white-space: normal; text-align: center; }
+@media (max-width: 640px) { .router-detail .btnrow .btn { flex-basis: 100%; min-height: 44px; } }

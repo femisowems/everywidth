@@ -236,9 +236,12 @@ export function DeviceFrame(props: DeviceFrameProps) {
               <>
                 <strong>Screenshot mode</strong>
                 <span>
-                  {w} × {h} CSS px · exact-width headless rendering needs the screenshot
-                  service (not configured here), so this frame is a capture placeholder —
-                  not a fake preview. Use guided tab capture, or open the original.
+                  {w} × {h} CSS px · server-rendered exact widths (#3, no user scrolling)
+                  need the headless screenshot service (not configured here), so this frame
+                  is a labelled placeholder — not a fake preview. Guided tab capture (#4)
+                  means you scroll the real site in another tab/window and Everywidth
+                  stitches one image; it does not live-render that tab in every frame.
+                  On mobile guided capture is limited — desktop Chrome recommended.
                 </span>
                 <span className="btnrow" style={{ justifyContent: "center", marginTop: 4 }}>
                   <button
@@ -246,7 +249,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
                     className="btn small"
                     onClick={() => capture.captureFullPage(frame.uid)}
                   >
-                    Guided capture this frame
+                    Guided capture — you scroll
                   </button>
                   <a className="btn ghost small" href={url} target="_blank" rel="noreferrer">
                     Open original ↗

@@ -11,10 +11,18 @@
  *   localhost, staging copies and the demo load as real interactive
  *   frames. Only a blocked header verdict routes away from it, to
  *   Screenshot mode, instead of showing blank frames.
- * - Screenshot: guided tab capture today (labelled guided, never an
- *   exact device viewport); exact-width images need the headless
- *   service behind POST /api/screenshot, which answers
- *   `service-required` until configured. Screenshots are never faked.
+ * - Screenshot / headless service (#3): a server renders exact device
+ *   widths in headless Chromium and returns images — no user
+ *   scrolling, no tab sharing. Behind POST /api/screenshot, which
+ *   answers `service-required` until configured; never faked. This
+ *   is the route that works best on mobile (images in frames,
+ *   export/share from the phone).
+ * - Guided tab capture (#4): you open the real site in another
+ *   tab/window and scroll it yourself; Everywidth stitches the
+ *   segments and shows/exports one image. It does NOT live-render
+ *   that tab inside every device frame simultaneously. Limited on
+ *   mobile (tab switching / display-capture support); desktop
+ *   Chrome is usually recommended.
  * - Extension unblock: the optional Everywidth Unblock companion, a
  *   separate local install that strips framing headers only for
  *   sub-frame requests initiated by Everywidth.
@@ -23,7 +31,8 @@
  *   answers `endpoint-required`.
  *
  * The verdict comes from the verified embed test list below (checked
- * live Dec 16, 2026) and is refreshed by the SSRF-guarded
+ * live Dec 16, 2026; the 10 blocked sites re-verified Dec 17, 2026
+ * at 18:33 UTC — see lib/blocked-sites.ts) and is refreshed by the SSRF-guarded
  * GET /api/embed-check endpoint when the user taps Check headers — or
  * automatically when a URL outside the verified list is previewed.
  */
@@ -72,7 +81,8 @@ export interface RouterVerdict {
 }
 
 /**
- * Verified embed test list — checked live Dec 16, 2026, following
+ * Verified embed test list — checked live Dec 16, 2026 (10 blocked
+ * sites re-verified Dec 17, 2026 at 18:33 UTC), following
  * redirects and reading X-Frame-Options plus the enforcing CSP
  * frame-ancestors on each final response. Headers can change at any
  * time and are per-page, so Check headers (the live endpoint) always
@@ -115,7 +125,7 @@ export const EMBED_KNOWN: Record<
   "x.com": {
     verdict: "blocked",
     xfo: "SAMEORIGIN",
-    fa: "'self' https://x.com https://twitter.com",
+    fa: "'self' https://x.com https://x.com:443 https://twitter.com https://twitter.com:443",
   },
   "linkedin.com": {
     verdict: "blocked",
@@ -186,7 +196,7 @@ export function knownVerdict(url: string): RouterVerdict {
   if (known) {
     return {
       status: known.verdict,
-      source: "verified embed test list · Dec 16, 2026",
+      source: "verified embed test list · re-verified Dec 17, 2026",
       xFrameOptions: known.xfo,
       frameAncestors: known.fa,
       detail:
@@ -246,121 +256,16 @@ export function screenshotContract(url: string): string {
     ),
     "",
     "Response 200: { images:[{viewport:{w,h},url,width,height,fullHeight}], checkedAt }",
-    'Response 503: { error:"service-required" } when headless rendering is not configured — UI falls back to guided capture, never a fake image.',
-    "Guards: same SSRF rules as /api/embed-check, queue + cache + rate limit, 30,000px / 60-segment full-page cap, no cookies or credentials forwarded.",
+    "Server-rendered at exact device widths — no user scrolling, no tab sharing. Works best on mobile: images land in frames for export/share.",
+    'Response 503: { error:"service-required" } when headless rendering is not configured — UI falls back to guided tab capture (you scroll the real tab in another tab/window; Everywidth stitches — not live in every frame), never a fake image.',
+    "Guards: same SSRF rules as /api/embed-check (private/metadata IPs refused, redirects re-validated), queue with per-IP rate limit, short cache per URL+viewport+format, 20s render timeout, exact device widths, full-page scroll+stitch with 30,000px / 60-segment max-height cap, PNG/JPG/WebP/PDF output, no cookies or credentials forwarded, login/bot walls returned as labelled failures — never fake images.",
   ].join("\n");
 }
 
-/* ------------------------------------------------------------------ */
-/* Everywidth Unblock prototype files (downloaded from the panel).     */
-/* Scoped to sub-frame requests initiated by Everywidth only.          */
-/* ------------------------------------------------------------------ */
-
-export const EXTENSION_VERSION = "0.1.0";
-
-export const EXTENSION_FILES: { filename: string; mime: string; content: string }[] = [
-  {
-    filename: "manifest.json",
-    mime: "application/json",
-    content:
-      JSON.stringify(
-        {
-          manifest_version: 3,
-          name: "Everywidth Unblock",
-          version: EXTENSION_VERSION,
-          description:
-            "Locally removes framing headers only for sub-frames initiated by Everywidth, so blocked sites can preview live.",
-          permissions: ["declarativeNetRequest"],
-          host_permissions: ["<all_urls>"],
-          declarative_net_request: {
-            rule_resources: [{ id: "unblock", enabled: true, path: "rules.json" }],
-          },
-          content_scripts: [
-            {
-              matches: [
-                "https://everywidth-xi.vercel.app/*",
-                "http://localhost/*",
-                "http://127.0.0.1/*",
-              ],
-              js: ["content.js"],
-              run_at: "document_start",
-            },
-          ],
-        },
-        null,
-        2,
-      ) + "\n",
-  },
-  {
-    filename: "rules.json",
-    mime: "application/json",
-    content:
-      JSON.stringify(
-        [
-          {
-            id: 1,
-            priority: 1,
-            action: {
-              type: "modifyHeaders",
-              responseHeaders: [
-                { header: "x-frame-options", operation: "remove" },
-                { header: "content-security-policy", operation: "remove" },
-              ],
-            },
-            condition: {
-              resourceTypes: ["sub_frame"],
-              initiatorDomains: ["everywidth-xi.vercel.app", "localhost", "127.0.0.1"],
-            },
-          },
-        ],
-        null,
-        2,
-      ) + "\n",
-  },
-  {
-    filename: "content.js",
-    mime: "text/javascript",
-    content: [
-      "/* Everywidth Unblock — presence handshake for the Everywidth page. */",
-      "(function(){",
-      `  var VERSION='${EXTENSION_VERSION}';`,
-      "  function announce(){",
-      "    document.documentElement.dataset.everywidthUnblock=VERSION;",
-      "    window.postMessage({type:'everywidth-unblock:ready',version:VERSION},'*'); /* version only, no data */",
-      "  }",
-      "  window.addEventListener('message',function(e){",
-      "    if(e.source===window&&e.data&&e.data.type==='everywidth-unblock:ping')announce();",
-      "  });",
-      "  announce();",
-      "})();",
-      "",
-    ].join("\n"),
-  },
-  {
-    filename: "everywidth-unblock-README.md",
-    mime: "text/markdown",
-    content: [
-      "# Everywidth Unblock (prototype)",
-      "",
-      "Separate companion extension — not part of the Everywidth web page.",
-      "It removes X-Frame-Options and Content-Security-Policy response headers",
-      "locally in your browser, only for sub-frame requests initiated by",
-      "Everywidth (see initiatorDomains in rules.json), so sites that block",
-      "embedding can preview live in Everywidth frames.",
-      "",
-      "## Load unpacked (Chrome / Edge)",
-      "1. Put manifest.json, rules.json and content.js in one folder.",
-      "2. Open chrome://extensions and enable Developer mode.",
-      "3. Load unpacked -> choose the folder.",
-      "4. Open Everywidth, choose Extension unblock, reload frames.",
-      "",
-      "## Scope and limits",
-      "- Header stripping happens only on your machine, only for Everywidth frames.",
-      "- Removing CSP is broad: narrow host_permissions and initiatorDomains",
-      "  before any public release, and review per-site.",
-      "- Login/auth flows may still refuse framing or third-party cookies.",
-      "- Disable or remove the extension to restore normal browser behaviour.",
-      "",
-    ].join("\n"),
-  },
-];
+/* Everywidth Unblock package lives in lib/extension.ts (MV3 manifest,
+   icons, popup/options, scoped rules, handshake, zip entries). */
+export {
+  EXTENSION_FILES,
+  EXTENSION_VERSION,
+  extensionZipEntries,
+} from "./extension";

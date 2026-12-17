@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Everywidth Unblock</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:16px;width:300px;color:#17141f;background:#fff}
+h1{font-size:16px;margin:0 0 4px}.wm em{font-style:normal;color:#6d28d9}
+p{color:#5d5a6b;margin:6px 0}button,a.btn{display:block;width:100%;box-sizing:border-box;text-align:center;
+margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #dddbe6;background:#fff;
+font-weight:700;color:#17141f;text-decoration:none;cursor:pointer}
+button.primary{background:#6d28d9;border-color:#6d28d9;color:#fff}
+#status{font-weight:700;color:#067647}small{color:#5d5a6b}
+</style></head><body>
+<h1><span class="wm">Every<em>width</em></span> Unblock <small>v0.2.0</small></h1>
+<p id="status">Checking ruleset…</p>
+<p>Strips framing headers locally for any site framed by Everywidth —
+only sub-frames initiated by Everywidth; top-level browsing untouched.
+Nothing is read, stored, or sent anywhere.</p>
+<button id="toggle" class="primary" type="button">Disable unblock</button>
+<a class="btn" href="https://everywidth-xi.vercel.app/#blocked-fixes" target="_blank" rel="noreferrer">Open Everywidth · 10 blocked sites</a>
+<button id="options" type="button">Scope, privacy &amp; test guide</button>
+<p><small>Disable/remove anytime at chrome://extensions. Not available
+in mobile Chrome/Safari.</small></p>
+<script src="popup.js"></script>
+</body></html>

@@ -10,6 +10,12 @@ import { EmbedCheckError, assertPublicUrl } from "@/lib/embed-check";
  *           service is configured; 503 { error: "service-required" }
  *           until then.
  *
+ * This is route #3: server-rendered exact device widths, no user
+ * scrolling and no tab sharing — the mobile-friendly route (images
+ * in frames, export/share from the phone). It is not guided tab
+ * capture (#4: user scrolls the real tab in another tab/window,
+ * Everywidth stitches; not live in every frame; limited on mobile).
+ *
  * Real headless Chromium cannot run free inside this Vercel
  * deployment (binary size, memory, and per-request cost), so this
  * route validates the contract and the target URL with the same SSRF
@@ -101,8 +107,10 @@ export async function POST(request: Request) {
       {
         error: "service-required",
         message:
-          "Exact-width headless rendering is not configured on this deployment. " +
-          "Use guided tab capture in Screenshot mode, or configure a headless-browser " +
+          "Server-rendered exact-width headless rendering (no user scrolling) is not " +
+          "configured on this deployment. Use guided tab capture in Screenshot mode " +
+          "(you scroll the real tab in another tab/window; Everywidth stitches — " +
+          "limited on mobile, desktop Chrome recommended), or configure a headless-browser " +
           "service (queue + cache + rate limits, 30,000px / 60-segment full-page cap, " +
           "same SSRF guards, no cookies or credentials forwarded).",
         request: parsed,
@@ -120,8 +128,9 @@ export async function POST(request: Request) {
     {
       error: "service-required",
       message:
-        "A screenshot service URL is set, but the rendering integration is not enabled " +
-        "in this build. Guided tab capture remains the honest fallback.",
+        "A screenshot service URL is set, but the server-rendered exact-width " +
+        "integration is not enabled in this build. Guided tab capture (you scroll " +
+        "the real tab) remains the honest fallback.",
       request: parsed,
       checkedAt: new Date().toISOString(),
     },
@@ -134,7 +143,9 @@ export async function GET() {
     contract: "POST /api/screenshot { url, viewports: [{ w, h }], fullPage?, format? }",
     status: "service-required",
     message:
-      "Exact-width headless rendering is not configured on this deployment; " +
-      "Screenshot mode uses guided tab capture instead of faking images.",
+      "Server-rendered exact-width headless rendering (no user scrolling) is not " +
+      "configured on this deployment; Screenshot mode uses guided tab capture " +
+      "(you scroll the real tab in another tab/window; Everywidth stitches) " +
+      "instead of faking images.",
   });
 }
