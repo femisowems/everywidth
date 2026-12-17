@@ -257,12 +257,25 @@ steps and limits. The Muse GitHub connector has no create-release /
 upload-asset tool and the local `gh` CLI is unauthenticated, so the
 release is published by `.github/workflows/release-extension.yml`
 (version read from the extension manifest; creates the release or
-refreshes the zip asset with `--clobber`) when it lands on `main` —
-if the App's Workflows permission still returns 403, the owner adds
-that workflow file manually in the GitHub web UI, or creates the
+refreshes the zip asset with `--clobber`) when it lands on `main`.
+**Blocker confirmed 2026-12-17:** pushing that workflow file through
+the Muse GitHub App still returns `403 Resource not accessible by
+integration` at tree creation (same as `ci.yml`), so the workflow is
+not on GitHub yet and no release exists until the owner either adds
+`.github/workflows/release-extension.yml` manually in the GitHub web
+UI (contents preserved with the README-header change) or creates the
 release by hand: Releases → Draft a new release → tag `v0.3.0` →
 attach `everywidth-unblock.zip` (downloaded from Help) → paste the
-notes above.
+notes above. The README already links the release URL.
+
+**Repo topics blocker (2026-12-17):** intended topics are
+`responsive-design`, `viewport`, `qa`, `nextjs`, `react`,
+`typescript`, `accessibility`, `web-development`. The connector has
+no repository-metadata/topics tool, the local `gh` CLI is
+unauthenticated, and a workflow token cannot set topics (no
+administration permission scope) — so topics are an owner step:
+repo home → ⚙ next to About → Topics → paste the list → Save.
+Verified 2026-12-17: no topics are shown on the repo home yet.
 
 **Before store release:** real-browser pass (Chrome/Edge/Brave,
 10-site standalone matrix, side-panel scoping, sync scroll, captures)
