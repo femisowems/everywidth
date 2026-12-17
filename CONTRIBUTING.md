@@ -43,6 +43,9 @@ you want to test canonical URLs.
   
   ```
 
+- Copilot code review is off for this repo (2026-12-17): do not request
+  a Copilot review on PRs. The co-author trailer above is separate
+  attribution and does not use review quota.
 - Fill in the PR template: summary, screenshots/video for UI changes, test
   plan, accessibility checks, performance/iframe-budget notes, rollback
   notes.

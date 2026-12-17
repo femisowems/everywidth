@@ -428,6 +428,17 @@ Key rules:
 - Conventional, scoped commits; PR commits carry the Copilot co-author
   trailer. The PR template covers summary, screenshots/video, test plan,
   accessibility checks, performance/iframe-budget notes, and rollback.
+- **Copilot code review is off for this repo** (maintainer decision,
+  2026-12-17): do not request a Copilot review on PRs, manually or
+  automatically. There is no in-repo trigger to remove — no
+  `CODEOWNERS`, no workflow, and the PR template never mentions it
+  (verified 2026-12-17); if automatic Copilot reviews are enabled in
+  GitHub Settings → Copilot or a ruleset's "Request Copilot review"
+  option, the repo owner disables them there (the connector has no
+  settings/ruleset tool). The Copilot **co-author trailer** above is
+  separate and stays, per the maintainer's standing instruction — it
+  is commit attribution, not a review, and does not consume Copilot
+  review quota.
 - CI (`.github/workflows/ci.yml`) is defined to run install,
   placeholder-marker check, typecheck, lint, tests, and production build
   on PRs to `develop`/`main` and pushes to both, with npm caching.

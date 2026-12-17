@@ -34,6 +34,10 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Changed
 
+- **Copilot code review off**: PRs no longer request Copilot review
+  (quota); no in-repo trigger existed (no CODEOWNERS/workflow/template
+  mention). Copilot co-author trailer kept — separate from review quota.
+  See README / docs/RELEASE.md.
 - **Quiet workspace / silent Unblock**: the extension now just unblocks.
   Auto routes blocked sites live via Unblock when detected with only a
   tiny "● Unblock on" pill — automatic popup, toasts and confirmations
