@@ -5,8 +5,8 @@
 chrome.runtime.onInstalled.addListener(function (details) {
   if (details.reason === "install") {
     console.info(
-      "Everywidth Unblock installed. Open Everywidth, choose Extension " +
-        "unblock, tap Check again, then reload frames."
+      "Everywidth Unblock installed. Reload Everywidth — Auto detects " +
+        "unblock silently — blocked sites load live on their own."
     );
   }
 });
