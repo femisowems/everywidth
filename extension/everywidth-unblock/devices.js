@@ -1,4 +1,4 @@
-/* exported EW_PRESETS, ewDeviceForWidth, ewNormalizeUrl, ewHostOf, ewRememberUrl, ewKnownAccountHost, ewHostAllowed */
+/* exported EW_PRESETS, ewDeviceForWidth, ewNormalizeUrl, ewHostOf, ewRememberUrl, ewKnownAccountHost, ewHostAllowed, ewNormalizeOriginDomain, ewExtraOriginDomains */
 /* Everywidth standalone — shared device presets + URL helpers.
    Loaded by popup, preview workspace, side panel and options.
    No network calls, no page content is read here. */
@@ -50,6 +50,12 @@ function ewDefaults() {
     cookieFreePreview: false, /* strip Cookie/Set-Cookie in preview frames */
     allowlistOnly: false,     /* unblock only listed hosts */
     allowlist: [],
+    extraOriginsEnabled: false, /* opt-in: unblock frames initiated by
+                                   other preview tools you list below.
+                                   Off by default — nothing changes on
+                                   those sites until you turn this on. */
+    extraOrigins: ["responsivetesttool.com"], /* prefilled example only;
+                                   inert while the toggle above is off */
     sessionBadge: false       /* optional cookies permission, presence only */
   };
 }
@@ -99,4 +105,42 @@ function ewHostAllowed(host, settings) {
       .replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     return entry && (host === entry || host.endsWith("." + entry));
   });
+}
+
+/* ---- other preview tools (opt-in initiator origins) ----
+   A user-enabled list of preview-tool origins (e.g.
+   responsivetesttool.com) whose sub-frames may be unblocked, exactly
+   like Everywidth's own frames. Generic: any origin the user types.
+   Quiet by construction — a declarativeNetRequest rule only; no
+   content script, DOM or UI is injected into those sites. Quiet is
+   not hidden, though: the extension stays visible in
+   chrome://extensions and its toolbar icon, the origin is listed in
+   Settings, and a framed site/tool can infer header stripping from
+   network behaviour (a normally-blocked page loading in a frame).
+   No stealth is attempted and no credentials are handled. */
+function ewNormalizeOriginDomain(raw) {
+  var s = String(raw || "").trim().toLowerCase();
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, ""); /* scheme */
+  s = s.replace(/^\*\./, "");                   /* wildcard prefix */
+  s = s.replace(/[/?#].*$/, "");                 /* path/query/hash */
+  s = s.replace(/:\d+$/, "");                   /* port */
+  s = s.replace(/\.$/, "");                     /* trailing dot */
+  if (!s || s.indexOf("*") !== -1 || /\s/.test(s)) return "";
+  if (s === "localhost") return s;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(s)) return s; /* IPv4 */
+  /* hostname: dot-separated labels, at least one dot */
+  if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(s))
+    return "";
+  return s;
+}
+function ewExtraOriginDomains(settings) {
+  var seen = {}, out = [];
+  ((settings && settings.extraOrigins) || []).forEach(function (entry) {
+    var domain = ewNormalizeOriginDomain(entry);
+    if (domain && !seen[domain] && out.length < 20) {
+      seen[domain] = true;
+      out.push(domain);
+    }
+  });
+  return out;
 }

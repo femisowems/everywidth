@@ -233,6 +233,59 @@ labelled plainly in the product.
 
 ---
 
+## Extension release notes — v0.3.1 other preview tools (Dec 17, 2026)
+
+Everywidth — Preview & Unblock v0.3.1 lets the standalone extension
+work quietly inside other responsive-preview tools you explicitly
+enable — for example https://responsivetesttool.com/ — as well as in
+Everywidth itself. Everything from v0.3.0 (standalone workspace, side
+panel, presets, sweep, sync scroll, screenshots, privacy pack) is
+unchanged. Settings gains "Other preview tools — quiet unblock
+(opt-in)": an origin list prefilled with `responsivetesttool.com` as
+the example, **off by default**. When enabled, a second
+`declarativeNetRequest` dynamic rule (2002) strips framing headers
+(X-Frame-Options / CSP frame-ancestors) only for sub-frames initiated
+by the listed origins; reload the tool's tab after enabling. Pause
+unblock, the per-site allowlist and cookie-free preview frames still
+apply; top-level browsing is untouched; no credentials handled; no
+new permissions. No content script or UI is injected into that site —
+quiet there, not hidden: listed in `chrome://extensions` with its
+permissions, enabled origins in Settings, header stripping inferable
+from network behaviour. Only add preview tools you trust.
+
+Download `everywidth-unblock.zip` from the
+[GitHub Release v0.3.1](https://github.com/femisowems/everywidth/releases/tag/v0.3.1)
+(or from Help in the web app), unzip, load unpacked
+(`chrome://extensions` → Developer mode → **Load unpacked**), then
+Settings → Other preview tools → tick the toggle → Save → reload the
+preview tool's tab. Chrome/Edge/Brave, Chrome 114+; not mobile
+Chrome/Safari. Login/cookie walls, consent/bot checks and DRM may
+still refuse inside frames.
+
+**Tested Dec 17, 2026:** mocked-Chrome rule checks 51/51
+(normalization, rule 2002 sub-frame/initiator scoping, stale-rule
+removal, pause/allowlist/cookie-free, no injection, simulated blocked
+github.com frame); live responsivetesttool.com baseline without
+Unblock (single 1024×600 sub-frame; GitHub `X-Frame-Options: deny` +
+`frame-ancestors 'none'` and Apple `SAMEORIGIN` both refused — the
+request shape rule 2002 targets). Real-Chrome verification with the
+opt-in enabled remains the pending check, deliberately not claimed.
+
+**Release mechanics:** the Muse GitHub connector has no
+create-release / upload-asset tool, and pushing
+`.github/workflows/release-extension.yml` through the GitHub App
+returns `403 Resource not accessible by integration` (Workflows
+permission), so releases are published in the signed-in GitHub web UI
+with the zip attached as the `everywidth-unblock.zip` asset.
+**v0.3.0 is published** that way (asset attached, verified Dec 17,
+2026) and the eight repo topics are live (`responsive-design`,
+`viewport`, `qa`, `nextjs`, `react`, `typescript`, `accessibility`,
+`web-development`). v0.3.1 follows the same route: PR into `develop`,
+release PR `develop → main` (no Copilot review requested), merge,
+create Release `v0.3.1` with these notes, attach
+`everywidth-unblock.zip`, verify the release page and asset download
+resolve. README header and Help links point at v0.3.1.
+
 ## Extension release notes — v0.3.0 standalone (Dec 17, 2026)
 
 Everywidth — Preview & Unblock v0.3.0 is standalone: preview any tab
@@ -243,39 +296,10 @@ visible + full-page screenshots, share/export + settings, and a
 privacy pack for same-profile sessions (session badge with
 cookie-presence only, cookie-free preview frames, per-site allowlist,
 Incognito preview, confirmed clear-site-data, third-party-cookie
-toggle). Download `everywidth-unblock.zip` from the
+toggle). Published as
 [GitHub Release v0.3.0](https://github.com/femisowems/everywidth/releases/tag/v0.3.0)
-(or from Help in the web app), unzip, load unpacked
-(`chrome://extensions` → Developer mode → **Load unpacked** → pick the
-unzipped folder), then `Alt+Shift+E` on any page. Chrome/Edge/Brave,
-Chrome 114+; not mobile Chrome/Safari.
-
-**GitHub Release v0.3.0** carries the `everywidth-unblock.zip` asset
-(built from `extension/everywidth-unblock/` with generated icons) plus
-release notes covering the 7 features, the privacy pack, install
-steps and limits. The Muse GitHub connector has no create-release /
-upload-asset tool and the local `gh` CLI is unauthenticated, so the
-release is published by `.github/workflows/release-extension.yml`
-(version read from the extension manifest; creates the release or
-refreshes the zip asset with `--clobber`) when it lands on `main`.
-**Blocker confirmed 2026-12-17:** pushing that workflow file through
-the Muse GitHub App still returns `403 Resource not accessible by
-integration` at tree creation (same as `ci.yml`), so the workflow is
-not on GitHub yet and no release exists until the owner either adds
-`.github/workflows/release-extension.yml` manually in the GitHub web
-UI (contents preserved with the README-header change) or creates the
-release by hand: Releases → Draft a new release → tag `v0.3.0` →
-attach `everywidth-unblock.zip` (downloaded from Help) → paste the
-notes above. The README already links the release URL.
-
-**Repo topics blocker (2026-12-17):** intended topics are
-`responsive-design`, `viewport`, `qa`, `nextjs`, `react`,
-`typescript`, `accessibility`, `web-development`. The connector has
-no repository-metadata/topics tool, the local `gh` CLI is
-unauthenticated, and a workflow token cannot set topics (no
-administration permission scope) — so topics are an owner step:
-repo home → ⚙ next to About → Topics → paste the list → Save.
-Verified 2026-12-17: no topics are shown on the repo home yet.
+with the `everywidth-unblock.zip` asset attached (verified Dec 17,
+2026); repo topics live (see v0.3.1 mechanics above).
 
 **Before store release:** real-browser pass (Chrome/Edge/Brave,
 10-site standalone matrix, side-panel scoping, sync scroll, captures)

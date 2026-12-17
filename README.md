@@ -15,7 +15,7 @@ Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
 ![stack: Next.js · TypeScript](https://img.shields.io/badge/stack-Next.js_%C2%B7_TypeScript-6d28d9)
 
 [Live workspace](https://everywidth-xi.vercel.app) ·
-[Download Everywidth Unblock v0.3.0 extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.0)
+[Download Everywidth Unblock v0.3.1 extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.1)
 
 </div>
 
@@ -61,13 +61,25 @@ product — no landing pages, tool pages, or separate modes.
   capture — you scroll the real tab in another tab/window, Everywidth
   stitches/exports** (not live in every frame; limited on mobile,
   desktop Chrome recommended). **Extension unblock** is the optional
-  **Everywidth — Preview & Unblock v0.3.0 standalone extension**
+  **Everywidth — Preview & Unblock v0.3.1 standalone extension**
   (separate local install in `extension/everywidth-unblock/`, one-click
   `everywidth-unblock.zip` from Help, detection handshake included):
   it previews **any tab at every width without an Everywidth tab**
   (toolbar popup, right-click page/link, `Alt+Shift+E` workspace,
   `Alt+Shift+W` side panel) and strips framing headers locally,
   session-scoped to its own surfaces plus Everywidth web frames.
+  New in v0.3.1: **other preview tools (opt-in, off by default)** —
+  Settings carries a user-enabled origin list (prefilled with
+  `responsivetesttool.com` as the example, inert until ticked); when
+  enabled, a second dynamic rule strips framing headers only for
+  sub-frames initiated by those origins, with no content script or UI
+  injected there. Quiet on that site, not hidden: the extension stays
+  listed in `chrome://extensions`, enabled origins show in Settings,
+  and header stripping is inferable from network behaviour. Tested
+  Dec 17, 2026: mocked-Chrome rule checks 51/51 plus a live
+  responsivetesttool.com baseline (GitHub/Apple refused without
+  Unblock); real-Chrome verification steps are in Help and the
+  extension README.
   Seven features: current-tab preview, side panel, presets/custom
   widths/breakpoint sweep, sync scroll, visible + full-page
   screenshots, a **privacy pack** (same-profile session badge,
@@ -313,7 +325,7 @@ lib/                  # framework-agnostic core, unit-tested
   capture.ts          #   screencapture: rendered + tab-capture methods,
                       #   full-page scroll/stitch, PNG/JPG/WebP/PDF export
   __tests__/          #   Vitest specs for the modules above
-extension/            # Everywidth — Preview & Unblock v0.3.0 standalone (load unpacked)
+extension/            # Everywidth — Preview & Unblock v0.3.1 standalone (load unpacked)
 public/               # manifest.webmanifest, icon.svg
 .github/              # CI, PR template, issue templates, Dependabot
 docs/RELEASE.md       # GitHub + Vercel launch checklist and release notes
@@ -368,11 +380,13 @@ Key rules:
   capture, where you scroll the real tab in another tab/window and
   Everywidth stitches** (not live in every frame; limited on mobile,
   desktop Chrome recommended). The standalone extension (downloadable
-  `everywidth-unblock.zip` v0.3.0, load-unpacked on desktop
+  `everywidth-unblock.zip` v0.3.1, load-unpacked on desktop
   Chrome/Edge/Brave, Chrome 114+; not mobile Chrome/Safari, Firefox
   build still needed) previews them live via a separate local install
   — in this workspace or standalone from any tab — session-scoped to
-  its own surfaces + Everywidth web frames, with
+  its own surfaces + Everywidth web frames (plus opt-in preview-tool
+  origins you enable, e.g. responsivetesttool.com, quiet there with no
+  UI injected), with
   login/cookie/DRM/bot/CSP/service-worker limits. Because frames share
   your Chrome profile, a framed site may show you logged in; use the
   extension's cookie-free preview / Incognito preview / separate
@@ -506,7 +520,7 @@ Output settings are the Next.js defaults (no custom output directory).
 Improvements stay inside the workspace: more catalogue devices, smoother
 sweep/zoom performance, a configured headless screenshot service behind
 the existing `/api/screenshot` contract, a Chrome Web Store release of
-the standalone extension (v0.3.0 ships load-unpacked today; store
+the standalone extension (v0.3.1 ships load-unpacked today; store
 listing, hosted privacy policy and real-browser matrix still needed),
 and accessibility polish.
 

@@ -11,6 +11,14 @@
  *     when the surface closes. Top-level browsing is never touched.
  *     A dynamic rule keeps the Everywidth web app working and honours
  *     the per-site allowlist + cookie-free preview settings.
+ *  2c. Other preview tools (opt-in, off by default): a second dynamic
+ *     rule unblocks sub-frames INITIATED BY origins the user explicitly
+ *     enables in Settings (prefilled example: responsivetesttool.com).
+ *     Quiet there by construction — declarativeNetRequest only, no
+ *     content script, DOM, badge, popup or toast on that site. Quiet
+ *     is not hidden: the extension is listed in chrome://extensions,
+ *     the origin shows in Settings, and header stripping is inferable
+ *     from network behaviour. No stealth, no credentials.
  *  2b. Privacy pack: frames share this Chrome profile (not an
  *     isolated device), so a site may show you logged in. Cookie-free
  *     preview strips Cookie/Set-Cookie inside preview frames only;
@@ -31,6 +39,7 @@ importScripts("devices.js");
 var SESSION_RULE_TAB = 1001;
 var SESSION_RULE_EXT = 1002;
 var WEB_RULE = 2001;
+var EXTRA_ORIGIN_RULE = 2002;
 var scopedTabs = {};      /* preview tabId -> refcount (side panel has no tab) */
 var scopedSurfaces = 0;   /* open preview/panel surfaces holding scope */
 var syncFrames = {};      /* tabId -> { frameId: true } */
@@ -106,6 +115,33 @@ function webRule(settings) {
             action: unblockAction(settings), condition: condition }];
 }
 
+/* Other preview tools the user explicitly enabled (Settings ->
+   "Other preview tools"): same header stripping, but only for
+   sub-frames initiated by those origins. Off by default; the
+   prefilled responsivetesttool.com entry is inert until the toggle
+   is turned on. The per-site allowlist (requestDomains) and the
+   cookie-free setting apply here too, and Pause unblock disables
+   this rule with everything else. No content script runs on those
+   origins (see manifest matches) — nothing is injected or shown
+   there. Only add preview tools you trust: CSP removal is wholesale
+   for frames that origin initiates. */
+function extraOriginRule(settings) {
+  if (!settings.unblockEnabled || !settings.extraOriginsEnabled) return [];
+  var origins = ewExtraOriginDomains(settings);
+  if (!origins.length) return []; /* enabled + empty/invalid = nothing */
+  var condition = {
+    resourceTypes: ["sub_frame"],
+    initiatorDomains: origins
+  };
+  if (settings.allowlistOnly) {
+    var domains = allowlistDomains(settings);
+    if (!domains.length) return []; /* allowlist on + empty = unblock nothing */
+    condition.requestDomains = domains;
+  }
+  return [{ id: EXTRA_ORIGIN_RULE, priority: 1,
+            action: unblockAction(settings), condition: condition }];
+}
+
 function refreshSessionRules(done) {
   ewLoadSettings(function (s) {
     var tabIds = Object.keys(scopedTabs).map(Number).filter(function (id) {
@@ -118,7 +154,8 @@ function refreshSessionRules(done) {
     }, function () {
       void chrome.runtime.lastError; /* a rejected rule must not break preview */
       chrome.declarativeNetRequest.updateDynamicRules({
-        removeRuleIds: [WEB_RULE], addRules: webRule(s)
+        removeRuleIds: [WEB_RULE, EXTRA_ORIGIN_RULE],
+        addRules: webRule(s).concat(extraOriginRule(s))
       }, function () {
         void chrome.runtime.lastError;
         if (done) done();
@@ -433,5 +470,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     });
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.0" }); return true; }
+  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.1" }); return true; }
 });

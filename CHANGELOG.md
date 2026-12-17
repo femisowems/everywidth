@@ -8,6 +8,29 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Extension v0.3.1 — other preview tools (opt-in)**: Everywidth —
+  Preview & Unblock can now work quietly inside other
+  responsive-preview tools you explicitly enable — e.g.
+  responsivetesttool.com — as well as in Everywidth itself. Settings
+  gains an origin list prefilled with `responsivetesttool.com` as the
+  example, **off by default**; when enabled, a second
+  `declarativeNetRequest` dynamic rule (2002) strips framing headers
+  only for sub-frames initiated by the listed origins. No content
+  script or UI is injected there (quiet, not hidden — visible in
+  `chrome://extensions`, origins listed in Settings, header stripping
+  inferable from network behaviour); pause, per-site allowlist and
+  cookie-free preview still apply; no new permissions. Help gains the
+  enable steps, honesty notes and test report: mocked-Chrome rule
+  checks 51/51 (normalization, rule 2002 scoping, no injection,
+  simulated blocked frame) and a live responsivetesttool.com baseline
+  (single 1024×600 sub-frame; GitHub/Apple refused without Unblock).
+  Real-Chrome verification still pending — not faked. GitHub Release
+  v0.3.1 carries the `everywidth-unblock.zip` asset; README/Help links
+  point at it.
+
+
+### Added
+
 - **Standalone extension v0.3.0 + privacy pack**: Everywidth —
   Preview & Unblock no longer needs an Everywidth tab. Toolbar popup,
   right-click page/link and `Alt+Shift+E` preview the current tab (or
