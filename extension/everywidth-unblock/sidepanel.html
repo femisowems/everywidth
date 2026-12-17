@@ -18,10 +18,13 @@ body{padding:14px}
   <h1><span class="wm">Every<em>width</em></span></h1>
   <span class="pill ok" id="scopePill">● Unblock on</span>
   <span class="pill warn" id="sessionPill" hidden>⚠ Same profile — may be logged in</span>
+  <span class="pill" id="scrollPill">⇅ Scroll together off</span>
 </div>
 <p id="url">Reading current tab…</p>
 <p class="muted" style="font-size:.86rem;margin:0">Quick check beside the real tab.
-Follows tab switches while open; unblock scope drops when the panel closes.</p>
+Follows tab switches while open; unblock scope drops when the panel closes.
+Turn on <b>Scroll together</b> and scrolling this preview scrolls the real
+tab too — and vice versa, by percent of page height.</p>
 <div class="chiprow" id="widthRow" role="group" aria-label="Preview width"></div>
 <div class="box" id="box"></div>
 <div class="stack">
@@ -30,6 +33,9 @@ Follows tab switches while open; unblock scope drops when the panel closes.</p>
     <button class="btn ghost" id="reloadBtn" type="button">↻ Reload</button>
     <button class="btn ghost" id="shotBtn" type="button">Screenshot tab</button>
   </div>
+  <button class="btn ghost" id="fullBtn" type="button">Full-page shot of this tab</button>
+  <button class="btn ghost" id="scrollBtn" type="button" aria-pressed="false"
+    title="Scrolling the preview scrolls the real tab, and scrolling the real tab scrolls the preview — proportionally. Asks for the optional scripting permission.">⇅ Scroll together: off</button>
   <button class="btn ghost" id="followBtn" type="button" aria-pressed="true">Following active tab</button>
 </div>
 <p class="muted" id="status" role="status" aria-live="polite" style="font-size:.86rem"></p>

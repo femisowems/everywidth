@@ -1,48 +1,169 @@
-/* Capture viewer — image arrives via chrome.storage.session from
-   the background worker or preview workspace. Download/copy only;
-   nothing is uploaded. */
+/* Capture viewer (v0.3.3) — bound to the capture id in this page's
+   URL (?id=…). The old viewer rendered whatever happened to be in
+   chrome.storage.session, so when a new capture failed to store
+   (quota) it cheerfully showed the PREVIOUS website. Now: a stored
+   record with a different id is reported as replaced, never shown;
+   progress/cancel/error states render live via storage.onChanged;
+   the image element is cleared for every non-done state.
+   Download/copy only; nothing is uploaded. */
 (function () {
+  var wantedId = new URLSearchParams(location.search).get("id") || "";
   var cap = null;
-  chrome.storage.session.get(["ewCapture"], function (got) {
-    cap = got && got.ewCapture;
-    var meta = document.getElementById("meta");
+  var meta = document.getElementById("meta");
+  var warnings = document.getElementById("warnings");
+  var img = document.getElementById("shot");
+  var downloadBtn = document.getElementById("downloadBtn");
+  var copyBtn = document.getElementById("copyBtn");
+  var fitBtn = document.getElementById("fitBtn");
+  var cancelBtn = document.getElementById("cancelBtn");
+  var previewBtn = document.getElementById("previewBtn");
+  var progressWrap = document.getElementById("progressWrap");
+  var progressBar = document.getElementById("progressBar");
+
+  function clearImage() {
+    img.hidden = true;
+    img.removeAttribute("src");
+    downloadBtn.disabled = true;
+    copyBtn.disabled = true;
+    fitBtn.disabled = true;
+  }
+  function render(next) {
+    if (next && wantedId && next.id !== wantedId) {
+      /* A newer capture replaced this one in session storage.
+         Showing it here would be the wrong-website bug again. */
+      cap = null;
+      clearImage();
+      progressWrap.hidden = true;
+      cancelBtn.hidden = true;
+      previewBtn.disabled = true;
+      document.title = "Everywidth capture — replaced";
+      meta.textContent = "This capture was replaced by a newer one " +
+        "(" + (next.url || "unknown site") + "). It is not shown here, " +
+        "so an old image is never mistaken for a new capture. " +
+        "Capture again from the tab you want.";
+      warnings.textContent = "";
+      return;
+    }
+    cap = next || null;
     if (!cap) {
-      meta.textContent = "No capture in this session yet — use Screenshot in the popup, side panel or workspace.";
+      clearImage();
+      progressWrap.hidden = true;
+      cancelBtn.hidden = true;
+      previewBtn.disabled = true;
+      meta.textContent = "No capture in this session yet — use Screenshot " +
+        "or Full page in the popup or side panel.";
+      warnings.textContent = "";
       return;
     }
-    if (cap.error) {
-      meta.textContent = cap.error;
-      document.getElementById("shot").hidden = true;
+    var status = cap.status || (cap.error ? "error" : "done");
+    warnings.textContent = (cap.warnings || []).join(" ");
+    var previewUrl = cap.previewUrl || cap.url || "";
+    previewBtn.disabled = !/^https?:/i.test(previewUrl);
+    if (status === "capturing") {
+      clearImage();
+      var p = cap.progress || { done: 0, total: 0, pct: 0 };
+      progressWrap.hidden = false;
+      progressWrap.setAttribute("aria-valuenow", String(p.pct || 0));
+      progressBar.style.width = (p.pct || 0) + "%";
+      cancelBtn.hidden = false;
+      document.title = "Capturing " + ewHostOf(cap.url || "") +
+        (p.total ? " — " + p.done + "/" + p.total : "") + " · Everywidth";
+      meta.textContent = (cap.phase || "Capturing") + " — " +
+        (cap.title ? cap.title + " · " : "") + (cap.url || "") +
+        (p.total ? " · segment " + p.done + " of " + p.total +
+          " (" + p.pct + "%)" : "") +
+        ". Stay on that tab; switching away stops the capture " +
+        "rather than photographing the wrong site.";
       return;
     }
-    meta.textContent = (cap.label || "Capture") + " · " + (cap.url || "") +
-      (cap.at ? " · " + cap.at : "");
-    document.getElementById("shot").src = cap.dataUrl;
+    progressWrap.hidden = true;
+    cancelBtn.hidden = true;
+    if (status === "error" || status === "cancelled" || cap.error) {
+      clearImage();
+      document.title = "Everywidth capture — " +
+        (status === "cancelled" ? "cancelled" : "failed");
+      meta.textContent = (cap.error || "Capture failed.") +
+        (cap.url ? " (" + cap.url + ")" : "") +
+        " No image was saved, and the previous capture was cleared " +
+        "so it cannot be mistaken for this one.";
+      return;
+    }
+    /* done */
+    document.title = "Everywidth capture — " + ewHostOf(cap.url || "");
+    var bits = [cap.label || "Capture"];
+    if (cap.title) bits.push(cap.title);
+    if (cap.url) bits.push(cap.url);
+    if (cap.width && cap.height) bits.push(cap.width + "×" + cap.height + "px");
+    if (cap.capturedHeightCss && cap.pageHeightCss)
+      bits.push("page " + cap.pageHeightCss + "px tall, captured " +
+        cap.capturedHeightCss + "px" + (cap.truncated ? " (truncated)" : ""));
+    if (cap.at) bits.push(new Date(cap.at).toLocaleString());
+    meta.textContent = bits.join(" · ");
+    img.alt = "Captured screenshot of " + (cap.url || "the page");
+    img.src = cap.dataUrl;
+    img.hidden = false;
+    downloadBtn.disabled = false;
+    copyBtn.disabled = false;
+    fitBtn.disabled = false;
+    downloadBtn.textContent = "Download " +
+      (cap.filename ? cap.filename.split(".").pop().toUpperCase() : "PNG");
+  }
+
+  chrome.storage.session.get(["ewCapture"], function (got) {
+    render(got && got.ewCapture);
   });
-  document.getElementById("downloadBtn").addEventListener("click", function () {
+  chrome.storage.onChanged.addListener(function (changes, area) {
+    if (area !== "session" || !changes.ewCapture) return;
+    render(changes.ewCapture.newValue);
+  });
+
+  cancelBtn.addEventListener("click", function () {
+    if (!cap) return;
+    chrome.runtime.sendMessage(
+      { type: "ew-capture-cancel", id: cap.id }, function () {
+        void chrome.runtime.lastError;
+      });
+    meta.textContent = "Cancelling capture of " + (cap.url || "") + "…";
+  });
+  downloadBtn.addEventListener("click", function () {
     if (!cap || !cap.dataUrl) return;
     var a = document.createElement("a");
     a.href = cap.dataUrl;
-    a.download = "everywidth-" + ewHostOf(cap.url || "capture") + ".png";
+    a.download = cap.filename || EwCaptureCore.filenameFor({
+      url: cap.url, kind: cap.kind, at: cap.at, ext: "png" });
     a.click();
   });
-  document.getElementById("copyBtn").addEventListener("click", function () {
+  copyBtn.addEventListener("click", function () {
     if (!cap || !cap.dataUrl) return;
-    fetch(cap.dataUrl).then(function (r) { return r.blob(); })
+    /* Clipboard wants PNG; a JPEG-stored capture is converted. */
+    var toPng = fetch(cap.dataUrl).then(function (r) { return r.blob(); })
       .then(function (blob) {
+        if (blob.type === "image/png") return blob;
+        return createImageBitmap(blob).then(function (bmp) {
+          var canvas = document.createElement("canvas");
+          canvas.width = bmp.width; canvas.height = bmp.height;
+          canvas.getContext("2d").drawImage(bmp, 0, 0);
+          return new Promise(function (resolve) {
+            canvas.toBlob(resolve, "image/png");
+          });
+        });
+      });
+    toPng.then(function (blob) {
         return navigator.clipboard.write(
           [new ClipboardItem({ "image/png": blob })]);
       })
-      .then(function () {
-        document.getElementById("meta").textContent += " · copied";
-      })
+      .then(function () { meta.textContent += " · copied"; })
       .catch(function () {
-        document.getElementById("meta").textContent +=
-          " · copy failed, use Download PNG";
+        meta.textContent += " · copy failed, use Download";
       });
   });
-  document.getElementById("previewBtn").addEventListener("click", function () {
-    if (cap && cap.url)
-      chrome.runtime.sendMessage({ type: "ew-open-preview", url: cap.url });
+  fitBtn.addEventListener("click", function () {
+    var actual = img.classList.toggle("actual");
+    fitBtn.textContent = actual ? "Fit width" : "Actual size";
+  });
+  previewBtn.addEventListener("click", function () {
+    var url = cap && (cap.previewUrl || cap.url);
+    if (url && /^https?:/i.test(url))
+      chrome.runtime.sendMessage({ type: "ew-open-preview", url: url });
   });
 })();

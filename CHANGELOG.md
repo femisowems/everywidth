@@ -8,6 +8,26 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Extension v0.3.3 — Scroll together, redesigned popup, full-page
+  capture fix; site moves to everywidth.starterdev.com**: scrolling
+  the side-panel/workspace preview scrolls the real tab and vice
+  versa, proportionally by percent of page height, loop-guarded and
+  persisted. The toolbar popup is redesigned around one primary
+  Preview action with a compact icon grid, a one-line same-profile
+  note, and Pause / Open web app always visible. Full-page capture
+  is bound to the exact tab/URL/title at click (a tab switch aborts,
+  stale captures are invalidated) and tall pages downscale instead
+  of cropping — fixing captures that showed a previous site. The
+  live site is now <https://everywidth.starterdev.com> (valid SSL;
+  GitHub About flipped); extension detection/unblock cover the new
+  domain with the everywidth-xi.vercel.app fallback kept. README
+  redesigned with plain-language badges (Free forever · No sign-up ·
+  Phones → desktops · Live preview · Chrome extension · Open
+  source). No new permissions. GitHub Release v0.3.3 carries the
+  `everywidth-unblock.zip` asset; README/Help links point at it.
+
+### Added
+
 - **Extension v0.3.1 — other preview tools (opt-in)**: Everywidth —
   Preview & Unblock can now work quietly inside other
   responsive-preview tools you explicitly enable — e.g.

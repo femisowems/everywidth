@@ -12,10 +12,11 @@
     if (s.theme !== "auto") document.documentElement.dataset.theme = s.theme;
     renderToggle(s.unblockEnabled);
     renderCookieFree(s.cookieFreePreview);
+    renderScroll(s.scrollTogether);
   });
 
-  chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-    currentTab = tabs && tabs[0];
+  function renderTab(tab) {
+    currentTab = tab || null;
     var url = currentTab && currentTab.url || "";
     document.getElementById("current").textContent =
       (currentTab && currentTab.title) || "Current tab";
@@ -30,19 +31,94 @@
        the optional cookies permission, cookie presence (never
        values) sharpens it for any host. */
     var pill = document.getElementById("sessionPill");
-    if (ok && ewKnownAccountHost(ewHostOf(url))) pill.hidden = false;
+    pill.hidden = !(ok && ewKnownAccountHost(ewHostOf(url)));
     if (ok) chrome.runtime.sendMessage(
       { type: "ew-session-check", host: ewHostOf(url) }, function (res) {
-        if (res && res.checked && res.present) {
+        if (res && res.checked && res.present &&
+            currentTab && currentTab.url === url) {
           pill.hidden = false;
-          pill.textContent = "⚠ Cookies present — session may carry into frames";
+          pill.textContent = "⚠ Cookies present — previews may show you logged in";
         }
       });
+    return ok;
+  }
+  function queryActiveTab(done) {
+    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+      done(tabs && tabs[0]);
+    });
+  }
+  queryActiveTab(renderTab);
+
+  /* Capture in progress? Show it, with a cancel. Progress also
+     lives on the toolbar badge and the (inactive) capture tab. */
+  chrome.runtime.sendMessage({ type: "ew-capture-status" }, function (res) {
+    void chrome.runtime.lastError;
+    var active = res && res.active;
+    if (!active) return;
+    var btn = document.getElementById("captureCancelBtn");
+    btn.hidden = false;
+    btn.textContent = "Cancel capture of " + ewHostOf(active.url) +
+      (active.total ? " (" + active.done + "/" + active.total + " segments)" : "");
+    say("Capturing " + active.url + " — stay on that tab until it finishes. " +
+      "Switching tabs stops it rather than photographing the wrong site.");
+    btn.addEventListener("click", function () {
+      chrome.runtime.sendMessage(
+        { type: "ew-capture-cancel", id: active.id }, function () {
+          void chrome.runtime.lastError;
+          btn.hidden = true;
+          say("Capture cancelled. The capture tab shows the cancelled state — no image was saved.");
+        });
+    });
   });
+
+  /* Bind capture to the tab shown in this popup, re-read at click
+     time. The old flow sent no tab identity at all: the worker
+     photographed whatever was active when it ran, and a failed
+     storage write left the previous capture on screen. If the tab
+     changed under the popup, say so and make the user click again
+     on the tab they can actually see. */
+  function bindCapture(kind, done) {
+    var shown = currentTab;
+    queryActiveTab(function (tab) {
+      if (!tab || !/^https?:/i.test(tab.url || "")) {
+        renderTab(tab);
+        say("This tab can't be captured (browser/internal page).");
+        return;
+      }
+      if (shown && (tab.id !== shown.id || tab.url !== shown.url)) {
+        renderTab(tab);
+        say("Tab changed to " + ewHostOf(tab.url) +
+          " — check the title above, then tap " +
+          (kind === "full-page" ? "Full page" : "Screenshot") + " again.");
+        return;
+      }
+      renderTab(tab);
+      done({ tabId: tab.id, windowId: tab.windowId,
+             url: tab.url, title: tab.title || "" });
+    });
+  }
+  function sendCapture(kind, snapshot) {
+    /* Re-verify after any permission prompt: the prompt is exactly
+       where a tab switch used to slip in unnoticed. */
+    queryActiveTab(function (tab) {
+      if (!tab || tab.id !== snapshot.tabId || tab.url !== snapshot.url) {
+        renderTab(tab);
+        say("Tab changed before capture started — nothing was captured. " +
+          "Check the tab above and tap again.");
+        return;
+      }
+      chrome.runtime.sendMessage(Object.assign(
+        { type: kind === "full-page" ? "ew-capture-fullpage"
+                                     : "ew-capture-visible" }, snapshot));
+      say("Capturing " + ewHostOf(snapshot.url) +
+        " — stay on this tab; progress is on the toolbar badge.");
+      setTimeout(function () { window.close(); }, 450);
+    });
+  }
 
   document.getElementById("previewBtn").addEventListener("click", function () {
     if (currentTab) chrome.runtime.sendMessage(
-      { type: "ew-open-preview", url: currentTab.url });
+      { type: "ew-open-preview", url: currentTab.url, sourceTabId: currentTab.id });
     window.close();
   });
   document.getElementById("urlForm").addEventListener("submit", function (e) {
@@ -67,19 +143,21 @@
     chrome.runtime.openOptionsPage();
   });
   document.getElementById("shotBtn").addEventListener("click", function () {
-    chrome.runtime.sendMessage({ type: "ew-capture-visible", label: "Visible area" });
-    window.close();
+    bindCapture("visible", function (snapshot) {
+      sendCapture("visible", snapshot);
+    });
   });
   document.getElementById("fullBtn").addEventListener("click", function () {
-    /* Full-page stitching scrolls the tab, which needs the optional
-       scripting permission — asked for here, on the click, only. */
-    chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
-      if (!granted) {
-        say("Full-page capture needs the scripting permission to scroll the tab. Visible screenshot works without it.");
-        return;
-      }
-      chrome.runtime.sendMessage({ type: "ew-capture-fullpage" });
-      window.close();
+    bindCapture("full-page", function (snapshot) {
+      /* Full-page stitching scrolls the tab, which needs the optional
+         scripting permission — asked for here, on the click, only. */
+      chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
+        if (!granted) {
+          say("Full-page capture needs the scripting permission to scroll the tab. Visible screenshot works without it.");
+          return;
+        }
+        sendCapture("full-page", snapshot);
+      });
     });
   });
 
@@ -94,8 +172,35 @@
   var cookieFreeBtn = document.getElementById("cookieFreeBtn");
   function renderCookieFree(on) {
     cookieFreeBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    cookieFreeBtn.textContent = on ? "Cookie-free frames: on" : "Cookie-free frames";
   }
+  var scrollBtn = document.getElementById("scrollBtn");
+  function renderScroll(on) {
+    scrollBtn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  scrollBtn.addEventListener("click", function () {
+    ewLoadSettings(function (s) {
+      var next = !s.scrollTogether;
+      if (!next) {
+        ewSaveSettings({ scrollTogether: false }, function () {
+          renderScroll(false);
+          say("Scroll together off — preview and tab scroll independently.");
+        });
+        return;
+      }
+      /* Permission is asked here, on the click; the mode itself runs
+         in the side panel / workspace and is persisted. */
+      chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
+        if (!granted) {
+          say("Scroll together needs the optional scripting permission to mirror scroll. Everything else works without it.");
+          return;
+        }
+        ewSaveSettings({ scrollTogether: true }, function () {
+          renderScroll(true);
+          say("Scroll together on — open the side panel or preview, then scroll either one; the other follows.");
+        });
+      });
+    });
+  });
   cookieFreeBtn.addEventListener("click", function () {
     ewLoadSettings(function (s) {
       var next = !s.cookieFreePreview;
@@ -112,7 +217,7 @@
     document.getElementById("unblockPill").textContent =
       enabled ? "● Unblock on" : "○ Unblock paused";
     document.getElementById("unblockPill").className =
-      "pill " + (enabled ? "ok" : "warn");
+      "pill small " + (enabled ? "ok" : "warn");
     toggleBtn.textContent = enabled ? "Pause unblock" : "Resume unblock";
   }
   toggleBtn.addEventListener("click", function () {

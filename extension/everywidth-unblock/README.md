@@ -1,4 +1,8 @@
-# Everywidth — Preview & Unblock (standalone v0.3.1)
+# Everywidth — Preview & Unblock (standalone v0.3.3)
+
+Live app: https://everywidth.starterdev.com
+(everywidth-xi.vercel.app remains as a fallback; detection and
+unblock cover both addresses.)
 
 Preview any page at phone, tablet, laptop and desktop widths **from the
 extension itself** — no Everywidth web tab needed. Sites that forbid
@@ -13,7 +17,7 @@ Generic for **any http/https site** — the 10 sites below are only the
 test matrix. Top-level browsing is never touched and no credentials
 are handled, read or sent.
 
-## The seven standalone features (new in v0.3.0)
+## The standalone features (v0.3.0, Scroll together in v0.3.2, bound capture in v0.3.3)
 
 1. **Preview current tab at every width** — toolbar popup, right-click
    page/link ("Preview this page/link at every width"), or
@@ -23,6 +27,9 @@ are handled, read or sent.
 2. **Side panel quick check** — `Alt+Shift+W` or the popup button.
    One width at a time beside the real tab (360/393/768/1024/1280),
    follows tab switches, unblock scope drops when the panel closes.
+   The popup itself is compact in v0.3.2: one primary Preview
+   action, an icon grid for the rest, a one-line same-profile note,
+   and Pause / Open web app always visible.
 3. **Presets, custom widths & breakpoint sweep** — Core trio / Launch
    check / Mobile only / Tablet + desktop / Breakpoint edges, any
    custom width 240–2560, rotate, and a 320→1920 sweep slider with
@@ -30,16 +37,47 @@ are handled, read or sent.
 4. **Sync scroll** — mirrors scroll position across frames. Asks for
    the optional `scripting` permission on the click; best-effort
    (some sites refuse injection).
-5. **Screenshots** — visible-area capture of the tab or workspace,
-   plus full-page scroll-and-stitch of the current tab (optional
-   `scripting`, 60-segment / 30,000px caps, scroll restored, sticky
-   elements may repeat). Download PNG or copy image.
+4b. **Scroll together (new in v0.3.2)** — in the side panel and the
+   standalone workspace, scrolling the live preview scrolls the real
+   tab too, and scrolling the real tab scrolls the preview —
+   proportionally, by percent of scrollable height, so a phone frame
+   and a desktop tab stay at the same place in the page. Wheel,
+   touch drag, keyboard and scrollbar all count (they all end in a
+   scroll event). Toggle in the popup, side panel, workspace or
+   Settings; the choice is persisted, the pill always shows the
+   state, and it pauses when the side panel stops following the
+   active tab. A loop guard means an applied position is never
+   relayed back. Needs the optional `scripting` permission (asked
+   on the toggle click); while on, a participant script is
+   registered for the previewed origin only and removed when the
+   mode turns off or the surface closes. Main-page scroll only —
+   custom inner scroll containers and cross-origin navigation
+   inside the preview are honest limits.
+5. **Screenshots + full-page shot (bound capture, fixed in v0.3.3)** —
+   visible-area capture of the tab or workspace, plus full-page
+   scroll-and-stitch of the tab you clicked on (optional `scripting`).
+   The click binds the capture to that exact tab/window/URL/title and
+   re-verifies it before, between and after segments: switching tabs
+   or navigating stops the capture instead of photographing the wrong
+   website. The previous capture is invalidated the moment a new one
+   starts, storage writes are checked (oversized PNGs re-encode to
+   JPEG instead of silently failing and leaving the old image on
+   screen), and the capture page only shows the capture named in its
+   address. Stitching downscales to fit canvas limits rather than
+   cropping the bottom on retina displays; inner scroll containers
+   are measured and cropped to; sticky/fixed elements hide after the
+   first segment; scroll position is always restored. Caps:
+   100 segments / 50,000 CSS px, labelled if hit. Progress shows on
+   the toolbar badge, the capture tab and the popup; cancel from the
+   popup or capture tab. Downloads are named
+   `everywidth-<host>-<path>-full-page-<date>-<time>.png`.
+   Mocked tests: `node --test tests/fullpage-capture.test.js`.
 6. **Privacy pack — same-profile session controls** — session warning
    badge (known account sites + opt-in cookie-*presence* check, values
    never read), cookie-free preview frames, per-site allowlist,
    Incognito preview, clear site data (confirmed, profile-wide), and a
    profile-wide third-party-cookie toggle. See the privacy section below.
-7. **Share/export + settings/privacy centre** — copy a web-app link
+7. **Share/export + settings/privacy centre** — open the same setup in the web app
    with the same URL/widths, copy a Markdown QA checklist, export
    setup/settings JSON; options page controls default preset, theme,
    unblock on/off, opt-in recents (off by default), and clear-data.
@@ -52,8 +90,8 @@ are handled, read or sent.
   in that tab / initiated by this extension. The surface holds a port
   open; closing it removes the rule. Nothing persists.
 - **Web app:** a dynamic rule managed by the background worker does the same only for
-  sub-frames initiated by Everywidth (everywidth-xi.vercel.app,
-  localhost, 127.0.0.1), honouring the allowlist/cookie-free settings
+  sub-frames initiated by Everywidth (everywidth.starterdev.com,
+  everywidth-xi.vercel.app fallback, localhost, 127.0.0.1), honouring the allowlist/cookie-free settings
   (`rules.json` documents its shape; no static rule bypasses them).
   Self-hosted origin? Add it to the dynamic rule's
   `initiatorDomains` in `background.js` + `content_scripts.matches`,
@@ -109,14 +147,15 @@ wholesale for frames that origin initiates.
    and unzip it — one folder with `manifest.json`, `rules.json`,
    `background.js`, `devices.js`, `content.js`, `ew.css`,
    `popup.html/js`, `preview.html/js`, `sidepanel.html/js`,
-   `options.html/js`, `capture.html/js`, `icons/`, `README.md`,
+   `scroll-together.js`, `options.html/js`, `capture.html/js`,
+   `icons/`, `README.md`,
    `PRIVACY.md`, `CHANGELOG.md`.
 2. Open `chrome://extensions`, enable **Developer mode**,
    **Load unpacked** → choose the unzipped folder.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.1.)
+   (Reloading Everywidth online also works — Auto detects v0.3.3.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.
@@ -131,7 +170,7 @@ Store installs update automatically (see packaging below).
 | `contextMenus`, commands | Right-click preview + `Alt+Shift+E/W`. |
 | `sidePanel` | Quick-check panel (Chrome 114+). |
 | `storage` | Settings (local) + current capture (session). |
-| `scripting` (optional) | Only when you enable sync scroll or full-page capture. |
+| `scripting` (optional) | Only when you enable sync scroll, Scroll together or full-page capture. |
 | `cookies` (optional) | Privacy pack: cookie-presence badge only — values/names never read, shown or stored. |
 | `browsingData` (optional) | Privacy pack: clear site data for a host you approve (profile-wide). |
 | `privacy` (optional) | Privacy pack: profile-wide third-party-cookie toggle in Settings. |

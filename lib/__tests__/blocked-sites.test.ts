@@ -28,7 +28,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.3.1");
+      expect(site.extensionNote).toContain("v0.3.3");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,9 +59,9 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth standalone extension MV3 package (v0.3.1)", () => {
+describe("Everywidth standalone extension MV3 package (v0.3.3)", () => {
   it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
-    expect(EXTENSION_VERSION).toBe("0.3.1");
+    expect(EXTENSION_VERSION).toBe("0.3.3");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
@@ -80,16 +80,19 @@ describe("Everywidth standalone extension MV3 package (v0.3.1)", () => {
       "options.js",
       "capture.html",
       "capture.js",
+      "scroll-together.js",
       "README.md",
       "PRIVACY.md",
       "CHANGELOG.md",
+      "capture-core.js",
+      "tests/fullpage-capture.test.js",
     ]);
     const manifest = JSON.parse(EXTENSION_FILES[0].content) as Record<
       string,
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.3.1");
+    expect(manifest.version).toBe("0.3.3");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
     expect(manifest.minimum_chrome_version).toBe("114");
     expect(manifest.icons).toMatchObject({ "128": "icons/icon128.png" });
@@ -126,6 +129,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.1)", () => {
     }[];
     expect(rules[0].condition.resourceTypes).toEqual(["sub_frame"]);
     expect(rules[0].condition.initiatorDomains).toEqual([
+      "everywidth.starterdev.com",
       "everywidth-xi.vercel.app",
       "localhost",
       "127.0.0.1",
@@ -157,7 +161,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.1)", () => {
     expect(all).toContain("netflix.com");
     expect(all).toContain("mobile Chrome/Safari");
     expect(all).toContain("any http/https site");
-    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.1");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.3");
     expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
     expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
     // v0.3.1 other preview tools: opt-in origin list, rule 2002 scoped
@@ -168,11 +172,16 @@ describe("Everywidth standalone extension MV3 package (v0.3.1)", () => {
     expect(all).toContain("ewExtraOriginDomains");
     const contentScripts = manifest.content_scripts as { matches: string[] }[];
     expect(contentScripts[0].matches).toEqual([
+      "https://everywidth.starterdev.com/*",
       "https://everywidth-xi.vercel.app/*",
       "http://localhost/*",
       "http://127.0.0.1/*",
     ]);
     expect(manifest).not.toHaveProperty("web_accessible_resources");
+    expect(manifest.homepage_url).toBe("https://everywidth.starterdev.com");
+    // v0.3.3: Scroll together + bound full-page capture.
+    expect(all).toContain("scroll-together");
+    expect(all).toContain("Scroll together");
   });
 
   it("zip entries include README + 4 PNG icons and form a valid zip", () => {

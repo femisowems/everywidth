@@ -11,6 +11,11 @@
     widths: EW_PRESETS.launch.widths.slice(),
     landscape: false,
     sync: false,
+    scrollTogether: false,
+    sourceTabId: (function () {
+      var n = parseInt(params.get("sourceTabId"), 10);
+      return isFinite(n) ? n : null;
+    })(),
     sweepW: 768,
     sweepPlaying: false,
     allowed: true
@@ -60,6 +65,7 @@
     });
     renderPresets(s.preset);
     renderCookieFree(s.cookieFreePreview);
+    if (s.scrollTogether) setScrollTogether(true, false);
     updateSessionPill();
     scoped.then(render);
   });
@@ -141,6 +147,7 @@
       iframe.src = state.url;
       iframe.addEventListener("load", function () {
         if (state.sync) injectSync();
+        if (state.scrollTogether) injectScrollFrames();
       });
       box.appendChild(iframe);
       card.appendChild(head); card.appendChild(box);
@@ -148,6 +155,7 @@
     });
     layout();
     renderSweep();
+    if (state.scrollTogether) startScroll();
   }
   function layout() {
     var avail = framesEl.clientWidth || 1200;
@@ -174,6 +182,9 @@
       sweepFrame.title = "Breakpoint sweep preview";
       sweepFrame.height = 720;
       sweepFrame.src = state.url;
+      sweepFrame.addEventListener("load", function () {
+        if (state.scrollTogether) injectScrollFrames();
+      });
       sweepView.appendChild(sweepFrame);
     }
     if (sweepFrame.src !== state.url) sweepFrame.src = state.url;
@@ -264,9 +275,131 @@
       }
       state.sync = true;
       btn.setAttribute("aria-pressed", "true");
+      if (state.scrollTogether) {
+        ewSaveSettings({ scrollTogether: false });
+        setScrollTogether(false, false);
+      }
       injectSync();
       say("Sync scroll on — scrolling one frame mirrors the others (best-effort; some sites refuse injection).");
     });
+  });
+
+
+  /* ---- Scroll together (v0.3.2) ----
+     Scrolling any preview frame scrolls the real tab this workspace
+     was opened from, and scrolling that tab scrolls every frame —
+     proportionally (percent of scrollable height), both ways, with
+     a loop guard in the participant script. Supersets Sync scroll,
+     so the two are mutually exclusive here. Persisted in settings;
+     needs the optional scripting permission (toggle click only).
+     If the workspace was opened by pasting a URL, we look for an
+     open tab showing that exact URL to pair with. */
+  var scrollOwner = chrome.runtime.connect({ name: "ew-scroll-together-owner" });
+  function renderScroll() {
+    var btn = document.getElementById("scrollBtn");
+    var pill = document.getElementById("scrollPill");
+    btn.setAttribute("aria-pressed", state.scrollTogether ? "true" : "false");
+    btn.textContent = state.scrollTogether
+      ? "⇅ Scroll together: on" : "⇅ Scroll together";
+    pill.textContent = state.scrollTogether
+      ? (typeof state.sourceTabId === "number"
+          ? "⇅ Scroll together on — paired with the real tab"
+          : "⇅ Scroll together on — frames only, no source tab found")
+      : "⇅ Scroll together off";
+    pill.className = "pill" + (state.scrollTogether ? " ok" : "");
+  }
+  function injectScrollFrames() {
+    if (!chrome.scripting || myTabId < 0) return;
+    chrome.scripting.executeScript({
+      target: { tabId: myTabId, allFrames: true },
+      files: ["scroll-together.js"]
+    }).catch(function () {});
+  }
+  function findSourceTab(done) {
+    if (typeof state.sourceTabId === "number") {
+      chrome.tabs.get(state.sourceTabId, function (tab) {
+        if (chrome.runtime.lastError || !tab) state.sourceTabId = null;
+        done();
+      });
+      return;
+    }
+    if (!state.url) { done(); return; }
+    chrome.tabs.query({ currentWindow: true }, function (tabs) {
+      var match = (tabs || []).filter(function (t) {
+        return t.id !== myTabId && t.url === state.url;
+      })[0];
+      if (match) state.sourceTabId = match.id;
+      done();
+    });
+  }
+  function startScroll() {
+    if (!state.scrollTogether || !state.url) return;
+    findSourceTab(function () {
+      renderScroll();
+      scrollOwner.postMessage({
+        type: "ew-scroll-together-start", surface: "workspace",
+        previewUrl: state.url, sourceUrl: state.url,
+        sourceTabId: state.sourceTabId, workspaceTabId: myTabId
+      });
+      injectScrollFrames();
+    });
+  }
+  function stopScroll() {
+    scrollOwner.postMessage({ type: "ew-scroll-together-stop" });
+  }
+  scrollOwner.onMessage.addListener(function (msg) {
+    if (!msg) return;
+    if (msg.type === "ew-scroll-together-started" && !msg.ok &&
+        state.scrollTogether)
+      say("Scroll together could not start (scripting permission or a page that refuses injection). Frames still preview normally.");
+    if (msg.type === "ew-scroll-together-source-gone") {
+      state.sourceTabId = null; renderScroll();
+      say("Scroll together: the real tab closed — frames now scroll together without it.");
+    }
+  });
+  function setScrollTogether(on, fromUser) {
+    state.scrollTogether = !!on;
+    renderScroll();
+    if (!on) { stopScroll(); return; }
+    if (state.sync) {
+      state.sync = false;
+      document.getElementById("syncBtn").setAttribute("aria-pressed", "false");
+    }
+    chrome.permissions.contains({ permissions: ["scripting"] }, function (granted) {
+      if (!granted) {
+        state.scrollTogether = false; renderScroll();
+        document.getElementById("scrollPill").textContent =
+          "⇅ Scroll together — tap the toggle to enable";
+        say("Scroll together is on in Settings but needs the scripting permission — tap ⇅ Scroll together to grant it.");
+        return;
+      }
+      startScroll();
+      if (fromUser)
+        say(typeof state.sourceTabId === "number"
+          ? "Scroll together on — scroll a frame or the real tab; everything follows by percent of page height."
+          : "Scroll together on — frames scroll together. Open the workspace from the real tab (popup / Alt+Shift+E) to pair with it too.");
+    });
+  }
+  document.getElementById("scrollBtn").addEventListener("click", function () {
+    if (state.scrollTogether) {
+      ewSaveSettings({ scrollTogether: false });
+      setScrollTogether(false, true);
+      say("Scroll together off — frames and the real tab scroll independently again.");
+      return;
+    }
+    chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
+      if (!granted) {
+        say("Scroll together needs the optional scripting permission to mirror scroll inside frames and the real tab. Everything else works without it.");
+        return;
+      }
+      ewSaveSettings({ scrollTogether: true });
+      setScrollTogether(true, true);
+    });
+  });
+  chrome.storage.onChanged.addListener(function (changes, area) {
+    if (area !== "local" || !changes.ewSettings) return;
+    var next = !!(changes.ewSettings.newValue || {}).scrollTogether;
+    if (next !== state.scrollTogether) setScrollTogether(next, false);
   });
 
   /* ---- privacy pack ---- */
@@ -375,17 +508,50 @@
     chrome.runtime.openOptionsPage();
   });
   document.getElementById("captureBtn").addEventListener("click", function () {
-    chrome.tabs.captureVisibleTab(null, { format: "png" }, function (dataUrl) {
-      if (chrome.runtime.lastError || !dataUrl) {
-        say("Capture failed: " + ((chrome.runtime.lastError || {}).message || "unknown"));
-        return;
-      }
-      chrome.storage.session.set({ ewCapture: {
-        dataUrl: dataUrl, url: state.url,
-        label: "Standalone workspace (visible area)",
-        at: new Date().toISOString()
-      } }, function () {
-        chrome.tabs.create({ url: chrome.runtime.getURL("capture.html") });
+    /* This photographs the WORKSPACE tab itself. It used to be
+       labelled with the previewed site's URL, so the capture page
+       claimed the image was that website. Label it as the
+       workspace, keep the previewed URL separate, invalidate any
+       previous capture first, and check the storage write. */
+    var id = "cap-ws-" + Date.now().toString(36);
+    var at = new Date().toISOString();
+    var base = { id: id, kind: "workspace", url: document.URL,
+                 title: document.title, previewUrl: state.url, at: at,
+                 label: "Standalone workspace (visible area)",
+                 warnings: [] };
+    chrome.storage.session.set({ ewCapture: Object.assign(
+      { status: "capturing", phase: "Capturing workspace",
+        progress: { done: 0, total: 1, pct: 0 } }, base) }, function () {
+      void chrome.runtime.lastError;
+      chrome.tabs.captureVisibleTab(null, { format: "png" }, function (dataUrl) {
+        if (chrome.runtime.lastError || !dataUrl) {
+          say("Capture failed: " + ((chrome.runtime.lastError || {}).message || "unknown"));
+          chrome.storage.session.set({ ewCapture: Object.assign(
+            { status: "error",
+              error: "Workspace capture failed. No image was saved." },
+            base) }, function () { void chrome.runtime.lastError; });
+          return;
+        }
+        var img = new Image();
+        img.onload = function () {
+          chrome.storage.session.set({ ewCapture: Object.assign(
+            { status: "done", dataUrl: dataUrl,
+              width: img.naturalWidth, height: img.naturalHeight,
+              filename: EwCaptureCore.filenameFor({
+                url: state.url || document.URL, kind: "workspace",
+                at: at, ext: "png" }) }, base) }, function () {
+            if (chrome.runtime.lastError) {
+              say("Capture too large to store (" +
+                chrome.runtime.lastError.message +
+                "). The previous capture was cleared; try a smaller window.");
+              return;
+            }
+            chrome.tabs.create({ url: chrome.runtime.getURL("capture.html") +
+              "?id=" + encodeURIComponent(id) });
+          });
+        };
+        img.onerror = function () { say("Capture failed to decode."); };
+        img.src = dataUrl;
       });
     });
   });
@@ -393,11 +559,12 @@
     navigator.clipboard.writeText(text).then(function () { say(okMsg); },
       function () { say("Copy failed — clipboard permission denied."); });
   }
-  document.getElementById("shareBtn").addEventListener("click", function () {
+  document.getElementById("webAppBtn").addEventListener("click", function () {
     if (!state.url) { say("Preview a URL first."); return; }
-    copyText("https://everywidth-xi.vercel.app/?url=" +
+    window.open("https://everywidth.starterdev.com/?url=" +
       encodeURIComponent(state.url) + "&widths=" + state.widths.join(","),
-      "Web-app link copied — it opens the same site and widths in Everywidth online.");
+      "_blank", "noopener");
+    say("Opened the same site and widths in Everywidth online.");
   });
   document.getElementById("qaBtn").addEventListener("click", function () {
     if (!state.url) { say("Preview a URL first."); return; }
@@ -406,13 +573,13 @@
       var d = dims(w);
       lines.push("- [ ] " + d.name + " (" + d.w + "×" + d.h + ") — layout, nav, tap targets, overflow");
     });
-    lines.push("", "Checked with Everywidth standalone v0.3.1 · " +
+    lines.push("", "Checked with Everywidth standalone v0.3.3 · " +
       new Date().toISOString().slice(0, 10));
     copyText(lines.join("\n"), "QA checklist copied as Markdown.");
   });
   document.getElementById("exportBtn").addEventListener("click", function () {
     var blob = new Blob([JSON.stringify({
-      app: "everywidth-standalone", version: "0.3.1",
+      app: "everywidth-standalone", version: "0.3.3",
       url: state.url, widths: state.widths, landscape: state.landscape,
       exportedAt: new Date().toISOString()
     }, null, 2)], { type: "application/json" });

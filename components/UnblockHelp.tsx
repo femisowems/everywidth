@@ -45,17 +45,17 @@ const FEATURES: [string, string, string][] = [
   [
     "1 · Preview current tab at every width",
     "Popup, right-click page/link (“Preview this page/link at every width”) and Alt+Shift+E open the standalone workspace (preview.html) with exact-viewport frames for the current tab or any pasted URL. No Everywidth tab needed — this is the standalone core.",
-    "In zip v0.3.0, carried in v0.3.1",
+    "In zip v0.3.0, carried in v0.3.3",
   ],
   [
     "2 · Side panel quick check",
     "Alt+Shift+W opens a panel beside the real tab: 360/393/768/1024/1280 widths, follows tab switches (pausable), reload, screenshot, jump to the full workspace. Scope drops when the panel closes.",
-    "In zip v0.3.0, carried in v0.3.1",
+    "In zip v0.3.0, carried in v0.3.3",
   ],
   [
     "3 · Presets, custom widths & breakpoint sweep",
     "Core trio / Launch check / Mobile only / Tablet + desktop / Breakpoint edges, custom 240–2560px frames, rotate, remove — plus a 320→1920 sweep slider with play and pin-this-width, mirroring the web workspace.",
-    "In zip v0.3.0, carried in v0.3.1",
+    "In zip v0.3.0, carried in v0.3.3",
   ],
   [
     "4 · Sync scroll",
@@ -65,17 +65,17 @@ const FEATURES: [string, string, string][] = [
   [
     "5 · Screenshots — visible + full-page",
     "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch of the current tab (optional scripting, 60-segment / 30,000px caps, scroll restored, sticky elements may repeat, DRM never appears). Download PNG or copy image; captures live in session storage only.",
-    "In zip v0.3.0, carried in v0.3.1",
+    "In zip v0.3.0, carried in v0.3.3",
   ],
   [
     "6 · Privacy pack — same-profile session controls",
     "Session warning badge (known account sites + opt-in cookie-presence check, values never read), cookie-free preview frames, per-site allowlist, Incognito preview, clear site data (confirmed, profile-wide), and a profile-wide third-party-cookie toggle. Details below — this answers “why am I logged into Google in the MacBook frame?”",
-    "In zip v0.3.0, carried in v0.3.1",
+    "In zip v0.3.0, carried in v0.3.3",
   ],
   [
     "7 · Share/export + settings & privacy centre",
     "Copy a web-app link with the same URL/widths, copy a Markdown QA checklist, export setup/settings JSON. Options page: default preset, theme, unblock on/off, opt-in recents (off by default, local only), clear stored data, permissions justified in plain language.",
-    "In zip v0.3.0, carried in v0.3.1",
+    "In zip v0.3.0, carried in v0.3.3",
   ],
 ];
 
@@ -126,7 +126,7 @@ export function UnblockHelp() {
     <>
       <section className="unblock-install" aria-labelledby="unblock-help-title">
         <h2 id="unblock-help-title">
-          Everywidth — Preview &amp; Unblock v0.3.1 (standalone) — install once, then it
+          Everywidth — Preview &amp; Unblock v0.3.3 (standalone) — install once, then it
           just works
         </h2>
         <p role="status">
@@ -165,15 +165,15 @@ export function UnblockHelp() {
         </ol>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.1 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.3 standalone)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.1"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.3"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.1 ↗
+            GitHub Release v0.3.3 ↗
           </a>
           <button type="button" className="btn ghost small" onClick={checkAgain}>
             Check again
@@ -214,13 +214,22 @@ export function UnblockHelp() {
           restore normal browser behaviour.{" "}
           <a href="#standalone-extension">Standalone plan + 7 new features ↓</a>
         </p>
+        <p>
+          <b>Scroll together</b> (v0.3.3): in the side panel and standalone
+          workspace, scrolling the preview scrolls the real tab — and scrolling
+          the real tab scrolls the preview — proportionally, by percent of page
+          height. v0.3.3 also ships the redesigned toolbar popup (one primary
+          Preview action, footer always visible) and fixes full-page capture
+          showing a stale previous site: capture is bound to the exact tab at
+          click, and tall pages downscale instead of cropping.
+        </p>
       </section>
 
       <article className="standalone" id="standalone-extension">
-        <span className="pill ok">Standalone v0.3.1 · in the zip now</span>
+        <span className="pill ok">Standalone v0.3.3 · in the zip now</span>
         <h3>Making the plugin standalone — what it took, and 7 new features</h3>
         <p className="sub">
-          <b>Short answer: yes, and v0.3.1 in the download above already is
+          <b>Short answer: yes, and v0.3.3 in the download above already is
           standalone.</b> v0.2.0 was a companion: it only stripped framing headers for
           frames this web page created, so without an Everywidth tab it did nothing.
           Standalone needed three things the companion never had: <b>its own surfaces</b>{" "}
@@ -316,7 +325,7 @@ export function UnblockHelp() {
         </p>
 
         <h4 className="standalone-subhead">
-          The 7 new features — implemented in v0.3.0, carried in the v0.3.1 zip
+          The 7 new features — implemented in v0.3.0, carried in the v0.3.3 zip
         </h4>
         <ol className="fix-list">
           {FEATURES.map(([title, body, status]) => (
@@ -371,7 +380,7 @@ export function UnblockHelp() {
               </li>
               <li>
                 <b>Own unblock scope:</b> extension pages aren&apos;t initiated by
-                everywidth-xi.vercel.app, so a static rule can&apos;t cover them. While a
+                everywidth.starterdev.com (or the everywidth-xi.vercel.app fallback), so a static rule can&apos;t cover them. While a
                 workspace/panel is open, the background worker holds a{" "}
                 <span className="mono">declarativeNetRequest</span> <b>session rule</b>{" "}
                 (sub-frames in that tab / initiated by this extension) and removes it when
@@ -478,7 +487,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.1 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.3 standalone)
           </button>
           {docButtons}
         </div>
@@ -509,7 +518,7 @@ export function UnblockHelp() {
         </p>
         <ol>
           <li>
-            Install/update the v0.3.1 zip above (replace the unpacked folder, then
+            Install/update the v0.3.3 zip above (replace the unpacked folder, then
             reload it at <span className="mono">chrome://extensions</span> — settings
             survive).
           </li>
@@ -582,15 +591,15 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.1 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.3 standalone)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.1"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.3"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.1 ↗
+            GitHub Release v0.3.3 ↗
           </a>
           {docButtons}
         </div>

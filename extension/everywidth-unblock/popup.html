@@ -3,50 +3,102 @@
 <title>Everywidth</title>
 <link rel="stylesheet" href="ew.css">
 <style>
-body{width:340px;padding:16px}
-.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* Popup v0.3.3 — quiet hierarchy, fits Chrome's 600px popup height
+   with the footer always visible: one primary action, a compact
+   icon grid for the rest, one-line session note, full-width URL. */
+body{width:344px;padding:14px 14px 12px;font-size:14px}
+.head{display:flex;align-items:center;gap:8px}
+.head h1{font-size:1.12rem}
 .head .spacer{flex:1}
-#current{margin:10px 0 2px;font-weight:700;overflow-wrap:anywhere}
-#currentUrl{margin:0;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.pill.small{padding:2px 9px;font-size:.74rem;white-space:nowrap}
+.icon-btn{flex:none;width:34px;height:34px;min-height:34px;border-radius:10px;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  display:inline-flex;align-items:center;justify-content:center;padding:0}
+.icon-btn:hover{color:var(--violet);border-color:var(--violet)}
+.version{color:var(--muted);font-size:.74rem;white-space:nowrap}
+.tab{margin-top:12px;padding:10px 12px;background:var(--surface);
+  border:1px solid var(--line);border-radius:12px}
+#current{margin:0;font-weight:700;font-size:.94rem;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#currentUrl{margin:1px 0 0;color:var(--muted);font-size:.8rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.session{margin:8px 2px 0;color:var(--amber);font-size:.78rem;font-weight:600;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stack{display:grid;gap:8px;margin-top:12px}
-.stack .btn{width:100%}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-form{display:flex;gap:8px;margin-top:14px}
-form input{flex:1;min-width:0}
-.foot{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;
-  display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-small{color:var(--muted)}
+.stack .btn.primary{width:100%;min-height:48px;font-size:.98rem;border-radius:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;min-height:56px;padding:7px 2px;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface);color:var(--ink);
+  font-size:.74rem;font-weight:700;line-height:1.15;text-align:center}
+.tile svg{color:var(--violet)}
+.tile:hover{border-color:var(--violet)}
+.tile[aria-pressed="true"]{background:var(--violet-soft);border-color:var(--violet);
+  color:var(--violet)}
+.tile:disabled{opacity:.45;cursor:default}
+form{display:flex;gap:7px;margin-top:10px}
+form input{flex:1;min-width:0;min-height:42px;font-size:.88rem}
+form .btn{min-height:42px;padding:8px 15px}
+#hint{margin:9px 2px 0;color:var(--muted);font-size:.78rem;line-height:1.45}
+.foot{margin-top:11px;border-top:1px solid var(--line);padding-top:10px;
+  display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.foot .btn{min-height:38px;font-size:.86rem}
 </style></head><body>
 <div class="head">
   <h1><span class="wm">Every<em>width</em></span></h1>
-  <span class="pill ok" id="unblockPill">● Unblock on</span>
-  <span class="spacer"></span><small>v0.3.1 · standalone</small>
+  <span class="pill ok small" id="unblockPill">● Unblock on</span>
+  <span class="spacer"></span>
+  <span class="version">v0.3.3</span>
+  <button class="icon-btn" id="optionsBtn" type="button" title="Settings &amp; privacy" aria-label="Settings and privacy">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+  </button>
 </div>
-<p style="margin:10px 0 0"><span class="pill warn" id="sessionPill" hidden>⚠ Same Chrome profile — may appear logged in</span></p>
-<p id="current">Current tab</p>
-<p id="currentUrl">Reading tab…</p>
+
+<div class="tab">
+  <p id="current">Current tab</p>
+  <p id="currentUrl">Reading tab…</p>
+</div>
+<p class="session" id="sessionPill" hidden>⚠ Same profile — may show you logged in</p>
+
 <div class="stack">
-  <button class="btn primary" id="previewBtn" type="button">Preview this page at every width</button>
-  <div class="grid2">
-    <button class="btn ghost" id="sideBtn" type="button">Side panel</button>
-    <button class="btn ghost" id="optionsBtn" type="button">Settings</button>
-    <button class="btn ghost" id="shotBtn" type="button">Screenshot tab</button>
-    <button class="btn ghost" id="fullBtn" type="button">Full-page shot</button>
-    <button class="btn ghost" id="incognitoBtn" type="button">Incognito preview</button>
-    <button class="btn ghost" id="cookieFreeBtn" type="button" aria-pressed="false">Cookie-free frames</button>
+  <button class="btn primary" id="previewBtn" type="button">Preview at every width</button>
+  <div class="grid3">
+    <button class="tile" id="sideBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
+      Side panel</button>
+    <button class="tile" id="shotBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      Screenshot</button>
+    <button class="tile" id="fullBtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></svg>
+      Full page</button>
+    <button class="tile" id="scrollBtn" type="button" aria-pressed="false"
+      title="Scroll together: scrolling the preview scrolls the real tab, and vice versa. Applies in the side panel and workspace.">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v18M4 7l4-4 4 4M4 17l4 4 4-4M16 3v18M12 7l4-4 4 4M12 17l4 4 4-4" transform="translate(0 0) scale(.92)"/></svg>
+      Scroll together</button>
+    <button class="tile" id="cookieFreeBtn" type="button" aria-pressed="false"
+      title="Cookie-free frames: preview logged-out; normal tabs keep their cookies">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg>
+      Cookie-free</button>
+    <button class="tile" id="incognitoBtn" type="button"
+      title="Incognito preview: separate cookie jar, no session carry-over">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+      Incognito</button>
   </div>
 </div>
+
 <form id="urlForm">
-  <input type="text" id="urlInput" placeholder="Or paste any URL / localhost:5173"
+  <input type="text" id="urlInput" placeholder="URL or localhost:5173"
     autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="URL to preview">
   <button class="btn" type="submit">Preview</button>
 </form>
-<p class="muted" id="hint" role="status" style="font-size:.86rem">
-  Shortcut: <span class="mono">Alt+Shift+E</span> previews the current tab.
-  Right-click any page or link for the same. No Everywidth tab needed.</p>
+<p id="hint" role="status">Alt+Shift+E previews this tab · Alt+Shift+W opens the side panel.</p>
+<button class="btn ghost small" id="captureCancelBtn" type="button" hidden
+  style="width:100%;margin-top:8px">Cancel capture</button>
+
 <div class="foot">
   <button class="btn ghost small" id="toggleBtn" type="button">Pause unblock</button>
-  <a class="btn ghost small" href="https://everywidth-xi.vercel.app" target="_blank" rel="noreferrer">Open web app</a>
+  <a class="btn ghost small" href="https://everywidth.starterdev.com" target="_blank" rel="noreferrer">Open web app ↗</a>
 </div>
 <script src="devices.js"></script>
 <script src="popup.js"></script>
