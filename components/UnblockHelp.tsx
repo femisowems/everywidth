@@ -45,17 +45,17 @@ const FEATURES: [string, string, string][] = [
   [
     "1 · Preview current tab at every width",
     "Popup, right-click page/link (“Preview this page/link at every width”) and Alt+Shift+E open the standalone workspace (preview.html) with exact-viewport frames for the current tab or any pasted URL. No Everywidth tab needed — this is the standalone core.",
-    "In zip v0.3.0, carried in v0.3.3",
+    "In zip v0.3.0, carried in v0.3.4",
   ],
   [
     "2 · Side panel quick check",
     "Alt+Shift+W opens a panel beside the real tab: 360/393/768/1024/1280 widths, follows tab switches (pausable), reload, screenshot, jump to the full workspace. Scope drops when the panel closes.",
-    "In zip v0.3.0, carried in v0.3.3",
+    "In zip v0.3.0, carried in v0.3.4",
   ],
   [
     "3 · Presets, custom widths & breakpoint sweep",
     "Core trio / Launch check / Mobile only / Tablet + desktop / Breakpoint edges, custom 240–2560px frames, rotate, remove — plus a 320→1920 sweep slider with play and pin-this-width, mirroring the web workspace.",
-    "In zip v0.3.0, carried in v0.3.3",
+    "In zip v0.3.0, carried in v0.3.4",
   ],
   [
     "4 · Sync scroll",
@@ -65,17 +65,17 @@ const FEATURES: [string, string, string][] = [
   [
     "5 · Screenshots — visible + full-page",
     "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch of the current tab (optional scripting, 60-segment / 30,000px caps, scroll restored, sticky elements may repeat, DRM never appears). Download PNG or copy image; captures live in session storage only.",
-    "In zip v0.3.0, carried in v0.3.3",
+    "In zip v0.3.0, carried in v0.3.4",
   ],
   [
     "6 · Privacy pack — same-profile session controls",
     "Session warning badge (known account sites + opt-in cookie-presence check, values never read), cookie-free preview frames, per-site allowlist, Incognito preview, clear site data (confirmed, profile-wide), and a profile-wide third-party-cookie toggle. Details below — this answers “why am I logged into Google in the MacBook frame?”",
-    "In zip v0.3.0, carried in v0.3.3",
+    "In zip v0.3.0, carried in v0.3.4",
   ],
   [
     "7 · Share/export + settings & privacy centre",
     "Copy a web-app link with the same URL/widths, copy a Markdown QA checklist, export setup/settings JSON. Options page: default preset, theme, unblock on/off, opt-in recents (off by default, local only), clear stored data, permissions justified in plain language.",
-    "In zip v0.3.0, carried in v0.3.3",
+    "In zip v0.3.0, carried in v0.3.4",
   ],
 ];
 
@@ -126,7 +126,7 @@ export function UnblockHelp() {
     <>
       <section className="unblock-install" aria-labelledby="unblock-help-title">
         <h2 id="unblock-help-title">
-          Everywidth — Preview &amp; Unblock v0.3.3 (standalone) — install once, then it
+          Everywidth — Preview &amp; Unblock v0.3.4 (standalone) — install once, then it
           just works
         </h2>
         <p role="status">
@@ -165,15 +165,15 @@ export function UnblockHelp() {
         </ol>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.3 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.3"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.4"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.3 ↗
+            GitHub Release v0.3.4 ↗
           </a>
           <button type="button" className="btn ghost small" onClick={checkAgain}>
             Check again
@@ -226,10 +226,10 @@ export function UnblockHelp() {
       </section>
 
       <article className="standalone" id="standalone-extension">
-        <span className="pill ok">Standalone v0.3.3 · in the zip now</span>
+        <span className="pill ok">Standalone v0.3.4 · in the zip now</span>
         <h3>Making the plugin standalone — what it took, and 7 new features</h3>
         <p className="sub">
-          <b>Short answer: yes, and v0.3.3 in the download above already is
+          <b>Short answer: yes, and v0.3.4 in the download above already is
           standalone.</b> v0.2.0 was a companion: it only stripped framing headers for
           frames this web page created, so without an Everywidth tab it did nothing.
           Standalone needed three things the companion never had: <b>its own surfaces</b>{" "}
@@ -325,7 +325,7 @@ export function UnblockHelp() {
         </p>
 
         <h4 className="standalone-subhead">
-          The 7 new features — implemented in v0.3.0, carried in the v0.3.3 zip
+          The 7 new features — implemented in v0.3.0, carried in the v0.3.4 zip
         </h4>
         <ol className="fix-list">
           {FEATURES.map(([title, body, status]) => (
@@ -487,7 +487,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.3 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
           </button>
           {docButtons}
         </div>
@@ -502,13 +502,22 @@ export function UnblockHelp() {
       </article>
 
       <article className="standalone" id="other-preview-tools">
-        <span className="pill ok">New in v0.3.1 · opt-in · quiet, not hidden</span>
-        <h3>Use Unblock with responsivetesttool.com — or any preview tool — quietly</h3>
+        <span className="pill ok">Top presets in v0.3.4 · opt-in · quiet, not hidden</span>
+        <h3>Use Unblock with Screenfly, responsivetesttool.com — or any preview tool — quietly</h3>
         <p className="sub">
           <b>Yes — generically, and only when you enable it.</b> Extension Settings
-          gains an <b>Other preview tools</b> origin list, prefilled with{" "}
-          <span className="mono">responsivetesttool.com</span> as the example and{" "}
-          <b>off by default</b> (the prefill does nothing until you tick it). Enable
+          gains an <b>Other preview tools</b> origin list, prefilled with the
+          top presets — <span className="mono">screenfly.org</span>,{" "}
+          <span className="mono">responsivetesttool.com</span>,{" "}
+          <span className="mono">amiresponsive.co.uk</span>,{" "}
+          <span className="mono">mobileviewer.io</span>,{" "}
+          <span className="mono">toolgrid.io</span> and{" "}
+          <span className="mono">stylizecode.com</span> (each checked live
+          Dec 17, 2026: its preview iframe is initiated by that domain;
+          subdomains count) — and <b>off by default</b> (the prefill does
+          nothing until you tick it; updating never expands a list you
+          already saved — <b>Add top presets</b> in Settings merges them
+          in). Enable
           it, save, reload that tool’s tab, and header-blocked sites should load live
           in its device frames — the same local header stripping, scoped to sub-frames{" "}
           <b>initiated by</b> the origins you list. Any preview-tool origin works the
@@ -518,16 +527,16 @@ export function UnblockHelp() {
         </p>
         <ol>
           <li>
-            Install/update the v0.3.3 zip above (replace the unpacked folder, then
+            Install/update the v0.3.4 zip above (replace the unpacked folder, then
             reload it at <span className="mono">chrome://extensions</span> — settings
             survive).
           </li>
           <li>
             Open extension <b>Settings</b> →{" "}
             <b>Other preview tools — quiet unblock (opt-in)</b> → tick{" "}
-            <b>Unblock frames initiated by these preview-tool origins</b> (keep{" "}
-            <span className="mono">responsivetesttool.com</span>, or add your own
-            origins, one per line) → <b>Save</b>.
+            <b>Unblock frames initiated by these preview-tool origins</b> (keep
+            the presets, trim them, or add your own origins, one per line) →{" "}
+            <b>Save</b>.
           </li>
           <li>
             Reload{" "}
@@ -584,6 +593,22 @@ export function UnblockHelp() {
             the request shape rule 2002 targets.
           </li>
           <li>
+            <b>Presets checked Dec 17, 2026:</b> Screenfly and
+            responsivetesttool.com confirmed live with Unblock on (Screenfly
+            needs the full <span className="mono">https://</span> URL —{" "}
+            <span className="mono">http://</span> previews stay blank);
+            Am I Responsive serves four device iframes from its apex;
+            MobileViewer, ToolGrid and Stylize Code serve their responsive
+            testers from <span className="mono">www</span> (covered, since{" "}
+            <span className="mono">initiatorDomains</span> matches subdomains).
+            Two candidates were deliberately not preset:{" "}
+            <span className="mono">responsivedesignchecker.com</span> retired
+            its preview feature in 2026, and{" "}
+            <span className="mono">viewportresizer.com</span> is a parked
+            “Coming Soon” page — type either in manually if it ever serves a
+            preview again.
+          </li>
+          <li>
             <b>Remaining check:</b> real-Chrome verification with the opt-in enabled
             (steps above; unticking should bring the refusal back). That pass is
             deliberately not faked.
@@ -591,15 +616,15 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.3 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.3"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.4"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.3 ↗
+            GitHub Release v0.3.4 ↗
           </a>
           {docButtons}
         </div>

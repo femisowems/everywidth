@@ -1,5 +1,32 @@
 # Everywidth extension changelog
 
+## v0.3.4 — Dec 17, 2026 (top preview-tool presets)
+
+- **Other preview tools gets top presets, still opt-in and off by
+  default.** Fresh installs prefill `screenfly.org`,
+  `responsivetesttool.com`, `amiresponsive.co.uk`, `mobileviewer.io`,
+  `toolgrid.io` and `stylizecode.com` instead of the single
+  responsivetesttool.com example. Each was checked live Dec 17, 2026:
+  the tool's preview iframe is initiated by that domain (apex for
+  Screenfly / responsivetesttool / Am I Responsive; `www` for
+  MobileViewer / ToolGrid's responsive tester / Stylize Code's
+  responsive tester — `initiatorDomains` matches subdomains, so the
+  bare domain covers both). Screenfly + responsivetesttool were also
+  confirmed live with Unblock on (use full `https://` URLs on
+  Screenfly; `http://` previews stay blank there).
+- **Not preset, deliberately:** `responsivedesignchecker.com` retired
+  its preview feature in 2026 (no iframe to unblock) and
+  `viewportresizer.com` is a parked "Coming Soon" page — presetting a
+  parked domain would hand wholesale CSP removal to whoever owns it
+  next. Either can still be typed in manually.
+- **Existing lists are never expanded automatically.** If you already
+  saved origins (especially with the toggle on), updating changes
+  nothing; Settings gains an explicit **Add top presets** button that
+  merges the presets into your list when you click it.
+- No new permissions, no rule-shape change (still dynamic rule 2002,
+  `sub_frame` only, initiator-scoped), no content script on those
+  sites — quiet there, not hidden, exactly as v0.3.1.
+
 ## v0.3.3 — Dec 17, 2026 (full-page shot: wrong/previous website + partial image)
 
 - **Root cause:** capture requests carried no tab identity, so the

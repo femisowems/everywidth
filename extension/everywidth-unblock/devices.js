@@ -1,4 +1,4 @@
-/* exported EW_PRESETS, ewDeviceForWidth, ewNormalizeUrl, ewHostOf, ewRememberUrl, ewKnownAccountHost, ewHostAllowed, ewNormalizeOriginDomain, ewExtraOriginDomains */
+/* exported EW_PRESETS, EW_PREVIEW_TOOL_PRESETS, ewDeviceForWidth, ewNormalizeUrl, ewHostOf, ewRememberUrl, ewKnownAccountHost, ewHostAllowed, ewNormalizeOriginDomain, ewExtraOriginDomains */
 /* Everywidth standalone — shared device presets + URL helpers.
    Loaded by popup, preview workspace, side panel and options.
    No network calls, no page content is read here. */
@@ -21,6 +21,28 @@ var EW_PRESETS = {
   wide:   { label: "Tablet + desktop", widths: [768, 820, 1280, 1440, 1920] },
   edges:  { label: "Breakpoint edges", widths: [639, 640, 767, 768, 1023, 1024, 1279, 1280] }
 };
+/* Top preview-tool presets for Other preview tools (v0.3.4).
+   Each origin was checked live on Dec 17, 2026: the tool page loads
+   the previewed site in an iframe initiated by this domain (apex for
+   screenfly / responsivetesttool / amiresponsive; www subdomain for
+   mobileviewer / toolgrid / stylizecode — declarativeNetRequest
+   initiatorDomains matches subdomains of a listed domain, so the
+   bare domain covers both). Two candidates were deliberately NOT
+   preset: responsivedesignchecker.com retired its preview feature
+   in 2026 (no iframe), and viewportresizer.com is a parked
+   "Coming Soon" page — presetting a parked domain would hand CSP
+   removal to whoever owns it next. Both can still be typed in
+   manually. Presets are inert until the opt-in toggle is turned on,
+   and existing saved lists are never expanded automatically —
+   Settings has an explicit "Add top presets" button for that. */
+var EW_PREVIEW_TOOL_PRESETS = [
+  "screenfly.org",
+  "responsivetesttool.com",
+  "amiresponsive.co.uk",
+  "mobileviewer.io",
+  "toolgrid.io",
+  "stylizecode.com"
+];
 function ewDeviceForWidth(w) {
   for (var i = 0; i < EW_DEVICES.length; i++)
     if (EW_DEVICES[i].w === w) return EW_DEVICES[i];
@@ -54,8 +76,9 @@ function ewDefaults() {
                                    other preview tools you list below.
                                    Off by default — nothing changes on
                                    those sites until you turn this on. */
-    extraOrigins: ["responsivetesttool.com"], /* prefilled example only;
-                                   inert while the toggle above is off */
+    extraOrigins: EW_PREVIEW_TOOL_PRESETS.slice(), /* top presets,
+                                   prefilled only; inert while the
+                                   toggle above is off */
     sessionBadge: false,      /* optional cookies permission, presence only */
     scrollTogether: false     /* Scroll together: preview <-> real tab,
                                  proportional. Off by default; needs the
@@ -111,8 +134,8 @@ function ewHostAllowed(host, settings) {
 }
 
 /* ---- other preview tools (opt-in initiator origins) ----
-   A user-enabled list of preview-tool origins (e.g.
-   responsivetesttool.com) whose sub-frames may be unblocked, exactly
+   A user-enabled list of preview-tool origins (top presets above,
+   or any origin the user types) whose sub-frames may be unblocked, exactly
    like Everywidth's own frames. Generic: any origin the user types.
    Quiet by construction — a declarativeNetRequest rule only; no
    content script, DOM or UI is injected into those sites. Quiet is

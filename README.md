@@ -13,11 +13,11 @@ Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
 [![No sign-up](https://img.shields.io/badge/No_sign--up-6d28d9)](https://everywidth.starterdev.com)
 [![Phones to desktops](https://img.shields.io/badge/Phones_%E2%86%92_desktops-6d28d9)](https://everywidth.starterdev.com)
 [![Live preview](https://img.shields.io/badge/Live_preview-6d28d9)](https://everywidth.starterdev.com)
-[![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.3)
+[![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
 [![Open source](https://img.shields.io/badge/Open_source-171225)](https://github.com/femisowems/everywidth)
 
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
-[Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.3)
+[Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
 
 
 </div>
@@ -66,6 +66,10 @@ Everywidth tab needed:
   inside Everywidth frames (or preview tools you explicitly
   enable), only while a preview surface is open. Top-level
   browsing is never touched.
+- **Other preview tools (opt-in)**: use Unblock quietly inside
+  Screenfly, responsivetesttool.com, Am I Responsive, MobileViewer,
+  ToolGrid or Stylize Code — top presets prefilled in Settings, off
+  by default, no Everywidth UI injected there.
 - **Privacy pack**: cookie-free preview frames, per-site
   allowlist, session warning badge, Incognito preview.
 - Visible + full-page screenshots, share/export, settings.
@@ -73,7 +77,7 @@ Everywidth tab needed:
 ### Install (desktop Chrome / Edge / Brave)
 
 1. Download `everywidth-unblock.zip` from the
-   [latest release](https://github.com/femisowems/everywidth/releases/tag/v0.3.3)
+   [latest release](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
    and unzip it.
 2. Open `chrome://extensions`, enable **Developer mode**, choose
    **Load unpacked**, and pick the unzipped folder.
