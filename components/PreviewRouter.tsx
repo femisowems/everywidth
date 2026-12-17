@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   EXTENSION_FILES,
+  extensionZipEntries,
   ROUTER_MODES,
   effectiveRouterMode,
   isLocalRouterHost,
@@ -14,6 +15,7 @@ import {
 import { useEverywidthStore } from "@/lib/store";
 import { showWhyButtons } from "@/lib/blocked";
 import type { RouterMode } from "@/lib/types";
+import { createZipBlob } from "@/lib/zip";
 import { useCapture } from "./Capture";
 import { copyText, useToasts } from "./Toasts";
 
@@ -36,14 +38,25 @@ interface EmbedCheckResponse {
   message?: string;
 }
 
-function downloadText(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
+function downloadBlob(filename: string, blob: Blob) {
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = objectUrl;
   anchor.download = filename;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
+function downloadText(filename: string, content: string, mime: string) {
+  downloadBlob(filename, new Blob([content], { type: mime }));
+}
+
+/** One-click zip of the exact prototype files (generated locally). */
+function downloadExtensionZip() {
+  downloadBlob(
+    "everywidth-unblock.zip",
+    createZipBlob(extensionZipEntries()),
+  );
 }
 
 export function PreviewRouter() {
@@ -340,21 +353,27 @@ export function PreviewRouter() {
         {effective === "screenshot" && (
           <>
             <p>
-              <b>Screenshot mode.</b>{" "}
+              <b>Screenshot mode — two different routes.</b>{" "}
               {mode === "demo"
                 ? "The demo page renders directly, so captures here are exact; load a blocked site to see the guided flow. "
                 : ""}
-              Built for sites that block embedding. Exact-width images come from a
-              headless-browser service (<span className="mono">POST /api/screenshot</span>);
-              that service is <b>not configured on this deployment</b> (it answers{" "}
-              <span className="mono">service-required</span>), so frames hold labelled
-              placeholders and capture runs guided instead of faking screenshots.
+              <b>#3 Screenshot / headless service</b> is{" "}
+              <b>server-rendered at exact device widths — no user scrolling</b>, no tab
+              sharing, and it works best on mobile (images in frames, export/share from
+              the phone). That service (<span className="mono">POST /api/screenshot</span>)
+              is <b>not configured on this deployment</b> (it answers{" "}
+              <span className="mono">service-required</span>), so no image is faked.
             </p>
             <p>
-              Guided flow: open the original in its own tab, start guided capture, share{" "}
-              <b>that tab</b> in the browser picker, scroll it one screen at a time (switch
-              back here to capture each next segment), then stitch and export PNG / JPG /
-              WebP / PDF. Guided images are labelled guided — not exact device viewports.
+              <b>#4 Guided tab capture</b> works today and is different:{" "}
+              <b>you open the real site in another tab/window and scroll it yourself</b>{" "}
+              one screen at a time; Everywidth stitches the segments you capture and
+              shows/exports one image (PNG / JPG / WebP / PDF), labelled guided. It does{" "}
+              <b>not</b> live-render that tab inside every device frame simultaneously —
+              frames stay labelled placeholders and the image is at that tab&apos;s own
+              size, not exact device viewports. On mobile guided capture is limited by
+              tab switching and display-capture support; desktop Chrome is usually
+              recommended.
             </p>
             <div className="btnrow">
               {mode === "url" && url && (
@@ -367,7 +386,7 @@ export function PreviewRouter() {
                 className="btn small"
                 onClick={() => capture.captureFullPageFocused()}
               >
-                2 · Guided full-page capture
+                2 · Guided capture — you scroll the real tab
               </button>
               <button
                 type="button"
@@ -389,22 +408,77 @@ export function PreviewRouter() {
               <b>Extension unblock.</b> A separate companion install — not part of the web
               page. <b>Everywidth Unblock</b> removes{" "}
               <span className="mono">X-Frame-Options</span> / CSP framing rules locally in
-              your browser, only for sub-frame requests initiated by Everywidth, so blocked
-              sites preview live. Nothing is stripped for other sites or other people.
+              your browser for <b>any http/https site</b> framed by Everywidth — generic,
+              not a 10-site allowlist (the 10 below are only the test matrix) — only for
+              sub-frame requests initiated by Everywidth, so blocked sites preview live.
+              Top-level browsing is never touched, no credentials are handled, and
+              nothing is stripped for other initiators or other people.
             </p>
             <p>
-              Status:{" "}
+              Status (detection handshake):{" "}
               <b>
                 {extensionDetected
                   ? `detected${extensionVersion ? ` · v${extensionVersion}` : ""} — frames should load live.`
                   : "not detected in this browser yet."}
               </b>{" "}
-              {!extensionDetected &&
-                "Install the prototype: download the four files into one folder, open chrome://extensions, enable Developer mode, Load unpacked, then reload frames."}
+              Header stripping is scoped:{" "}
+              <span className="mono">declarativeNetRequest</span> removes{" "}
+              <span className="mono">X-Frame-Options</span> /{" "}
+              <span className="mono">Content-Security-Policy</span> only for{" "}
+              <span className="mono">sub_frame</span> requests initiated by Everywidth
+              (production, localhost, 127.0.0.1; add a self-hosted/artifact-preview
+              origin to <span className="mono">initiatorDomains</span> + content-script
+              matches if needed — Chrome allows no wildcard initiators).
+            </p>
+            <ol className="ext-steps">
+              <li>
+                <b>Download everywidth-unblock.zip</b> (v0.2.0) below and unzip it — you
+                get one folder with manifest, rules, scripts, popup, options, icons and README.
+              </li>
+              <li>
+                In <b>desktop Chrome</b> open <span className="mono">chrome://extensions</span>,
+                enable <b>Developer mode</b> (top right).
+              </li>
+              <li>
+                <b>Load unpacked</b> → choose the unzipped folder. (Edge/Brave: same flow
+                via their extensions page. Not available in mobile Chrome/Safari;
+                Android Firefox/Kiwi only where supported.)
+              </li>
+              <li>
+                Come back here, tap <b>Check again</b> — status should flip to{" "}
+                <b>detected · v0.2.0</b> — then <b>Reload frames</b>.
+              </li>
+              <li>
+                Test the 10 blocked sites from the{" "}
+                <a href="#blocked-fixes">per-site cards below</a> (Extension route each):
+                github, google, wakewater, youtube, facebook, instagram, x, linkedin,
+                netflix, apple. Expect the public page live in frames.
+              </li>
+            </ol>
+            <p>
+              Impossible cases (record, don&apos;t work around): login/auth and
+              third-party cookies, consent/bot checks, DRM video (Netflix/YouTube
+              playback), CSP beyond framing, service workers / strict site policies,
+              and mobile browsers (no install in mobile Chrome/Safari). Removing CSP
+              wholesale is broad — narrow before any public release. Popup toggles the
+              ruleset; options page documents scope/privacy; disable or remove the
+              extension to restore normal browser behaviour.
             </p>
             <div className="btnrow">
-              <button type="button" className="btn small" onClick={checkExtension}>
-                Check again
+              <button
+                type="button"
+                className="btn small"
+                onClick={() => {
+                  downloadExtensionZip();
+                  toast(
+                    "everywidth-unblock.zip downloaded — unzip, then chrome://extensions → Developer mode → Load unpacked.",
+                  );
+                }}
+              >
+                ⬇ Download everywidth-unblock.zip (v0.2.0)
+              </button>
+              <button type="button" className="btn ghost small" onClick={checkExtension}>
+                Check again (handshake)
               </button>
               <button type="button" className="btn ghost small" onClick={reloadAll}>
                 Reload frames

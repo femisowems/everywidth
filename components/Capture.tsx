@@ -279,7 +279,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       // Screenshot mode frames are placeholders by design; capturing one
       // would photograph the placeholder. Point at guided capture.
       throw new Error(
-        "Screenshot mode frames are placeholders — use Guided full-page capture (share the original site's tab), or switch to Live iframe / Extension unblock first.",
+        "Screenshot mode frames are placeholders — use Guided tab capture (you scroll the real site in another tab/window; Everywidth stitches — it does not live-render that tab in every frame), or switch to Live iframe / Extension unblock first. Server-rendered exact widths need the headless service (service-required).",
       );
     } else if (store.mode === "url" && effectiveMode === "proxy") {
       throw new Error(
@@ -517,10 +517,15 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
             percent: 0,
             message: guidedExternal
               ? `${segments} segment${segments === 1 ? "" : "s"} captured from the shared tab. ` +
-                "Switch to the original site's tab, scroll it down about one screen, switch " +
-                "back here and capture the next segment — or finish to stitch what you have. " +
-                "Guided images show that tab at its own size, not an exact device viewport, " +
-                "and sticky headers repeat per segment."
+                "Switch to the original site's tab/window, scroll it yourself down about " +
+                "one screen, switch back here and capture the next segment — or finish to " +
+                "stitch what you have. Guided capture does not live-render that tab inside " +
+                "every device frame simultaneously; the stitched image shows that tab at " +
+                "its own size, not an exact device viewport, and sticky headers repeat " +
+                "per segment. On mobile this is limited by tab switching/display-capture " +
+                "support — desktop Chrome is usually recommended; server-rendered " +
+                "Screenshot/headless (no scrolling) is the mobile-friendly route once " +
+                "configured."
               : `${segments} segment${segments === 1 ? "" : "s"} captured. Browsers cannot scroll ` +
                 "a cross-origin frame for you: scroll inside the frame down about one screen " +
                 "(click it, then PageDown), then capture the next segment — or finish to stitch " +
@@ -553,10 +558,12 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           : Math.round(stitch.height / Math.max(0.01, pxPerCssPx));
         if (guidedExternal) {
           notes.push(
-            "Screenshot mode guided capture: segments came from the original site's tab " +
-              "you shared, at that tab's own size — labelled guided, not an exact device " +
-              "viewport. Exact-width images need the headless screenshot service " +
-              "(POST /api/screenshot, currently service-required).",
+            "Guided tab capture (#4): you scrolled the real site in another tab/window " +
+              "and Everywidth stitched the segments — it did not live-render that tab " +
+              "inside every device frame simultaneously. Image is at that tab's own " +
+              "size, labelled guided, not an exact device viewport. Exact-width images " +
+              "need the server-rendered headless screenshot service (#3, no user " +
+              "scrolling; POST /api/screenshot, currently service-required).",
           );
         }
         notes.push(

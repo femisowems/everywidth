@@ -98,11 +98,16 @@ describe("router persistence", () => {
 });
 
 describe("extension prototype + screenshot contract", () => {
-  it("ships four scoped prototype files with a handshake", () => {
+  it("ships the scoped MV3 package with a handshake", () => {
     expect(EXTENSION_FILES.map((file) => file.filename)).toEqual([
       "manifest.json",
       "rules.json",
       "content.js",
+      "background.js",
+      "popup.html",
+      "popup.js",
+      "options.html",
+      "options.js",
       "everywidth-unblock-README.md",
     ]);
     const rules = JSON.parse(EXTENSION_FILES[1].content) as {

@@ -48,7 +48,7 @@ export function UrlBar() {
       result.isLocal
         ? `Previewing ${result.host} — your dev server, at every width.`
         : effective === "screenshot"
-          ? `${result.host} blocks embedding — routed to Screenshot mode (guided capture ready).`
+          ? `${result.host} blocks embedding — routed to Screenshot mode (guided tab capture ready: you scroll the real tab).`
           : effective === "proxy"
             ? `${result.host} · Proxy experimental is gated — frames show the gate, not a fake preview.`
             : `Previewing ${result.host} at every width (${routerModeLabel(effective)}).`,
@@ -156,9 +156,13 @@ export function UrlBar() {
             website can override that browser security rule from a normal web page. Use “Open original”,
             preview a staging or localhost copy, or relax the header on your own dev server. The
             preview-mode router above handles this honestly: <b>Auto route</b> sends blocked sites to{" "}
-            <b>Screenshot</b> mode, <b>Extension unblock</b> strips those headers locally in your own
-            browser if you install the companion, and <b>Proxy</b> stays experimental and off by
-            default. Everywidth labels slow-or-blocked frames instead of faking a preview,
+            <b>Screenshot</b> mode (server-rendered exact widths once the headless service
+            is configured — no user scrolling, best on mobile; guided tab capture today,
+            where you scroll the real tab in another tab/window and Everywidth stitches —
+            not live in every frame, and limited on mobile), <b>Extension unblock</b>{" "}
+            strips those headers locally in your own browser if you install the companion
+            (not in mobile Chrome/Safari), and <b>Proxy</b> stays experimental and off by
+            default. <a href="#blocked-fixes">10 blocked sites · fixes &amp; mobile guidance</a>. Everywidth labels slow-or-blocked frames instead of faking a preview,
             explains why in a popup once per site, and keeps a <b>Why?</b> button on each
             affected frame to reopen that explanation.
             {showWhyButtons({ mode, verdict: verdictStatus, anySlow }) && (
