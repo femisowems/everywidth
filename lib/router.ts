@@ -100,6 +100,7 @@ export const EMBED_KNOWN: Record<
     xfo: "(none)",
     fa: "(none — CSP is upgrade-insecure-requests only)",
   },
+  "everywidth.starterdev.com": { verdict: "embeddable", xfo: "(none)", fa: "(none)" },
   "everywidth-xi.vercel.app": { verdict: "embeddable", xfo: "(none)", fa: "(none)" },
   "en.wikipedia.org": {
     verdict: "embeddable",

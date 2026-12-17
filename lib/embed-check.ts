@@ -58,7 +58,7 @@ export class EmbedCheckError extends Error {
 export const EMBED_CHECK_TIMEOUT_MS = 5000;
 export const EMBED_CHECK_MAX_REDIRECTS = 5;
 export const EMBED_CHECK_MAX_HEADER_BYTES = 64 * 1024;
-export const DEFAULT_ANCESTOR_ORIGIN = "https://everywidth-xi.vercel.app";
+export const DEFAULT_ANCESTOR_ORIGIN = "https://everywidth.starterdev.com";
 
 /* ------------------------------------------------------------------ */
 /* IP classification                                                   */
@@ -417,7 +417,7 @@ export const pinnedHeaderFetcher: HeaderFetcher = (url, addresses, timeoutMs) =>
           }
         },
         headers: {
-          "user-agent": "Everywidth embed-check (+https://everywidth-xi.vercel.app)",
+          "user-agent": "Everywidth embed-check (+https://everywidth.starterdev.com)",
           accept: "text/html,application/xhtml+xml",
           "accept-encoding": "identity",
           connection: "close",

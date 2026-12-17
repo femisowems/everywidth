@@ -1,5 +1,74 @@
 # Everywidth extension changelog
 
+## v0.3.3 — Dec 17, 2026 (full-page shot: wrong/previous website + partial image)
+
+- **Root cause:** capture requests carried no tab identity, so the
+  worker photographed whatever was active in the "current window"
+  when it ran; and the capture page rendered whatever was in
+  `chrome.storage.session`, ignoring storage-write failures. A large
+  PNG data URL exceeds the ~10MB session quota, the write failed
+  silently, and the previous capture (e.g. a Stripe visible-area
+  slice while the user was on PayPal) was shown as the new result.
+  Separately, the stitch capped canvas height in device pixels
+  while drawing at `y × devicePixelRatio`, cropping the bottom of
+  tall pages on retina displays — "only a portion".
+- **Bound capture:** popup/side-panel clicks send a snapshot
+  (tabId/windowId/URL/title), re-read at click time and re-verified
+  after the permission prompt, before the first shot, between
+  segments and after the last (title drift = warning, everything
+  else aborts). Switching tabs/windows or navigating stops the
+  capture with an explanation instead of photographing another site.
+  Side-panel Following races are generation-guarded and stale
+  bindings cleared; a paused preview that isn't the active tab is
+  refused by name. Scroll together is paused for the captured tab.
+- **No stale images:** the stored capture is invalidated
+  synchronously when a capture starts, the capture page is bound to
+  the capture id in its URL, and storage writes are checked —
+  oversized images re-encode (JPEG/scale) to fit the quota, and any
+  failure replaces the record with an error, never the old image.
+- **Full height:** segment plan in `capture-core.js` (100 segments /
+  50,000 CSS px caps, labelled truncation), output downscaled to fit
+  canvas caps instead of cropped, instant (non-smooth) scrolling
+  with actual-position verification and one retry, lazy-growth
+  re-measure, inner-scroll-container detection + crop, sticky/fixed
+  hidden after segment 1, scroll restored on success/cancel/error.
+- **Progress + cancel:** toolbar badge %, inactive capture tab with
+  progress in its title (clicking it cancels), popup status + cancel
+  button, side-panel status line. Filenames now carry host, path,
+  kind and timestamp. Capture page shows dimensions, page vs
+  captured height, warnings, fit/actual-size.
+- **Tests:** `tests/fullpage-capture.test.js` — mocked chrome APIs
+  reproducing the PayPal/Stripe stale-capture report, tab switch,
+  quota, scroll-lock, cancel and DPR-crop cases
+  (`node --test tests/fullpage-capture.test.js`, 14 tests).
+- No new permissions; `scripting` stays optional and click-only.
+
+## v0.3.2 — Dec 17, 2026 (Scroll together + calmer popup)
+
+- **Scroll together:** in the side panel and standalone workspace,
+  scrolling the live preview scrolls the real tab, and scrolling
+  the real tab scrolls the preview — proportionally, by percent of
+  scrollable height. Wheel, touch, keyboard and scrollbar all work.
+  Toggle in the popup, side panel, workspace or Settings; persisted,
+  with a clear on/off/paused pill, and it pauses when the side
+  panel stops following the active tab. Loop guard + rAF throttle +
+  trailing debounce, so applied positions never echo back.
+- **How:** the optional `scripting` permission (asked on the toggle
+  click). The real tab and workspace frames are injected directly;
+  the side-panel frame (not a tab, so unreachable by executeScript)
+  gets a dynamically registered participant script scoped to the
+  previewed origin only, removed on toggle-off/panel close. Nested
+  site frames and unrelated tabs hello the background, are refused,
+  and stay dormant. No page content is read — scroll percent only.
+  Main-page scroll only; cross-origin navigation inside the
+  side-panel preview drops the pairing until the next follow/reload.
+- **Calmer popup:** one primary Preview action, compact icon grid
+  (Side panel / Screenshot / Full page / Scroll together /
+  Cookie-free / Incognito), Settings as a header icon, one-line
+  same-profile note, full-width URL field, and Pause unblock /
+  Open web app always visible within Chrome's popup height.
+- No new permissions; `scripting` stays optional and click-only.
+
 ## v0.3.1 — Dec 17, 2026 (other preview tools, opt-in)
 
 - **Quiet unblock in other preview tools:** Settings gains an opt-in
@@ -16,6 +85,12 @@
   enabled origins are listed in Settings, and header stripping is
   inferable from network behaviour. No stealth, no credentials.
 - No new permissions.
+- **Domain move (Dec 17, 2026):** the web app moved to
+  `everywidth.starterdev.com`. Content-script matches,
+  `homepage_url`, static/dynamic unblock `initiatorDomains`,
+  popup/workspace web-app links and the share-link target now use
+  the new domain and keep `everywidth-xi.vercel.app` as a fallback,
+  so detection and unblock work on both.
 
 ## v0.3.0 — Dec 17, 2026 (standalone)
 

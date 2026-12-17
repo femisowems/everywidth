@@ -14,7 +14,7 @@ th{background:var(--surface2)}
 </style></head><body>
 <div class="wrap">
   <h1><span class="wm">Every<em>width</em></span> — settings, scope &amp; privacy</h1>
-  <p class="muted">Standalone v0.3.1. Preview any page at every width from the toolbar,
+  <p class="muted">Standalone v0.3.3. Preview any page at every width from the toolbar,
   side panel, right-click menu or <span class="mono">Alt+Shift+E</span> — no Everywidth
   web tab needed. The web app still works too: Auto detects this extension silently.</p>
 
@@ -37,6 +37,15 @@ th{background:var(--surface2)}
         <span>Unblock framing headers inside Everywidth frames
         <span class="muted" style="display:block;font-weight:400">Off = normal browser
         framing behaviour everywhere, including the web app.</span></span></label>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="scrollChk">
+        <span>Scroll together — preview and real tab scroll as one
+        <span class="muted" style="display:block;font-weight:400">In the side panel and
+        workspace, scrolling a preview frame scrolls the real tab and vice versa,
+        proportionally (percent of page height). Wheel, touch and keyboard all count.
+        Asks for the optional <code>scripting</code> permission; off by default, and it
+        pauses when the side panel stops following the active tab.</span></span></label>
     </div>
     <div class="field">
       <label class="check"><input type="checkbox" id="recentsChk">
@@ -163,8 +172,12 @@ th{background:var(--surface2)}
     <li>Any http/https site can be framed this way — generic, not a site allowlist.
     <b>Top-level browsing is never touched</b> and no credentials are handled, read or sent.</li>
     <li>The handshake content script runs only on Everywidth pages and announces the version.</li>
-    <li>Sync scroll and full-page capture ask for the optional <code>scripting</code>
-    permission on the click that needs it — decline and everything else still works.</li>
+    <li>Sync scroll, Scroll together and full-page capture ask for the optional
+    <code>scripting</code> permission on the click that needs it — decline and
+    everything else still works. While Scroll together is on, a participant script
+    is registered for the previewed origin only (removed when it turns off or the
+    surface closes); it reports scroll position as a percent and reads no page
+    content. Frames/tabs the session does not accept stay dormant.</li>
   </ul>
   <p class="note"><b>Honest limits:</b> removing CSP wholesale is broad (Chrome's header rules
   can remove a header, not edit one directive out of it), which is why the scope is
@@ -187,8 +200,9 @@ th{background:var(--surface2)}
     <tr><td><code>sidePanel</code></td><td>The quick-check panel beside the real tab.</td></tr>
     <tr><td><code>storage</code></td><td>Settings above (local) and the current capture
       (session, cleared on browser close).</td></tr>
-    <tr><td><code>scripting</code> (optional)</td><td>Only on request: sync-scroll mirroring
-      inside frames and full-page capture scrolling.</td></tr>
+    <tr><td><code>scripting</code> (optional)</td><td>Only on request: sync-scroll and
+      Scroll together mirroring inside frames / the real tab, and full-page capture
+      scrolling.</td></tr>
     <tr><td><code>cookies</code> (optional)</td><td>Session badge: cookie presence for a
       host only. Values/names never read into UI, logs or storage.</td></tr>
     <tr><td><code>browsingData</code> (optional)</td><td>Clear site data for a host you

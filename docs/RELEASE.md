@@ -1,5 +1,14 @@
 # Release checklist — GitHub + Vercel launch
 
+> Update 2026-12-17: custom domain live — <https://everywidth.starterdev.com>
+> verified with valid SSL, GitHub About homepage flipped to it, and
+> extension v0.3.3 (Scroll together, redesigned popup, full-page
+> capture fix) shipped via PR into `develop`, then `develop → main`,
+> with GitHub Release v0.3.3 carrying `everywidth-unblock.zip`.
+> The everywidth-xi.vercel.app address remains a fallback. No
+> Copilot review requested.
+
+
 Decided launch target: **public repository `femisowems/everywidth`** (MIT),
 deployed on **Vercel** with `main` as the production branch. Everywidth is
 workspace-only: the root route is the canvas, and there are no landing,

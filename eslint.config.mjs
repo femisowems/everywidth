@@ -22,6 +22,16 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Extension capture tests are a Node CommonJS harness (run with
+    // `node extension/everywidth-unblock/tests/fullpage-capture.test.js`),
+    // not browser/Next code.
+    files: ["extension/**/tests/**/*.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/no-this-alias": "off",
+    },
+  },
 ];
 
 export default eslintConfig;
