@@ -45,17 +45,17 @@ const FEATURES: [string, string, string][] = [
   [
     "1 · Preview current tab at every width",
     "Popup, right-click page/link (“Preview this page/link at every width”) and Alt+Shift+E open the standalone workspace (preview.html) with exact-viewport frames for the current tab or any pasted URL. No Everywidth tab needed — this is the standalone core.",
-    "In zip v0.3.0",
+    "In zip v0.3.0, carried in v0.3.1",
   ],
   [
     "2 · Side panel quick check",
     "Alt+Shift+W opens a panel beside the real tab: 360/393/768/1024/1280 widths, follows tab switches (pausable), reload, screenshot, jump to the full workspace. Scope drops when the panel closes.",
-    "In zip v0.3.0",
+    "In zip v0.3.0, carried in v0.3.1",
   ],
   [
     "3 · Presets, custom widths & breakpoint sweep",
     "Core trio / Launch check / Mobile only / Tablet + desktop / Breakpoint edges, custom 240–2560px frames, rotate, remove — plus a 320→1920 sweep slider with play and pin-this-width, mirroring the web workspace.",
-    "In zip v0.3.0",
+    "In zip v0.3.0, carried in v0.3.1",
   ],
   [
     "4 · Sync scroll",
@@ -65,17 +65,17 @@ const FEATURES: [string, string, string][] = [
   [
     "5 · Screenshots — visible + full-page",
     "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch of the current tab (optional scripting, 60-segment / 30,000px caps, scroll restored, sticky elements may repeat, DRM never appears). Download PNG or copy image; captures live in session storage only.",
-    "In zip v0.3.0",
+    "In zip v0.3.0, carried in v0.3.1",
   ],
   [
     "6 · Privacy pack — same-profile session controls",
     "Session warning badge (known account sites + opt-in cookie-presence check, values never read), cookie-free preview frames, per-site allowlist, Incognito preview, clear site data (confirmed, profile-wide), and a profile-wide third-party-cookie toggle. Details below — this answers “why am I logged into Google in the MacBook frame?”",
-    "In zip v0.3.0",
+    "In zip v0.3.0, carried in v0.3.1",
   ],
   [
     "7 · Share/export + settings & privacy centre",
     "Copy a web-app link with the same URL/widths, copy a Markdown QA checklist, export setup/settings JSON. Options page: default preset, theme, unblock on/off, opt-in recents (off by default, local only), clear stored data, permissions justified in plain language.",
-    "In zip v0.3.0",
+    "In zip v0.3.0, carried in v0.3.1",
   ],
 ];
 
@@ -126,7 +126,7 @@ export function UnblockHelp() {
     <>
       <section className="unblock-install" aria-labelledby="unblock-help-title">
         <h2 id="unblock-help-title">
-          Everywidth — Preview &amp; Unblock v0.3.0 (standalone) — install once, then it
+          Everywidth — Preview &amp; Unblock v0.3.1 (standalone) — install once, then it
           just works
         </h2>
         <p role="status">
@@ -165,8 +165,16 @@ export function UnblockHelp() {
         </ol>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.0 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.1 standalone)
           </button>
+          <a
+            className="btn ghost small"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.1"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub Release v0.3.1 ↗
+          </a>
           <button type="button" className="btn ghost small" onClick={checkAgain}>
             Check again
           </button>
@@ -192,7 +200,15 @@ export function UnblockHelp() {
         <p>
           Unblock is generic — it strips framing headers locally for{" "}
           <b>any http/https site</b> framed by Everywidth (web app, standalone workspace
-          or side panel), not just the 10 test sites below. Standalone scope is
+          or side panel), not just the 10 test sites below. New in v0.3.1: it can also
+          work quietly inside{" "}
+          <b>other preview tools you explicitly enable</b> — e.g.{" "}
+          <a href="https://responsivetesttool.com/" target="_blank" rel="noopener noreferrer">
+            responsivetesttool.com
+          </a>{" "}
+          — with no UI injected there (
+          <a href="#other-preview-tools">how, and what “hidden” can’t mean ↓</a>).
+          Standalone scope is
           session-only: close the workspace/panel and the rule is gone. Disable or
           remove it anytime at <span className="mono">chrome://extensions</span> to
           restore normal browser behaviour.{" "}
@@ -201,10 +217,10 @@ export function UnblockHelp() {
       </section>
 
       <article className="standalone" id="standalone-extension">
-        <span className="pill ok">Standalone v0.3.0 · in the zip now</span>
+        <span className="pill ok">Standalone v0.3.1 · in the zip now</span>
         <h3>Making the plugin standalone — what it took, and 7 new features</h3>
         <p className="sub">
-          <b>Short answer: yes, and v0.3.0 in the download above already is
+          <b>Short answer: yes, and v0.3.1 in the download above already is
           standalone.</b> v0.2.0 was a companion: it only stripped framing headers for
           frames this web page created, so without an Everywidth tab it did nothing.
           Standalone needed three things the companion never had: <b>its own surfaces</b>{" "}
@@ -300,7 +316,7 @@ export function UnblockHelp() {
         </p>
 
         <h4 className="standalone-subhead">
-          The 7 new features — implemented in the v0.3.0 zip
+          The 7 new features — implemented in v0.3.0, carried in the v0.3.1 zip
         </h4>
         <ol className="fix-list">
           {FEATURES.map(([title, body, status]) => (
@@ -462,7 +478,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.0 standalone)
+            ⬇ Download everywidth-unblock.zip (v0.3.1 standalone)
           </button>
           {docButtons}
         </div>
@@ -474,6 +490,110 @@ export function UnblockHelp() {
           the 10 load standalone and which still refuse (login/DRM walls are expected on
           some).
         </p>
+      </article>
+
+      <article className="standalone" id="other-preview-tools">
+        <span className="pill ok">New in v0.3.1 · opt-in · quiet, not hidden</span>
+        <h3>Use Unblock with responsivetesttool.com — or any preview tool — quietly</h3>
+        <p className="sub">
+          <b>Yes — generically, and only when you enable it.</b> Extension Settings
+          gains an <b>Other preview tools</b> origin list, prefilled with{" "}
+          <span className="mono">responsivetesttool.com</span> as the example and{" "}
+          <b>off by default</b> (the prefill does nothing until you tick it). Enable
+          it, save, reload that tool’s tab, and header-blocked sites should load live
+          in its device frames — the same local header stripping, scoped to sub-frames{" "}
+          <b>initiated by</b> the origins you list. Any preview-tool origin works the
+          same way; nothing is hard-coded to one site. Pause unblock, the per-site
+          allowlist and cookie-free preview frames still apply, top-level browsing is
+          untouched, and no credentials are handled.
+        </p>
+        <ol>
+          <li>
+            Install/update the v0.3.1 zip above (replace the unpacked folder, then
+            reload it at <span className="mono">chrome://extensions</span> — settings
+            survive).
+          </li>
+          <li>
+            Open extension <b>Settings</b> →{" "}
+            <b>Other preview tools — quiet unblock (opt-in)</b> → tick{" "}
+            <b>Unblock frames initiated by these preview-tool origins</b> (keep{" "}
+            <span className="mono">responsivetesttool.com</span>, or add your own
+            origins, one per line) → <b>Save</b>.
+          </li>
+          <li>
+            Reload{" "}
+            <a href="https://responsivetesttool.com/" target="_blank" rel="noopener noreferrer">
+              responsivetesttool.com
+            </a>
+            , paste a header-blocked URL there, and check its frames. Login/cookie,
+            consent/bot-check and DRM refusals can still apply, exactly as in
+            Everywidth.
+          </li>
+        </ol>
+        <h4 className="standalone-subhead">Quiet there, not hidden — honestly</h4>
+        <ul className="research-list">
+          <li>
+            <b>No UI injection:</b> no content script runs on that site (the manifest
+            matches only Everywidth/localhost), so no DOM changes, badge, popup, toast
+            or confirmation appears on its pages — just a{" "}
+            <span className="mono">declarativeNetRequest</span> rule removing framing
+            headers for sub-frames that origin initiates.
+          </li>
+          <li>
+            <b>Not hidden:</b> the extension is listed in{" "}
+            <span className="mono">chrome://extensions</span> with its toolbar icon and
+            permissions, enabled origins are listed in Settings, and header stripping
+            is inferable from network behaviour. Everywidth does not disguise itself
+            or handle credentials to make involvement undetectable. Only add preview
+            tools you trust — CSP removal is wholesale for frames that origin
+            initiates.
+          </li>
+        </ul>
+        <h4 className="standalone-subhead">
+          Tested Dec 17, 2026 — mocked Chrome rules 51/51, live baseline blocked
+        </h4>
+        <ul className="research-list">
+          <li>
+            <b>Rule logic (51/51 checks):</b> the shipped{" "}
+            <span className="mono">background.js</span>/
+            <span className="mono">devices.js</span>/
+            <span className="mono">manifest.json</span> loaded in Node with mocked{" "}
+            <span className="mono">chrome.*</span> APIs — origin normalization, dynamic
+            rule 2002 (<span className="mono">sub_frame</span> only,{" "}
+            <span className="mono">initiatorDomains</span> = enabled origins, strips
+            X-Frame-Options/CSP/CSP-report-only, stale-rule removal, pause/empty/
+            allowlist/cookie-free behaviour), no injection, permissions unchanged, and
+            a simulated blocked github.com frame matching only when initiated by the
+            enabled origin.
+          </li>
+          <li>
+            <b>Live baseline (without Unblock):</b> responsivetesttool.com previews in
+            a single 1024×600 sub-frame; GitHub (“refused to connect”,{" "}
+            <span className="mono">X-Frame-Options: deny</span>,{" "}
+            <span className="mono">frame-ancestors ’none’</span>) and Apple (
+            <span className="mono">SAMEORIGIN</span>) are blocked there today — exactly
+            the request shape rule 2002 targets.
+          </li>
+          <li>
+            <b>Remaining check:</b> real-Chrome verification with the opt-in enabled
+            (steps above; unticking should bring the refusal back). That pass is
+            deliberately not faked.
+          </li>
+        </ul>
+        <div className="btnrow">
+          <button type="button" className="btn small" onClick={downloadZip}>
+            ⬇ Download everywidth-unblock.zip (v0.3.1 standalone)
+          </button>
+          <a
+            className="btn ghost small"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.1"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub Release v0.3.1 ↗
+          </a>
+          {docButtons}
+        </div>
       </article>
     </>
   );

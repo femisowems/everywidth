@@ -41,7 +41,7 @@
       "run_at": "document_start"
     }
   ],
-  "description": "Preview any page at phone, tablet and desktop widths from your toolbar \u2014 standalone, no Everywidth tab needed. Blocked sites unblock locally, only inside Everywidth frames.",
+  "description": "Standalone responsive preview from your toolbar. Blocked sites unblock locally in Everywidth frames or tools you enable.",
   "homepage_url": "https://everywidth-xi.vercel.app",
   "host_permissions": [
     "<all_urls>"
@@ -76,5 +76,5 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "version": "0.3.0"
+  "version": "0.3.1"
 }
