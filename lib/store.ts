@@ -272,6 +272,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
           state.routerMode,
           state.mode,
           state.routerVerdict.status,
+          state.extensionDetected,
         ),
         extensionDetected: state.extensionDetected,
         dialogAlreadyOpen: state.blockedDialogOpen,

@@ -59,39 +59,12 @@ describe("blocked-site explanation copy", () => {
   });
 });
 
-describe("once-per-site popup rules", () => {
-  it("shows once per site per session; Why? (force) reopens", () => {
-    expect(shouldShowBlockedExplanation(base)).toBe(true);
+describe("quiet explanation rules — nothing pops up automatically", () => {
+  it("automatic opens never show, with or without the extension", () => {
+    expect(shouldShowBlockedExplanation(base)).toBe(false);
     expect(
-      shouldShowBlockedExplanation({ ...base, shownHosts: ["github.com"] }),
+      shouldShowBlockedExplanation({ ...base, url: "https://wakewater.com/" }),
     ).toBe(false);
-    expect(
-      shouldShowBlockedExplanation({ ...base, shownHosts: ["github.com"], force: true }),
-    ).toBe(true);
-    // A different blocked site still explains itself.
-    expect(
-      shouldShowBlockedExplanation({
-        ...base,
-        url: "https://wakewater.com/",
-        shownHosts: ["github.com"],
-      }),
-    ).toBe(true);
-  });
-
-  it("never shows for the demo, never stacks, slow never steals typing focus", () => {
-    expect(shouldShowBlockedExplanation({ ...base, mode: "demo", url: "" })).toBe(false);
-    expect(shouldShowBlockedExplanation({ ...base, mode: "demo", url: "", force: true })).toBe(false);
-    expect(shouldShowBlockedExplanation({ ...base, anotherDialogOpen: true })).toBe(false);
-    expect(shouldShowBlockedExplanation({ ...base, dialogAlreadyOpen: true, force: true })).toBe(false);
-    expect(
-      shouldShowBlockedExplanation({ ...base, kind: "slow", verdict: "unknown", typingInField: true }),
-    ).toBe(false);
-    expect(
-      shouldShowBlockedExplanation({ ...base, kind: "blocked", typingInField: true }),
-    ).toBe(true);
-  });
-
-  it("stays away when the extension companion can show it live", () => {
     expect(
       shouldShowBlockedExplanation({
         ...base,
@@ -100,16 +73,29 @@ describe("once-per-site popup rules", () => {
       }),
     ).toBe(false);
     expect(
-      shouldShowBlockedExplanation({
-        ...base,
-        effectiveMode: "extension",
-        extensionDetected: false,
-      }),
-    ).toBe(true);
+      shouldShowBlockedExplanation({ ...base, kind: "slow", verdict: "unknown" }),
+    ).toBe(false);
   });
 
-  it("Why? buttons only for affected sites", () => {
+  it("Why? (force) opens on demand; never for demo, never stacks", () => {
+    expect(shouldShowBlockedExplanation({ ...base, force: true })).toBe(true);
+    expect(
+      shouldShowBlockedExplanation({ ...base, shownHosts: ["github.com"], force: true }),
+    ).toBe(true);
+    expect(shouldShowBlockedExplanation({ ...base, mode: "demo", url: "", force: true })).toBe(false);
+    expect(
+      shouldShowBlockedExplanation({ ...base, anotherDialogOpen: true, force: true }),
+    ).toBe(false);
+    expect(
+      shouldShowBlockedExplanation({ ...base, dialogAlreadyOpen: true, force: true }),
+    ).toBe(false);
+  });
+
+  it("Why? buttons only without the extension, only for affected sites", () => {
     expect(showWhyButtons({ mode: "url", verdict: "blocked", anySlow: false })).toBe(true);
+    expect(
+      showWhyButtons({ mode: "url", verdict: "blocked", anySlow: false, extensionDetected: true }),
+    ).toBe(false);
     expect(showWhyButtons({ mode: "url", verdict: "unknown", anySlow: false })).toBe(true);
     expect(showWhyButtons({ mode: "url", verdict: "embeddable", anySlow: true })).toBe(true);
     expect(showWhyButtons({ mode: "url", verdict: "embeddable", anySlow: false })).toBe(false);
@@ -117,18 +103,16 @@ describe("once-per-site popup rules", () => {
   });
 });
 
-describe("blocked popup store state", () => {
-  it("opens once per host, force reopens, and never persists", () => {
+describe("blocked explanation store state", () => {
+  it("automatic open stays quiet, Why? opens, and state never persists", () => {
     const store = useEverywidthStore.getState();
     store.resetAll();
     useEverywidthStore.setState({ blockedShownHosts: [], blockedDialogOpen: false });
     store.setPreview("url", "https://github.com/");
 
-    expect(useEverywidthStore.getState().openBlockedExplanation("blocked")).toBe(true);
-    expect(useEverywidthStore.getState().blockedDialogOpen).toBe(true);
-    useEverywidthStore.getState().closeBlockedExplanation();
-    // Second automatic attempt for the same site stays quiet.
+    // Automatic attempt: silent, no popup.
     expect(useEverywidthStore.getState().openBlockedExplanation("blocked")).toBe(false);
+    expect(useEverywidthStore.getState().blockedDialogOpen).toBe(false);
     // Why? reopens on demand.
     expect(useEverywidthStore.getState().openBlockedExplanation("blocked", true)).toBe(true);
     useEverywidthStore.getState().closeBlockedExplanation();
@@ -144,7 +128,7 @@ describe("blocked popup store state", () => {
     store.resetAll();
   });
 
-  it("clearBlockedShown lets a header re-check explain again", () => {
+  it("clearBlockedShown is harmless; only Why? ever opens", () => {
     const store = useEverywidthStore.getState();
     store.resetAll();
     useEverywidthStore.setState({ blockedShownHosts: [], blockedDialogOpen: false });
@@ -153,7 +137,8 @@ describe("blocked popup store state", () => {
     useEverywidthStore.getState().closeBlockedExplanation();
     expect(useEverywidthStore.getState().openBlockedExplanation("blocked")).toBe(false);
     useEverywidthStore.getState().clearBlockedShown("unlisted.example");
-    expect(useEverywidthStore.getState().openBlockedExplanation("blocked")).toBe(true);
+    expect(useEverywidthStore.getState().openBlockedExplanation("blocked")).toBe(false);
+    expect(useEverywidthStore.getState().openBlockedExplanation("blocked", true)).toBe(true);
     useEverywidthStore.getState().closeBlockedExplanation();
     store.resetAll();
   });

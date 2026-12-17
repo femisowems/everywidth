@@ -11,10 +11,12 @@ import { toWorkspaceData, useEverywidthStore } from "../store";
 import { DEFAULT_WORKSPACE_DATA } from "../types";
 
 describe("hybrid preview router verdicts", () => {
-  it("routes verified blocked sites to Screenshot under Auto", () => {
+  it("routes blocked sites silently: live via Unblock when detected, else Screenshot", () => {
     for (const host of ["github.com", "wakewater.com", "google.com"]) {
       const verdict = knownVerdict(`https://${host}/`);
       expect(verdict.status).toBe("blocked");
+      expect(effectiveRouterMode("auto", "url", verdict.status, true)).toBe("extension");
+      expect(effectiveRouterMode("auto", "url", verdict.status, false)).toBe("screenshot");
       expect(effectiveRouterMode("auto", "url", verdict.status)).toBe("screenshot");
     }
   });

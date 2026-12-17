@@ -25,7 +25,8 @@ export function Canvas() {
   const mode = useEverywidthStore((s) => s.mode);
   const routerMode = useEverywidthStore((s) => s.routerMode);
   const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
-  const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
+  const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const effective = effectiveRouterMode(routerMode, mode, verdictStatus, extensionDetected);
 
   const capture = useCapture();
   const focusedUid = capture.focusedUid;

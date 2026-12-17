@@ -156,33 +156,36 @@ therefore **not** shipped as a working route:
   same SSRF guards as `/api/embed-check`, timeouts and size caps, no
   cookie/credential forwarding, and no auth/checkout flows.
 
-## Blocked-site explanation popup
+## Quiet by design — no automatic popup
 
-Every website that can't be shown live explains why in a plain-language
-popup, once per site per session: hostname, the exact
-`X-Frame-Options` / `frame-ancestors` values and verdict source, and
-the honest alternatives — **Screenshot mode**, **Extension unblock**,
-**Open original**, **Try staging / localhost**, **Dismiss**. It opens
-when a blocked verdict lands (verified list, restore, or a live header
-check) or a frame stays slow/blank. Unknown/slow sites get softer
-copy — "may be slow, blocked, or require login or a bot check" — with
-a **Check headers** action for a definite answer, never a false
-certainty. Embeddable sites (example.com, starterdev.com) load live
-with no popup, and a detected extension companion previewing live
-stays quiet too. Dismissing never removes the **Why?** buttons on
-affected frames, the router panel, the blank-frames notice, the
-breakpoint sweep, or the "Why can't this site be shown?" palette
-entry, which reopen the explanation on demand. The dialog is a native
-modal: focus trapped, title focused, Escape/backdrop dismiss, focus
-returned to the trigger, and width clamped to the viewport with
-internal scrolling on phones. Shown-host state is session-only — it
-never persists or travels in share links, so a restored blocked site
-explains itself once again.
+The extension just unblocks. With Unblock detected, Auto loads blocked
+sites live silently — the only signal is a tiny "● Unblock on" pill on
+the one-line router. No popup, toast, or confirmation appears; modes
+and detail are collapsed under **Preview options**, and the 10-site
+fixes/install/test matrix lives collapsed in **Help** below the
+workspace.
+
+Why did it used to look busy? The confirmations were proving three
+things: the extension was really installed (detection handshake), what
+it strips and where (only Everywidth-initiated sub-frames; top-level
+browsing untouched), and what still cannot work (login/cookies, bot
+checks, DRM, mobile browsers). The handshake now proves the first
+silently, and the rest lives in Help. The only confirmations left are
+Chrome's own (installing the extension, granting its permission) and
+the tab-share prompt if you choose guided capture.
+
+Without the extension, a small **Why?** button (plus **Get Unblock**)
+is the only affordance. Tapping Why? opens the plain-language
+explanation — hostname, exact `X-Frame-Options` / `frame-ancestors`
+values, and Screenshot / Extension / Open original / staging-localhost
+alternatives — with softer "may be slow, blocked, or require login or
+a bot check" copy for unknown/slow sites. It never opens on its own.
 
 ## Try it
 
-Preview `example.com` or `starterdev.com` (Live frames, no popup),
-then `github.com`, `wakewater.com` or `apple.com` (explanation popup,
+Preview `example.com` or `starterdev.com` (live frames), then
+`github.com`, `wakewater.com` or `apple.com` (live silently with
+Unblock; Screenshot placeholders + Why? / Get Unblock without it,
 Auto route → Screenshot mode with guided tab capture — you scroll the
 real tab; or use a per-site Screenshot/Extension/Guided route card in
 "10 blocked sites · fixes"; dismiss the popup and use

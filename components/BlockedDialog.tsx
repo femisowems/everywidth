@@ -36,7 +36,7 @@ export function BlockedDialog() {
 
   const host = hostOf(url);
   const copy = blockedExplanationCopy(host, verdict.status, kind);
-  const effective = effectiveRouterMode(routerMode, mode, verdict.status);
+  const effective = effectiveRouterMode(routerMode, mode, verdict.status, extensionDetected);
   const blocked = verdict.status === "blocked";
 
   useEffect(() => {

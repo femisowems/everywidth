@@ -271,6 +271,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       store.routerMode,
       store.mode,
       store.routerVerdict.status,
+      store.extensionDetected,
     );
     if (input.paused) {
       canvas = placeholderCanvas(input.w, input.h, `${input.name} — paused`);
@@ -405,6 +406,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           storeNow.routerMode,
           storeNow.mode,
           storeNow.routerVerdict.status,
+          storeNow.extensionDetected,
         );
         const reason = frame.paused
           ? "paused"

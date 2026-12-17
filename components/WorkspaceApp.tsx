@@ -6,10 +6,10 @@ import { loadWorkspace, saveWorkspace } from "@/lib/persistence";
 import { matchShortcut } from "@/lib/shortcuts";
 import { decodeShareState, encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
-import { effectiveRouterMode, routerModeLabel } from "@/lib/router";
 import { normalizeUrl } from "@/lib/url";
 import { BlockedDialog } from "./BlockedDialog";
 import { BlockedSites } from "./BlockedSites";
+import { UnblockHelp } from "./UnblockHelp";
 import { CaptureProvider, useCapture } from "./Capture";
 import { Canvas } from "./Canvas";
 import { CanvasControls } from "./CanvasControls";
@@ -173,21 +173,10 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
             setSweepCommand((value) => value + 1);
           }
           break;
-        case "router-mode": {
+        case "router-mode":
+          // Silent: the one-line router pill reflects the mode.
           store.cycleRouterMode();
-          const next = useEverywidthStore.getState();
-          const eff = effectiveRouterMode(next.routerMode, next.mode, next.routerVerdict.status);
-          toast(
-            `Preview mode: ${routerModeLabel(next.routerMode)}${next.routerMode === "auto" ? ` → ${routerModeLabel(eff)}` : ""}.`,
-          );
-          if (
-            next.routerVerdict.status === "blocked" &&
-            (next.routerMode === "live" || next.routerMode === "extension")
-          ) {
-            next.openBlockedExplanation("blocked");
-          }
           break;
-        }
         case "share": {
           const hash = encodeShareState(toWorkspaceData(store));
           const link = `${window.location.origin}${window.location.pathname}${hash}`;
@@ -346,10 +335,13 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         id: "blocked-fixes",
         label: "10 blocked sites — fixes & per-site routes",
         hint: "router · EOD list",
-        run: () =>
+        run: () => {
+          const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
+          if (help) help.open = true;
           document
             .getElementById("blocked-fixes")
-            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        },
       },
       {
         id: "router-proxy",
@@ -406,15 +398,13 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         </h1>
         <p className="lede">
           Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
-          Paste a URL, sweep the breakpoints, and share the exact setup.
+          Paste a URL and watch it reflow. Blocked sites unblock themselves when the
+          companion extension is installed — no confirmations.
         </p>
         <div className="pill-row">
           <span className="pill ok">Free — no account</span>
           <span className="pill">Nothing gated</span>
-          <span className="pill">Localhost works</span>
-          <span className="pill warn">Viewport simulation, labelled</span>
-          <span className="pill">Hybrid preview router — M cycles modes</span>
-          <span className="pill">Capture + full page — P / Alt+P</span>
+          <span className="pill">Exact CSS viewports</span>
         </div>
         <div className="btnrow no-print">
           <button type="button" className="btn ghost small" onClick={() => setPaletteOpen(true)}>
@@ -441,7 +431,13 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         <Canvas />
       </div>
 
-      <BlockedSites />
+      <details className="help-details" id="unblock-help">
+        <summary>Help — blocked sites, Unblock extension &amp; the 10-site test list</summary>
+        <div className="help-body">
+          <UnblockHelp />
+          <BlockedSites />
+        </div>
+      </details>
 
       <BlockedDialog />
       <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />
