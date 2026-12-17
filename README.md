@@ -22,7 +22,9 @@ viewport sizes. Add devices when you need more widths.
 
 <p align="center">
   <img src="everywidth-what-is.gif" width="960"
-       alt="Everywidth animation: one browser window morphs from 1920px down to 390px past the breakpoints, then splits into the calm default, Desktop Full HD (1920 by 1080) and iPhone 16 Pro (402 by 874). Scroll together keeps both frames in sync, a blocked site is unblocked with the extension, and the full page is captured. Free forever, no sign-up, at everywidth.starterdev.com.">
+       alt="Animation of Everywidth resizing one browser window from 1920px down to 390px through the breakpoints, then showing the same page side by side in Desktop Full HD and iPhone 16 Pro viewports, scrolling in sync.">
+  <br>
+  <sub><em>Resize one live page through the breakpoints, then compare Desktop Full HD (1920 × 1080) and iPhone 16 Pro (402 × 874) side by side — with synced scrolling, extension unblocking, and full-page capture.</em></sub>
 </p>
 
 </div>
