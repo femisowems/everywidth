@@ -363,11 +363,11 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       },
       {
         id: "reset-screens",
-        label: "Reset screens to default (2 per category · 8 frames)",
+        label: "Reset screens to default (Desktop Full HD + iPhone 16 Pro)",
         hint: "screens",
         run: () => {
           store().resetScreensToDefault();
-          toast("Screens reset to the default two per category — 8 frames. URL and mode kept.");
+          toast("Screens reset to the calm default — Desktop Full HD + iPhone 16 Pro. URL and mode kept.");
         },
       },
       { id: "settings", label: "Open settings & shortcuts", hint: "settings", run: () => setSettingsOpen(true) },
@@ -403,16 +403,16 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
   }, [toast, customEnabled]);
 
   return (
-    <>
+    <div className="workspace-flow">
       <section className="hero" style={{ paddingBottom: 0 }}>
         <h1>
           See your site at <em>every width</em>.
         </h1>
         <p className="lede">
-          Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
-          Paste a URL and watch it reflow. Blocked sites unblock themselves when the
-          standalone extension is installed — no confirmations, and it previews any
-          tab without this page too.
+          Start simple — Desktop Full HD + iPhone 16 Pro, side by side at exact CSS
+          viewport sizes. Paste a URL and watch it reflow, then add devices from the
+          library when you need more widths. Blocked sites unblock themselves when
+          the standalone extension is installed.
         </p>
         <div className="pill-row">
           <span className="pill ok">Free — no account</span>
@@ -455,7 +455,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       <BlockedDialog />
       <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-    </>
+    </div>
   );
 }
 

@@ -1,4 +1,4 @@
-import { isStaleLaunchLayout, presetById } from "./devices";
+import { DEFAULT_PRESET_ID, isStaleDefaultLayout, presetById } from "./devices";
 import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "./types";
 
 /**
@@ -7,7 +7,7 @@ import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "./types";
  * A share link carries the whole setup in the URL fragment (`#s=…`), so
  * sharing needs no account, no database, and no upload — the fragment
  * never reaches a server. Current version is 3 (adds framesCustomized,
- * so a stale saved "launch" layout can be told apart from an intentional
+ * so a stale saved default layout can be told apart from an intentional
  * one); version 1/2 links must keep restoring, so decoding migrates
  * forward and sanitizes anything unexpected instead of throwing.
  */
@@ -141,12 +141,18 @@ export function sanitizeWorkspaceData(input: unknown): WorkspaceData {
   }
   if (typeof input.customW === "number") data.customW = input.customW;
   if (typeof input.customH === "number") data.customH = input.customH;
-  // Schema v3 migration: a stale "launch" layout (saved under an older
-  // default, never customized) restores the current two-per-category
-  // default instead of collapsing the workspace to whatever it held.
-  if (isStaleLaunchLayout(data.preset, data.frames, data.framesCustomized)) {
-    const launch = presetById("launch");
-    if (launch) data.frames = structuredClone(launch.specs);
+  // Migration: a stale default layout (the old 8-frame "launch" set, or
+  // a partial layout saved under an older default, never customized)
+  // restores the calm start-simple default — Desktop Full HD + iPhone
+  // 16 Pro — instead of overwhelming or collapsing the workspace.
+  if (isStaleDefaultLayout(data.preset, data.frames, data.framesCustomized)) {
+    const start = presetById(DEFAULT_PRESET_ID);
+    if (start) {
+      data.frames = structuredClone(start.specs);
+      data.preset = DEFAULT_PRESET_ID;
+      data.frameStates = [];
+      data.focusedIndex = null;
+    }
   }
   return data;
 }

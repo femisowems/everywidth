@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { isStaleLaunchLayout, presetById, PRESETS } from "./devices";
+import { DEFAULT_PRESET_ID, isStaleDefaultLayout, presetById, PRESETS } from "./devices";
 import { clampCustomHeight, clampCustomWidth } from "./engine";
 import {
   demoVerdict,
@@ -52,8 +52,8 @@ function makeFrames(
 }
 
 function initialFrames(): Frame[] {
-  const launch = presetById("launch") ?? PRESETS[0];
-  return makeFrames(launch.specs);
+  const start = presetById(DEFAULT_PRESET_ID) ?? PRESETS[0];
+  return makeFrames(start.specs);
 }
 
 interface LayoutSnapshot {
@@ -129,7 +129,7 @@ export interface FramesSlice {
   togglePause: (uid: number) => void;
   reloadFrame: (uid: number) => void;
   reloadAll: () => void;
-  /** Back to the default two-per-category / 8-frame Launch check screens. */
+  /** Back to the calm default: Desktop Full HD + iPhone 16 Pro (2 frames). */
   resetScreensToDefault: () => void;
 }
 
@@ -305,7 +305,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
 
     // ---- frames ----
     frames: initialFrames(),
-    preset: "launch",
+    preset: DEFAULT_PRESET_ID,
     framesCustomized: false,
     applyPreset: (presetId) => {
       const preset = presetById(presetId);
@@ -314,7 +314,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
       set({
         frames: makeFrames(preset.specs),
         preset: presetId,
-        framesCustomized: presetId !== "launch",
+        framesCustomized: presetId !== DEFAULT_PRESET_ID,
         focusedUid: null,
       });
     },
@@ -375,11 +375,11 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         frames: state.frames.map((f) => ({ ...f, reloadKey: (f.reloadKey ?? 0) + 1 })),
       })),
     resetScreensToDefault: () => {
-      const launch = presetById("launch") ?? PRESETS[0];
+      const start = presetById(DEFAULT_PRESET_ID) ?? PRESETS[0];
       pushHistory();
       set({
-        frames: makeFrames(launch.specs),
-        preset: "launch",
+        frames: makeFrames(start.specs),
+        preset: DEFAULT_PRESET_ID,
         framesCustomized: false,
         focusedUid: null,
       });
@@ -445,19 +445,22 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
     // ---- root ----
     hydrate: (data) => {
       // Defence in depth (sanitizeWorkspaceData already migrates): a stale
-      // "launch" layout from an older default restores the current
-      // two-per-category default; customized layouts are respected.
-      const staleLaunch = isStaleLaunchLayout(
+      // default layout (old 8-frame "launch" set, never customized)
+      // restores the calm start-simple default; customized layouts are
+      // respected exactly.
+      const staleLaunch = isStaleDefaultLayout(
         data.preset,
         data.frames,
         data.framesCustomized,
       );
       // Exact restore: an intentionally customized layout is respected
       // as saved — including 1, 4, 11, or even 0 screens. Only a stale
-      // uncustomized "launch" layout (or a payload with no layout claim
-      // at all) falls back to the current 8-frame default.
+      // uncustomized default layout (or a payload with no layout claim
+      // at all) falls back to the start-simple 2-frame default.
       const intentionalEmpty =
-        data.frames.length === 0 && (data.framesCustomized || data.preset !== "launch");
+        data.frames.length === 0 &&
+        (data.framesCustomized ||
+          (data.preset !== DEFAULT_PRESET_ID && data.preset !== "launch"));
       const frames = staleLaunch
         ? initialFrames()
         : data.frames.length > 0
@@ -476,7 +479,7 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
         url: data.url,
         recent: data.recent,
         frames,
-        preset: data.preset,
+        preset: staleLaunch ? DEFAULT_PRESET_ID : data.preset,
         framesCustomized: staleLaunch ? false : data.framesCustomized,
         landscape: data.landscape,
         zoom: data.zoom,
