@@ -21,6 +21,15 @@ All notable changes to Everywidth are documented here. The format follows
   become one icon row with an overflow menu. The dark what-is
   animation source lands in `docs/animation/` (README GIF embed
   follows once the binary is uploaded to the repo root).
+- **Schema-v4 one-time reset + phone header fixes**: saved layouts from
+  before schema v4 with more than 2 frames (e.g. a phone still
+  restoring 7 devices, even if older code marked it customized) reset
+  once to Desktop Full HD + iPhone 16 Pro, keeping URL, mode and
+  preferences; layouts saved after the reset restore exactly. The
+  share button is icon + "Share" on phones (one line, equal height
+  with Preview/Demo, flips to "Copied ✓"), and frame headers stack
+  device name over truncated dimensions with the Live pill pinned
+  right, so name and dimensions can no longer overlap.
 
 
 ### Added

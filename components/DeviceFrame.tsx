@@ -194,10 +194,12 @@ export function DeviceFrame(props: DeviceFrameProps) {
   return (
     <article className={`frame-card${focused ? " focused" : ""}`} aria-label={`${device.name} frame`}>
       <div className="frame-head">
-        <h3>{device.name}</h3>
-        <span className="frame-dims mono">
-          {w} × {h} CSS px · DPR {device.dpr} · shown at {Math.round(scale * 100)}%
-        </span>
+        <div className="frame-title">
+          <h3 title={device.name}>{device.name}</h3>
+          <div className="frame-dims mono">
+            {w} × {h} CSS px · DPR {device.dpr} · shown at {Math.round(scale * 100)}%
+          </div>
+        </div>
         <span className={badge.className} role="status">
           {badge.text}
         </span>
