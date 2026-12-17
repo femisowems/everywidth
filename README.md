@@ -20,6 +20,10 @@ viewport sizes. Add devices when you need more widths.
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
 [Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
 
+<p align="center">
+  <img src="everywidth-what-is.gif" width="960"
+       alt="Everywidth animation: one browser window morphs from 1920px down to 390px past the breakpoints, then splits into the calm default, Desktop Full HD (1920 by 1080) and iPhone 16 Pro (402 by 874). Scroll together keeps both frames in sync, a blocked site is unblocked with the extension, and the full page is captured. Free forever, no sign-up, at everywidth.starterdev.com.">
+</p>
 
 </div>
 
