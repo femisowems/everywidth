@@ -1,16 +1,35 @@
-# Everywidth
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/readme-header-dark.svg">
+  <img alt="Everywidth" src="assets/readme-header-light.svg" width="372">
+</picture>
+
+**See your site at every width.**
+
+Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
+
+![price: free](https://img.shields.io/badge/price-free-2e7d46)
+![account: none](https://img.shields.io/badge/account-none-6d28d9)
+![viewports: 320–2560px](https://img.shields.io/badge/viewports-320%E2%80%932560px-6d28d9)
+![stack: Next.js · TypeScript](https://img.shields.io/badge/stack-Next.js_%C2%B7_TypeScript-6d28d9)
+
+[Live workspace](https://everywidth-xi.vercel.app) ·
+[Download Everywidth Unblock v0.3.0 extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.0)
+
+</div>
 
 > **Wordmark:** one word, one text unit — “Every” (white on dark / ink on
 > light) tight against “width” in violet `#8B5CF6`, zero gap between the
 > halves, `-0.04em` tracking plus a `-0.02em` kern into the “w”. Never
 > “Every Width” / “EveryWidth”, and never separate flex items (a flex gap
 > between the halves is what made it read as two words). Applied in the
-> site header, footer and Open Graph image.
+> site header, footer, Open Graph image and the README header lockup
+> above (`assets/readme-header-light.svg` / `-dark.svg`, switched by
+> `prefers-color-scheme` so it reads on both GitHub themes).
 
-**See your site at every width.** A free responsive preview workspace:
-phones, tablets, laptops and desktops at exact CSS viewport sizes, side by
-side. The workspace is the whole product — no landing pages, tool pages,
-or separate modes.
+A free responsive preview workspace: the workspace is the whole
+product — no landing pages, tool pages, or separate modes.
 
 - **Repository:** public
   [`femisowems/everywidth`](https://github.com/femisowems/everywidth)

@@ -243,9 +243,26 @@ visible + full-page screenshots, share/export + settings, and a
 privacy pack for same-profile sessions (session badge with
 cookie-presence only, cookie-free preview frames, per-site allowlist,
 Incognito preview, confirmed clear-site-data, third-party-cookie
-toggle). Download `everywidth-unblock.zip` from Help in the web app,
-unzip, load unpacked (`chrome://extensions` → Developer mode).
-Chrome/Edge/Brave, Chrome 114+; not mobile Chrome/Safari.
+toggle). Download `everywidth-unblock.zip` from the
+[GitHub Release v0.3.0](https://github.com/femisowems/everywidth/releases/tag/v0.3.0)
+(or from Help in the web app), unzip, load unpacked
+(`chrome://extensions` → Developer mode → **Load unpacked** → pick the
+unzipped folder), then `Alt+Shift+E` on any page. Chrome/Edge/Brave,
+Chrome 114+; not mobile Chrome/Safari.
+
+**GitHub Release v0.3.0** carries the `everywidth-unblock.zip` asset
+(built from `extension/everywidth-unblock/` with generated icons) plus
+release notes covering the 7 features, the privacy pack, install
+steps and limits. The Muse GitHub connector has no create-release /
+upload-asset tool and the local `gh` CLI is unauthenticated, so the
+release is published by `.github/workflows/release-extension.yml`
+(version read from the extension manifest; creates the release or
+refreshes the zip asset with `--clobber`) when it lands on `main` —
+if the App's Workflows permission still returns 403, the owner adds
+that workflow file manually in the GitHub web UI, or creates the
+release by hand: Releases → Draft a new release → tag `v0.3.0` →
+attach `everywidth-unblock.zip` (downloaded from Help) → paste the
+notes above.
 
 **Before store release:** real-browser pass (Chrome/Edge/Brave,
 10-site standalone matrix, side-panel scoping, sync scroll, captures)
