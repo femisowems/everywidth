@@ -34,6 +34,7 @@
         "content.js"
       ],
       "matches": [
+        "https://everywidth.starterdev.com/*",
         "https://everywidth-xi.vercel.app/*",
         "http://localhost/*",
         "http://127.0.0.1/*"
@@ -42,7 +43,7 @@
     }
   ],
   "description": "Standalone responsive preview from your toolbar. Blocked sites unblock locally in Everywidth frames or tools you enable.",
-  "homepage_url": "https://everywidth-xi.vercel.app",
+  "homepage_url": "https://everywidth.starterdev.com",
   "host_permissions": [
     "<all_urls>"
   ],
@@ -76,5 +77,5 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "version": "0.3.1"
+  "version": "0.3.3"
 }

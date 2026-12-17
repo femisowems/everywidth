@@ -37,9 +37,10 @@ summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:
   <div class="top">
     <h1><span class="wm">Every<em>width</em></span> standalone</h1>
     <span class="pill ok" id="scopePill">● Unblock scoped to this tab</span>
+    <span class="pill" id="scrollPill">⇅ Scroll together off</span>
     <span class="pill warn" id="sessionPill" hidden>⚠ Same Chrome profile — may appear logged in</span>
     <span class="spacer"></span>
-    <a class="btn ghost small" href="https://everywidth-xi.vercel.app" target="_blank" rel="noreferrer">Web app</a>
+    <a class="btn ghost small" href="https://everywidth.starterdev.com" target="_blank" rel="noreferrer">Web app</a>
     <button class="btn ghost small" id="optionsBtn" type="button">Settings</button>
   </div>
   <p class="muted" style="max-width:78ch">This workspace lives in the extension — no Everywidth
@@ -77,6 +78,8 @@ summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:
         <button class="chip" id="rotateBtn" type="button" aria-pressed="false">Rotate landscape</button>
         <button class="chip" id="syncBtn" type="button" aria-pressed="false"
           title="Asks for the optional scripting permission, then mirrors scroll position across frames">Sync scroll</button>
+        <button class="chip" id="scrollBtn" type="button" aria-pressed="false"
+          title="Scrolling a preview frame scrolls the real tab it came from, and scrolling that tab scrolls every frame — proportionally. Asks for the optional scripting permission.">⇅ Scroll together</button>
         <button class="chip" id="sweepBtn" type="button" aria-pressed="false" aria-expanded="false">Breakpoint sweep</button>
       </div>
     </div>
@@ -90,10 +93,10 @@ summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:
       </div>
     </div>
     <div>
-      <span class="lbl">Capture &amp; share</span>
+      <span class="lbl">Capture &amp; export</span>
       <div class="chiprow">
         <button class="chip" id="captureBtn" type="button">Capture workspace PNG</button>
-        <button class="chip" id="shareBtn" type="button">Copy web-app link</button>
+        <button class="chip" id="webAppBtn" type="button">Open in web app ↗</button>
         <button class="chip" id="qaBtn" type="button">Copy QA checklist</button>
         <button class="chip" id="exportBtn" type="button">Export setup JSON</button>
       </div>
@@ -127,5 +130,6 @@ summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:
   </details>
 </div>
 <script src="devices.js"></script>
+<script src="capture-core.js"></script>
 <script src="preview.js"></script>
 </body></html>

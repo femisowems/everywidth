@@ -12,6 +12,7 @@
   var themeSel = document.getElementById("themeSel");
   var unblockChk = document.getElementById("unblockChk");
   var recentsChk = document.getElementById("recentsChk");
+  var scrollChk = document.getElementById("scrollChk");
   var savedMsg = document.getElementById("savedMsg");
 
   function applyTheme(t) {
@@ -27,6 +28,7 @@
     themeSel.value = s.theme;
     unblockChk.checked = !!s.unblockEnabled;
     recentsChk.checked = !!s.recentsOptIn;
+    scrollChk.checked = !!s.scrollTogether;
     applyTheme(s.theme);
     document.title = "Everywidth v" + chrome.runtime.getManifest().version +
       " — settings, scope & privacy";
@@ -43,6 +45,18 @@
     ewSaveSettings({ unblockEnabled: next }, function () {
       chrome.runtime.sendMessage({ type: "ew-scope-refresh" });
       saved();
+    });
+  });
+  scrollChk.addEventListener("change", function () {
+    if (!scrollChk.checked) {
+      ewSaveSettings({ scrollTogether: false }, saved);
+      return;
+    }
+    chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
+      scrollChk.checked = !!granted;
+      ewSaveSettings({ scrollTogether: !!granted }, saved);
+      if (!granted) savedMsg.textContent =
+        "Declined — Scroll together stays off; everything else works.";
     });
   });
   recentsChk.addEventListener("change", function () {

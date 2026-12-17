@@ -346,7 +346,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       {
         id: "standalone-extension",
         label: "Standalone extension — plan + 7 features (Help)",
-        hint: "extension v0.3.1",
+        hint: "extension v0.3.3",
         run: () => {
           const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
           if (help) help.open = true;

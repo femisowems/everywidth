@@ -7,23 +7,41 @@
 .wrap{max-width:1100px;margin:0 auto;padding:20px}
 img.shot{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;
   background:#fff;box-shadow:0 12px 32px rgba(23,20,31,.14)}
+img.shot.actual{max-width:none}
 .scroll{overflow:auto;max-height:78vh;border-radius:12px}
+.progress{height:10px;border-radius:99px;background:var(--line);overflow:hidden;
+  margin:12px 0 4px}
+.progress>i{display:block;height:100%;width:0;background:var(--violet);
+  transition:width .3s ease}
+.warn{color:var(--amber);font-size:.9rem}
 </style></head><body>
 <div class="wrap">
   <h1><span class="wm">Every<em>width</em></span> capture</h1>
   <p id="meta" class="muted" role="status">Loading capture…</p>
-  <div class="btnrow" style="margin:12px 0">
-    <button class="btn" id="downloadBtn" type="button">Download PNG</button>
-    <button class="btn ghost" id="copyBtn" type="button">Copy image</button>
-    <button class="btn ghost" id="previewBtn" type="button">Preview this site at every width</button>
+  <div class="progress" id="progressWrap" hidden
+       role="progressbar" aria-label="Capture progress"
+       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <i id="progressBar"></i>
   </div>
-  <div class="scroll"><img class="shot" id="shot" alt="Captured screenshot"></div>
+  <p id="warnings" class="warn" role="status"></p>
+  <div class="btnrow" style="margin:12px 0">
+    <button class="btn" id="downloadBtn" type="button" disabled>Download</button>
+    <button class="btn ghost" id="copyBtn" type="button" disabled>Copy image</button>
+    <button class="btn ghost" id="fitBtn" type="button" disabled>Actual size</button>
+    <button class="btn ghost" id="cancelBtn" type="button" hidden>Cancel capture</button>
+    <button class="btn ghost" id="previewBtn" type="button" disabled>Preview this site at every width</button>
+  </div>
+  <div class="scroll"><img class="shot" id="shot" alt="Captured screenshot" hidden></div>
   <p class="muted" style="font-size:.88rem">Captures stay on this machine (session storage,
   cleared when the browser closes) until you download or copy them. <b>Check before
   sharing:</b> frames share your Chrome profile, so a capture may include logged-in
-  account UI. Full-page captures are
-  scroll-and-stitch: sticky/fixed elements may repeat, and DRM video never appears.</p>
+  account UI. Full-page captures are bound to the tab you clicked on and verified
+  throughout: switching tabs or navigating stops them instead of photographing the
+  wrong site, and this page only ever shows the capture named in its address —
+  never a previous one. Sticky/fixed elements are hidden after the first segment;
+  DRM video never appears.</p>
 </div>
 <script src="devices.js"></script>
+<script src="capture-core.js"></script>
 <script src="capture.js"></script>
 </body></html>

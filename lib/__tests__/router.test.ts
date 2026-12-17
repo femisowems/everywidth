@@ -118,15 +118,18 @@ describe("standalone extension + screenshot contract", () => {
       "options.js",
       "capture.html",
       "capture.js",
+      "scroll-together.js",
       "README.md",
       "PRIVACY.md",
       "CHANGELOG.md",
+      "capture-core.js",
+      "tests/fullpage-capture.test.js",
     ]);
     const rules = JSON.parse(EXTENSION_FILES[1].content) as {
       condition: { resourceTypes: string[]; initiatorDomains: string[] };
     }[];
     expect(rules[0].condition.resourceTypes).toEqual(["sub_frame"]);
-    expect(rules[0].condition.initiatorDomains).toContain("everywidth-xi.vercel.app");
+    expect(rules[0].condition.initiatorDomains).toContain("everywidth.starterdev.com");
     expect(EXTENSION_FILES[2].content).toContain("everywidth-unblock:ready");
     expect(EXTENSION_FILES[2].content).toContain("everywidth-unblock:ping");
   });

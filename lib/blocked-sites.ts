@@ -67,8 +67,8 @@ export const BLOCKED_FIXES: BlockedFix[] = [
   {
     n: 5,
     title: "Everywidth extension (standalone)",
-    body: "The true live preview for blocked sites — now standalone v0.3.1: preview the current tab at every width from the popup, right-click or Alt+Shift+E, quick-check in the side panel, sweep breakpoints, sync scroll, screenshot (visible + full-page), share/export, plus a privacy pack for same-profile sessions. Header stripping is local and scoped — session rule per open surface plus Everywidth web frames, and (opt-in, off by default) sub-frames initiated by other preview-tool origins you enable, e.g. responsivetesttool.com, with no UI injected there — generic for any http/https site (10 below are only the test matrix), top-level browsing untouched, no credentials handled. Download everywidth-unblock.zip (v0.3.1) from Help or the GitHub Release, unzip, load unpacked via chrome://extensions → Developer mode. Here, Auto detects it silently; standalone, no Everywidth tab is needed. Not in mobile Chrome/Safari — desktop Chrome/Edge/Brave; Firefox build still needed.",
-    status: "Standalone v0.3.1",
+    body: "The true live preview for blocked sites — now standalone v0.3.3: preview the current tab at every width from the popup, right-click or Alt+Shift+E, quick-check in the side panel, sweep breakpoints, sync scroll, screenshot (visible + full-page), share/export, plus a privacy pack for same-profile sessions. Header stripping is local and scoped — session rule per open surface plus Everywidth web frames, and (opt-in, off by default) sub-frames initiated by other preview-tool origins you enable, e.g. responsivetesttool.com, with no UI injected there — generic for any http/https site (10 below are only the test matrix), top-level browsing untouched, no credentials handled. Download everywidth-unblock.zip (v0.3.3) from Help or the GitHub Release, unzip, load unpacked via chrome://extensions → Developer mode. Here, Auto detects it silently; standalone, no Everywidth tab is needed. Not in mobile Chrome/Safari — desktop Chrome/Edge/Brave; Firefox build still needed.",
+    status: "Standalone v0.3.3",
     statusKind: "warn",
   },
   {
@@ -110,7 +110,7 @@ export interface BlockedSite {
 const GUIDED_TODAY =
   "Guided tab capture ✓ today — you scroll the real tab in another tab/window, Everywidth stitches and exports PNG/JPG/WebP/PDF (not live in every frame). Exact device widths need the server-rendered headless service (#3, no user scrolling) — still service-required, never faked.";
 const EXTENSION_TODAY =
-  "Standalone v0.3.1 ✓ load-unpacked, session-scoped to its own surfaces + Everywidth web frames (+ opt-in preview-tool origins).";
+  "Standalone v0.3.3 ✓ load-unpacked, session-scoped to its own surfaces + Everywidth web frames (+ opt-in preview-tool origins).";
 const PROXY_GATED = "Gated experimental, off — no open public proxy.";
 
 export const BLOCKED_SITES: BlockedSite[] = [

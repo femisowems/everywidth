@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.1 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.3 draft)
 
 _Last updated: Dec 17, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
@@ -33,8 +33,9 @@ No stealth is attempted.
 
 ## Data stored on your machine
 
-- Settings (default preset, theme, unblock on/off, and any
-  preview-tool origins you enable) in local extension storage.
+- Settings (default preset, theme, unblock on/off, Scroll together
+  on/off, and any preview-tool origins you enable) in local
+  extension storage.
 - Recent preview URLs **only if you opt in** in Settings (off by
   default, last 8, local only, clearable anytime).
 - The most recent screenshot in session storage, cleared when the
@@ -46,7 +47,12 @@ No stealth is attempted.
 
 See the justified table in `README.md` / the options page. The
 optional `scripting` permission is requested only when you enable
-sync scroll or full-page capture.
+sync scroll, Scroll together or full-page capture. While Scroll
+together is on, a participant script registered for the previewed
+origin only reports scroll position as a percent of page height so
+the preview and the real tab can mirror each other; it reads no
+page content, and it is unregistered when the mode turns off or
+the surface closes.
 
 ## Contact
 

@@ -6,7 +6,7 @@
    enables (e.g. responsivetesttool.com): unblocking there is a
    declarativeNetRequest header rule only — no DOM, UI or handshake. */
 (function () {
-  var VERSION = "0.3.1";
+  var VERSION = "0.3.3";
   function announce() {
     document.documentElement.dataset.everywidthUnblock = VERSION;
     window.postMessage({ type: "everywidth-unblock:ready", version: VERSION }, "*");
