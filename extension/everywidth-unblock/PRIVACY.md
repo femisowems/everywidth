@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.3 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.4 draft)
 
 _Last updated: Dec 17, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
@@ -12,7 +12,10 @@ removes framing response headers (`X-Frame-Options`,
 `Content-Security-Policy`) for sub-frame requests inside those
 surfaces only, while they are open. Optionally — off by default, only
 for origins you explicitly enable in Settings (e.g.
-responsivetesttool.com) — the same header removal applies to
+the top presets — screenfly.org, responsivetesttool.com,
+amiresponsive.co.uk, mobileviewer.io, toolgrid.io,
+stylizecode.com — prefilled but off by default) — the same
+header removal applies to
 sub-frames initiated by those preview-tool origins. No content
 script or UI is injected into those sites; that is quiet, not
 hidden: the extension remains visible in `chrome://extensions`, its

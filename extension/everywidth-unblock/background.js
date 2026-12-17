@@ -13,7 +13,7 @@
  *     the per-site allowlist + cookie-free preview settings.
  *  2c. Other preview tools (opt-in, off by default): a second dynamic
  *     rule unblocks sub-frames INITIATED BY origins the user explicitly
- *     enables in Settings (prefilled example: responsivetesttool.com).
+ *     enables in Settings (top presets prefilled, off by default).
  *     Quiet there by construction — declarativeNetRequest only, no
  *     content script, DOM, badge, popup or toast on that site. Quiet
  *     is not hidden: the extension is listed in chrome://extensions,
@@ -132,7 +132,7 @@ function webRule(settings) {
 /* Other preview tools the user explicitly enabled (Settings ->
    "Other preview tools"): same header stripping, but only for
    sub-frames initiated by those origins. Off by default; the
-   prefilled responsivetesttool.com entry is inert until the toggle
+   prefilled top-preset entries are inert until the toggle
    is turned on. The per-site allowlist (requestDomains) and the
    cookie-free setting apply here too, and Pause unblock disables
    this rule with everything else. No content script runs on those
@@ -1317,5 +1317,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     sendResponse(answer);
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.3" }); return true; }
+  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.4" }); return true; }
 });

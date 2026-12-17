@@ -131,6 +131,21 @@
     extraOriginsChk.checked = !!s.extraOriginsEnabled;
     extraOriginsTxt.value = (s.extraOrigins || []).join("\n");
   });
+  document.getElementById("extraOriginsPresets")
+    .addEventListener("click", function () {
+      /* Explicit merge only: an existing saved list (possibly already
+         enabled) is never expanded without this click. */
+      var current = ewExtraOriginDomains({
+        extraOrigins: extraOriginsTxt.value.split(/\s+/).filter(Boolean)
+      });
+      var merged = ewExtraOriginDomains({
+        extraOrigins: current.concat(EW_PREVIEW_TOOL_PRESETS)
+      });
+      extraOriginsTxt.value = merged.join("\n");
+      saveExtraOrigins();
+      if (merged.length === current.length)
+        extraOriginsSaved("Top presets already in your list.");
+    });
   extraOriginsChk.addEventListener("change", saveExtraOrigins);
   document.getElementById("extraOriginsSave")
     .addEventListener("click", saveExtraOrigins);
