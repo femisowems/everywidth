@@ -1,7 +1,164 @@
-/* Options page is static documentation; this script only stamps the
-   installed version into the title for support screenshots. */
+/* Everywidth options — real settings, saved to chrome.storage.local.
+   No URLs are stored unless recents are explicitly opted in. */
 (function () {
-  var manifest = chrome.runtime.getManifest();
-  document.title =
-    "Everywidth Unblock v" + manifest.version + " — scope, privacy & testing";
+  var presetSel = document.getElementById("presetSel");
+  Object.keys(EW_PRESETS).forEach(function (key) {
+    var o = document.createElement("option");
+    o.value = key;
+    o.textContent = EW_PRESETS[key].label + " (" +
+      EW_PRESETS[key].widths.join(", ") + ")";
+    presetSel.appendChild(o);
+  });
+  var themeSel = document.getElementById("themeSel");
+  var unblockChk = document.getElementById("unblockChk");
+  var recentsChk = document.getElementById("recentsChk");
+  var savedMsg = document.getElementById("savedMsg");
+
+  function applyTheme(t) {
+    if (t === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = t;
+  }
+  function saved() {
+    savedMsg.textContent = "Saved.";
+    setTimeout(function () { savedMsg.textContent = ""; }, 1800);
+  }
+  ewLoadSettings(function (s) {
+    presetSel.value = s.preset;
+    themeSel.value = s.theme;
+    unblockChk.checked = !!s.unblockEnabled;
+    recentsChk.checked = !!s.recentsOptIn;
+    applyTheme(s.theme);
+    document.title = "Everywidth v" + chrome.runtime.getManifest().version +
+      " — settings, scope & privacy";
+  });
+  presetSel.addEventListener("change", function () {
+    ewSaveSettings({ preset: presetSel.value }, saved);
+  });
+  themeSel.addEventListener("change", function () {
+    applyTheme(themeSel.value);
+    ewSaveSettings({ theme: themeSel.value }, saved);
+  });
+  unblockChk.addEventListener("change", function () {
+    var next = unblockChk.checked;
+    ewSaveSettings({ unblockEnabled: next }, function () {
+      chrome.runtime.sendMessage({ type: "ew-scope-refresh" });
+      saved();
+    });
+  });
+  recentsChk.addEventListener("change", function () {
+    var patch = { recentsOptIn: recentsChk.checked };
+    if (!recentsChk.checked) patch.recents = [];
+    ewSaveSettings(patch, saved);
+  });
+  /* ---- privacy pack ---- */
+  var cookieFreeChk = document.getElementById("cookieFreeChk");
+  var allowlistChk = document.getElementById("allowlistChk");
+  var allowlistTxt = document.getElementById("allowlistTxt");
+  var sessionBadgeChk = document.getElementById("sessionBadgeChk");
+  ewLoadSettings(function (s) {
+    cookieFreeChk.checked = !!s.cookieFreePreview;
+    allowlistChk.checked = !!s.allowlistOnly;
+    allowlistTxt.value = (s.allowlist || []).join("\n");
+    sessionBadgeChk.checked = !!s.sessionBadge;
+  });
+  cookieFreeChk.addEventListener("change", function () {
+    ewSaveSettings({ cookieFreePreview: cookieFreeChk.checked }, saved);
+  });
+  allowlistChk.addEventListener("change", function () {
+    ewSaveSettings({ allowlistOnly: allowlistChk.checked }, saved);
+  });
+  document.getElementById("allowlistSave").addEventListener("click", function () {
+    var list = allowlistTxt.value.split(/\s+/).map(function (x) {
+      return x.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    }).filter(Boolean);
+    ewSaveSettings({ allowlist: list }, saved);
+  });
+  sessionBadgeChk.addEventListener("change", function () {
+    if (!sessionBadgeChk.checked) {
+      ewSaveSettings({ sessionBadge: false }, saved);
+      chrome.permissions.remove({ permissions: ["cookies"] }, function () {
+        void chrome.runtime.lastError;
+      });
+      return;
+    }
+    chrome.permissions.request({ permissions: ["cookies"] }, function (granted) {
+      sessionBadgeChk.checked = !!granted;
+      ewSaveSettings({ sessionBadge: !!granted }, saved);
+      if (!granted) savedMsg.textContent =
+        "Declined — known account sites still warn; no cookie check runs.";
+    });
+  });
+  document.getElementById("tpCookiesBtn").addEventListener("click", function () {
+    var msg = document.getElementById("tpCookiesMsg");
+    chrome.permissions.request({ permissions: ["privacy"] }, function (granted) {
+      if (!granted || !chrome.privacy) {
+        msg.textContent = "Declined — use cookie-free frames instead (preview-only).";
+        return;
+      }
+      var setting = chrome.privacy.websites.thirdPartyCookiesAllowed;
+      setting.get({}, function (details) {
+        if (details.levelOfControl !== "controllable_by_this_extension" &&
+            details.levelOfControl !== "controlled_by_this_extension") {
+          msg.textContent = "Controlled elsewhere (" + details.levelOfControl +
+            ") — change it at chrome://settings/cookies. Currently third-party cookies are " +
+            (details.value ? "allowed." : "blocked.");
+          return;
+        }
+        setting.set({ value: !details.value }, function () {
+          msg.textContent = chrome.runtime.lastError
+            ? "Could not change: " + chrome.runtime.lastError.message
+            : "Third-party cookies now " + (!details.value ? "allowed" : "blocked") +
+              " profile-wide. This affects every site, not just previews.";
+        });
+      });
+    });
+  });
+  var clearArmed = false;
+  document.getElementById("clearHostBtn").addEventListener("click", function (ev) {
+    var host = ewHostOf(ewNormalizeUrl(document.getElementById("clearHost").value));
+    var btn = ev.currentTarget;
+    if (!host) { savedMsg.textContent = "Enter a host first, e.g. google.com."; return; }
+    if (!clearArmed) {
+      clearArmed = true;
+      btn.textContent = "Really clear " + host + "?";
+      savedMsg.textContent = "This logs " + host + " out in this whole profile. Tap again to confirm.";
+      setTimeout(function () {
+        clearArmed = false; btn.textContent = "Clear site data…";
+      }, 6000);
+      return;
+    }
+    clearArmed = false; btn.textContent = "Clear site data…";
+    chrome.permissions.request({ permissions: ["browsingData"] }, function (granted) {
+      if (!granted) { savedMsg.textContent = "Declined — nothing cleared."; return; }
+      chrome.runtime.sendMessage(
+        { type: "ew-clear-site-data", origin: "https://" + host },
+        function (res) {
+          savedMsg.textContent = res && res.ok
+            ? "Site data cleared for " + host + " in this profile."
+            : "Clear failed: " + ((res && res.error) || "unknown");
+        });
+    });
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    ewLoadSettings(function (s) {
+      var blob = new Blob([JSON.stringify({
+        app: "everywidth-standalone",
+        version: chrome.runtime.getManifest().version,
+        settings: s, exportedAt: new Date().toISOString()
+      }, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "everywidth-settings.json";
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    });
+  });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    chrome.storage.local.clear(function () {
+      chrome.storage.session.clear(function () {
+        savedMsg.textContent = "Stored data cleared. Reload to see defaults.";
+      });
+    });
+  });
 })();

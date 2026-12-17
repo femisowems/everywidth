@@ -129,8 +129,8 @@ export function BlockedSites() {
         Headers re-checked live {BLOCKED_SITES_CHECKED_AT} following redirects. Screenshot
         = guided tab capture today (you scroll the real tab; Everywidth stitches/exports)
         plus the server-rendered headless-service contract for exact widths (no user
-        scrolling). Extension = load-unpacked prototype v0.2.0, scoped to Everywidth
-        sub-frames; login, consent, bot-check and DRM limits are noted per site and are
+        scrolling). Extension = load-unpacked standalone v0.3.0, session-scoped to its own
+        surfaces + Everywidth web frames; login, consent, bot-check and DRM limits are noted per site and are
         not worked around. Use <b>Screenshot route</b>, <b>Extension route</b> or{" "}
         <b>Guided capture</b> for a one-click jump into that mode in the workspace above.
       </p>

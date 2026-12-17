@@ -1,24 +1,53 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Everywidth Unblock</title>
+<title>Everywidth</title>
+<link rel="stylesheet" href="ew.css">
 <style>
-body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:16px;width:300px;color:#17141f;background:#fff}
-h1{font-size:16px;margin:0 0 4px}.wm em{font-style:normal;color:#6d28d9}
-p{color:#5d5a6b;margin:6px 0}button,a.btn{display:block;width:100%;box-sizing:border-box;text-align:center;
-margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #dddbe6;background:#fff;
-font-weight:700;color:#17141f;text-decoration:none;cursor:pointer}
-button.primary{background:#6d28d9;border-color:#6d28d9;color:#fff}
-#status{font-weight:700;color:#067647}small{color:#5d5a6b}
+body{width:340px;padding:16px}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.head .spacer{flex:1}
+#current{margin:10px 0 2px;font-weight:700;overflow-wrap:anywhere}
+#currentUrl{margin:0;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.stack{display:grid;gap:8px;margin-top:12px}
+.stack .btn{width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form{display:flex;gap:8px;margin-top:14px}
+form input{flex:1;min-width:0}
+.foot{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+small{color:var(--muted)}
 </style></head><body>
-<h1><span class="wm">Every<em>width</em></span> Unblock <small>v0.2.0</small></h1>
-<p id="status">Checking ruleset…</p>
-<p>Strips framing headers locally for any site framed by Everywidth —
-only sub-frames initiated by Everywidth; top-level browsing untouched.
-Nothing is read, stored, or sent anywhere.</p>
-<button id="toggle" class="primary" type="button">Disable unblock</button>
-<a class="btn" href="https://everywidth-xi.vercel.app/#blocked-fixes" target="_blank" rel="noreferrer">Open Everywidth · 10 blocked sites</a>
-<button id="options" type="button">Scope, privacy &amp; test guide</button>
-<p><small>Disable/remove anytime at chrome://extensions. Not available
-in mobile Chrome/Safari.</small></p>
+<div class="head">
+  <h1><span class="wm">Every<em>width</em></span></h1>
+  <span class="pill ok" id="unblockPill">● Unblock on</span>
+  <span class="spacer"></span><small>v0.3.0 · standalone</small>
+</div>
+<p style="margin:10px 0 0"><span class="pill warn" id="sessionPill" hidden>⚠ Same Chrome profile — may appear logged in</span></p>
+<p id="current">Current tab</p>
+<p id="currentUrl">Reading tab…</p>
+<div class="stack">
+  <button class="btn primary" id="previewBtn" type="button">Preview this page at every width</button>
+  <div class="grid2">
+    <button class="btn ghost" id="sideBtn" type="button">Side panel</button>
+    <button class="btn ghost" id="optionsBtn" type="button">Settings</button>
+    <button class="btn ghost" id="shotBtn" type="button">Screenshot tab</button>
+    <button class="btn ghost" id="fullBtn" type="button">Full-page shot</button>
+    <button class="btn ghost" id="incognitoBtn" type="button">Incognito preview</button>
+    <button class="btn ghost" id="cookieFreeBtn" type="button" aria-pressed="false">Cookie-free frames</button>
+  </div>
+</div>
+<form id="urlForm">
+  <input type="text" id="urlInput" placeholder="Or paste any URL / localhost:5173"
+    autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="URL to preview">
+  <button class="btn" type="submit">Preview</button>
+</form>
+<p class="muted" id="hint" role="status" style="font-size:.86rem">
+  Shortcut: <span class="mono">Alt+Shift+E</span> previews the current tab.
+  Right-click any page or link for the same. No Everywidth tab needed.</p>
+<div class="foot">
+  <button class="btn ghost small" id="toggleBtn" type="button">Pause unblock</button>
+  <a class="btn ghost small" href="https://everywidth-xi.vercel.app" target="_blank" rel="noreferrer">Open web app</a>
+</div>
+<script src="devices.js"></script>
 <script src="popup.js"></script>
 </body></html>

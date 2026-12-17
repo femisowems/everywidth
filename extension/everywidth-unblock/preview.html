@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everywidth — standalone preview</title>
+<link rel="stylesheet" href="ew.css">
+<style>
+.wrap{max-width:1500px;margin:0 auto;padding:18px 20px 56px}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top .spacer{flex:1}
+form.url{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+form.url input{flex:1 1 320px;min-width:0}
+.toolbar{margin-top:12px;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.canvas{margin-top:14px;background:var(--canvas);border:1px solid var(--line);
+  border-radius:18px;padding:18px 16px 22px}
+.frames{display:flex;flex-wrap:wrap;gap:24px 18px;justify-content:center;align-items:flex-start}
+.frame-card{min-width:0}
+.frame-head{display:flex;gap:8px;align-items:baseline;justify-content:space-between;margin-bottom:7px}
+.frame-head b{font-size:.92rem}
+.frame-head span{color:var(--muted);font-family:ui-monospace,Menlo,monospace;font-size:.78rem}
+.frame-box{background:#fff;border-radius:10px;overflow:hidden;position:relative;
+  box-shadow:0 10px 28px rgba(23,20,31,.16);margin:0 auto}
+.frame-box iframe{border:0;display:block;transform-origin:top left;background:#fff}
+.sweep{margin-top:14px}
+.sweep-box{background:var(--canvas);border:1px dashed var(--violet);border-radius:14px;
+  padding:14px;overflow:hidden}
+.sweep-view{margin:0 auto;background:#fff;border-radius:8px;overflow:hidden;position:relative}
+.sweep-view iframe{border:0;display:block;transform-origin:top left;background:#fff}
+.sweep input[type="range"]{width:100%}
+#status{margin-top:10px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+@media(max-width:640px){.wrap{padding:14px 12px 44px}}
+</style></head><body>
+<div class="wrap">
+  <div class="top">
+    <h1><span class="wm">Every<em>width</em></span> standalone</h1>
+    <span class="pill ok" id="scopePill">● Unblock scoped to this tab</span>
+    <span class="pill warn" id="sessionPill" hidden>⚠ Same Chrome profile — may appear logged in</span>
+    <span class="spacer"></span>
+    <a class="btn ghost small" href="https://everywidth-xi.vercel.app" target="_blank" rel="noreferrer">Web app</a>
+    <button class="btn ghost small" id="optionsBtn" type="button">Settings</button>
+  </div>
+  <p class="muted" style="max-width:78ch">This workspace lives in the extension — no Everywidth
+  web tab needed. Framing headers are stripped locally only for frames in this tab, only while
+  it is open. <b>Frames share this Chrome profile — they are viewport sizes, not an isolated
+  device</b>, so a site may show you logged in (that Google avatar is your real session).
+  Use Cookie-free frames or Incognito preview below for a clean view. Login, bot-check and
+  DRM limits still apply; nothing is sent anywhere and credentials are never handled.</p>
+
+  <form class="url" id="urlForm">
+    <input type="text" id="urlInput" list="recentList" placeholder="example.com · https://your-site.com/page · localhost:5173"
+      autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="URL to preview">
+    <datalist id="recentList"></datalist>
+    <button class="btn" type="submit">Preview</button>
+    <button class="btn ghost" type="button" id="reloadBtn">↻ Reload frames</button>
+    <a class="btn ghost" id="openOriginal" href="#" target="_blank" rel="noreferrer" hidden>Open original ↗</a>
+  </form>
+  <p id="status" role="status" aria-live="polite" class="muted"></p>
+
+  <div class="toolbar" aria-label="Preview controls">
+    <div>
+      <span class="lbl">Preset</span>
+      <div class="chiprow" id="presetRow"></div>
+    </div>
+    <div>
+      <label class="lbl" for="customW">Custom width (px)</label>
+      <span style="display:flex;gap:6px">
+        <input type="number" id="customW" min="240" max="2560" value="768" style="width:104px">
+        <button class="btn ghost small" id="addCustomBtn" type="button">Add frame</button>
+      </span>
+    </div>
+    <div>
+      <span class="lbl">Frames</span>
+      <div class="chiprow">
+        <button class="chip" id="rotateBtn" type="button" aria-pressed="false">Rotate landscape</button>
+        <button class="chip" id="syncBtn" type="button" aria-pressed="false"
+          title="Asks for the optional scripting permission, then mirrors scroll position across frames">Sync scroll</button>
+        <button class="chip" id="sweepBtn" type="button" aria-pressed="false" aria-expanded="false">Breakpoint sweep</button>
+      </div>
+    </div>
+    <div>
+      <span class="lbl">Privacy</span>
+      <div class="chiprow">
+        <button class="chip" id="cookieFreeBtn" type="button" aria-pressed="false" title="Strip Cookie/Set-Cookie inside preview frames only">Cookie-free frames</button>
+        <button class="chip" id="incognitoBtn" type="button">Incognito preview</button>
+        <button class="chip" id="clearDataBtn" type="button">Clear site data…</button>
+        <button class="chip" id="allowBtn" type="button" hidden>Add host to allowlist</button>
+      </div>
+    </div>
+    <div>
+      <span class="lbl">Capture &amp; share</span>
+      <div class="chiprow">
+        <button class="chip" id="captureBtn" type="button">Capture workspace PNG</button>
+        <button class="chip" id="shareBtn" type="button">Copy web-app link</button>
+        <button class="chip" id="qaBtn" type="button">Copy QA checklist</button>
+        <button class="chip" id="exportBtn" type="button">Export setup JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="sweep card" id="sweepPanel" hidden aria-labelledby="sweepTitle">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <strong id="sweepTitle">Breakpoint sweep</strong>
+      <span class="muted" id="sweepReadout">768px</span>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn ghost small" id="sweepPlayBtn" type="button" aria-pressed="false">▶ Play 320 → 1920</button>
+      <button class="btn ghost small" id="sweepPinBtn" type="button">Pin this width as a frame</button>
+    </div>
+    <input type="range" id="sweepRange" min="320" max="1920" step="1" value="768" aria-label="Sweep width">
+    <div class="sweep-box"><div class="sweep-view" id="sweepView"></div></div>
+  </section>
+
+  <div class="canvas"><div class="frames" id="frames"></div></div>
+
+  <details>
+    <summary>Why a frame can still be blank</summary>
+    <div class="card" style="margin-top:8px">
+      <p>Unblock removes <code>X-Frame-Options</code> / CSP framing rules locally for frames in
+      this tab, so most header-blocked public pages load live. It cannot fix login or
+      third-party-cookie refusals, consent/bot checks, DRM video, service-worker or other
+      site policies — and it never handles credentials. Try the public page, a staging or
+      localhost copy, or <b>Open original</b>. Pause or remove the extension anytime at
+      <code>chrome://extensions</code>.</p>
+    </div>
+  </details>
+</div>
+<script src="devices.js"></script>
+<script src="preview.js"></script>
+</body></html>

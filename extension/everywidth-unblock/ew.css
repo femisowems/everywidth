@@ -1,0 +1,65 @@
+/* Everywidth standalone surfaces — popup, preview, side panel,
+   options, capture. System fonts only: no remote code, no webfonts,
+   so the package stays Chrome Web Store clean. */
+:root{
+  --bg:#f4f4f7;--surface:#fff;--surface2:#ececf1;--ink:#17141f;--muted:#5d5a6b;
+  --line:#dddbe6;--violet:#6d28d9;--violet-soft:#efe9fd;--green:#067647;
+  --green-soft:#e6f4ec;--amber:#b54708;--amber-soft:#fdf0e2;--canvas:#e7e7ee;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121016;--surface:#1b1824;--surface2:#262231;--ink:#f2f0f8;
+    --muted:#a7a3b8;--line:#353044;--violet:#8b5cf6;--violet-soft:#2c2145;
+    --green:#4ade9e;--green-soft:#123527;--amber:#f5b26b;--amber-soft:#3d2a12;
+    --canvas:#17141f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121016;--surface:#1b1824;--surface2:#262231;--ink:#f2f0f8;
+  --muted:#a7a3b8;--line:#353044;--violet:#8b5cf6;--violet-soft:#2c2145;
+  --green:#4ade9e;--green-soft:#123527;--amber:#f5b26b;--amber-soft:#3d2a12;
+  --canvas:#17141f;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:40px}
+:focus-visible{outline:3px solid var(--violet);outline-offset:2px;border-radius:6px}
+.wm{white-space:nowrap;letter-spacing:-.04em;font-weight:800}
+.wm em{font-style:normal;color:var(--violet);margin-left:-.02em}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--violet);color:#fff;border:1px solid var(--violet);
+  border-radius:11px;padding:9px 16px;font-weight:800;text-decoration:none;
+  min-height:44px}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.small{padding:6px 12px;min-height:40px;font-size:.9rem}
+.btn[aria-pressed="true"]{background:var(--violet-soft);border-color:var(--violet);color:var(--violet)}
+.btn.primary[aria-pressed="true"]{background:var(--violet);color:#fff}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;
+  padding:6px 13px;font-size:.87rem;font-weight:700;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  background:var(--surface);border-radius:999px;padding:4px 11px;
+  font-size:.82rem;font-weight:700}
+.pill.ok{color:var(--green);border-color:var(--green);background:var(--green-soft)}
+.pill.warn{color:var(--amber);border-color:var(--amber);background:var(--amber-soft)}
+input[type="text"],input[type="url"],input[type="number"],select,textarea{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;min-width:0;min-height:44px}
+input[type="range"]{accent-color:var(--violet)}
+label.lbl{display:block;font-size:.74rem;font-weight:800;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+.note{background:var(--amber-soft);border:1px solid var(--amber);border-radius:12px;padding:12px 14px}
+h1{font-size:1.25rem;margin:0;letter-spacing:-.02em}
+h2{font-size:1.05rem;margin:22px 0 6px}
+p{margin:6px 0}
+ul{margin:6px 0;padding-left:20px}
+li{margin:4px 0}
+code{background:var(--surface2);border-radius:5px;padding:1px 6px;
+  font-family:ui-monospace,Menlo,monospace;font-size:.86em;overflow-wrap:anywhere}

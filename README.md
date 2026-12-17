@@ -42,11 +42,21 @@ or separate modes.
   capture — you scroll the real tab in another tab/window, Everywidth
   stitches/exports** (not live in every frame; limited on mobile,
   desktop Chrome recommended). **Extension unblock** is the optional
-  Everywidth Unblock companion (separate local install; prototype
-  v0.2.0 in `extension/everywidth-unblock/`, one-click
-  `everywidth-unblock.zip` + individual files from the panel, detection
-  handshake included) that strips framing headers locally only for
-  Everywidth-initiated sub-frames. The workspace's **10 blocked sites ·
+  **Everywidth — Preview & Unblock v0.3.0 standalone extension**
+  (separate local install in `extension/everywidth-unblock/`, one-click
+  `everywidth-unblock.zip` from Help, detection handshake included):
+  it previews **any tab at every width without an Everywidth tab**
+  (toolbar popup, right-click page/link, `Alt+Shift+E` workspace,
+  `Alt+Shift+W` side panel) and strips framing headers locally,
+  session-scoped to its own surfaces plus Everywidth web frames.
+  Seven features: current-tab preview, side panel, presets/custom
+  widths/breakpoint sweep, sync scroll, visible + full-page
+  screenshots, a **privacy pack** (same-profile session badge,
+  cookie-free preview frames, per-site allowlist, Incognito preview,
+  clear site data, third-party-cookie toggle), and share/export +
+  settings. Frames share your Chrome profile — viewport sizes, not an
+  isolated device — so account sites carry a small
+  "⚠ Same profile · may be logged in" pill. The workspace's **10 blocked sites ·
   fixes** section lists the Dec 17, 2026 re-verified sites (github,
   google, wakewater, youtube, facebook, instagram, x, linkedin,
   netflix, apple) with exact headers, per-site Live/Screenshot/
@@ -284,7 +294,7 @@ lib/                  # framework-agnostic core, unit-tested
   capture.ts          #   screencapture: rendered + tab-capture methods,
                       #   full-page scroll/stitch, PNG/JPG/WebP/PDF export
   __tests__/          #   Vitest specs for the modules above
-extension/            # Everywidth Unblock prototype (load unpacked)
+extension/            # Everywidth — Preview & Unblock v0.3.0 standalone (load unpacked)
 public/               # manifest.webmanifest, icon.svg
 .github/              # CI, PR template, issue templates, Dependabot
 docs/RELEASE.md       # GitHub + Vercel launch checklist and release notes
@@ -338,11 +348,16 @@ Key rules:
   screenshot service is configured; best on mobile) or #4 **guided tab
   capture, where you scroll the real tab in another tab/window and
   Everywidth stitches** (not live in every frame; limited on mobile,
-  desktop Chrome recommended). Extension unblock (downloadable
-  `everywidth-unblock.zip` v0.2.0, load-unpacked on desktop
-  Chrome/Edge/Brave; not mobile Chrome/Safari) previews them live via a
-  separate local install, scoped to Everywidth sub-frames, with
-  login/cookie/DRM/bot/CSP/service-worker limits. Proxy stays
+  desktop Chrome recommended). The standalone extension (downloadable
+  `everywidth-unblock.zip` v0.3.0, load-unpacked on desktop
+  Chrome/Edge/Brave, Chrome 114+; not mobile Chrome/Safari, Firefox
+  build still needed) previews them live via a separate local install
+  — in this workspace or standalone from any tab — session-scoped to
+  its own surfaces + Everywidth web frames, with
+  login/cookie/DRM/bot/CSP/service-worker limits. Because frames share
+  your Chrome profile, a framed site may show you logged in; use the
+  extension's cookie-free preview / Incognito preview / separate
+  profile for a clean view, and check captures before sharing. Proxy stays
   experimental/gated with no open public proxy. Open-original /
   staging / localhost paths remain available. Per-site status and
   one-click routes: "10 blocked sites · fixes" in the workspace.
@@ -413,6 +428,17 @@ Key rules:
 - Conventional, scoped commits; PR commits carry the Copilot co-author
   trailer. The PR template covers summary, screenshots/video, test plan,
   accessibility checks, performance/iframe-budget notes, and rollback.
+- **Copilot code review is off for this repo** (maintainer decision,
+  2026-12-17): do not request a Copilot review on PRs, manually or
+  automatically. There is no in-repo trigger to remove — no
+  `CODEOWNERS`, no workflow, and the PR template never mentions it
+  (verified 2026-12-17); if automatic Copilot reviews are enabled in
+  GitHub Settings → Copilot or a ruleset's "Request Copilot review"
+  option, the repo owner disables them there (the connector has no
+  settings/ruleset tool). The Copilot **co-author trailer** above is
+  separate and stays, per the maintainer's standing instruction — it
+  is commit attribution, not a review, and does not consume Copilot
+  review quota.
 - CI (`.github/workflows/ci.yml`) is defined to run install,
   placeholder-marker check, typecheck, lint, tests, and production build
   on PRs to `develop`/`main` and pushes to both, with npm caching.
@@ -460,9 +486,10 @@ Output settings are the Next.js defaults (no custom output directory).
 
 Improvements stay inside the workspace: more catalogue devices, smoother
 sweep/zoom performance, a configured headless screenshot service behind
-the existing `/api/screenshot` contract, a packaged Everywidth Unblock
-extension, and accessibility polish. No new product surfaces —
-Everywidth is the canvas.
+the existing `/api/screenshot` contract, a Chrome Web Store release of
+the standalone extension (v0.3.0 ships load-unpacked today; store
+listing, hosted privacy policy and real-browser matrix still needed),
+and accessibility polish.
 
 ## Support & credit
 

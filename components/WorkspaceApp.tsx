@@ -344,6 +344,18 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         },
       },
       {
+        id: "standalone-extension",
+        label: "Standalone extension — plan + 7 features (Help)",
+        hint: "extension v0.3.0",
+        run: () => {
+          const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
+          if (help) help.open = true;
+          document
+            .getElementById("standalone-extension")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        },
+      },
+      {
         id: "router-proxy",
         label: "Preview mode: Proxy experimental",
         hint: "router",
@@ -399,7 +411,8 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         <p className="lede">
           Phones, tablets, laptops and desktops at exact CSS viewport sizes, side by side.
           Paste a URL and watch it reflow. Blocked sites unblock themselves when the
-          companion extension is installed — no confirmations.
+          standalone extension is installed — no confirmations, and it previews any
+          tab without this page too.
         </p>
         <div className="pill-row">
           <span className="pill ok">Free — no account</span>
@@ -432,7 +445,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       </div>
 
       <details className="help-details" id="unblock-help">
-        <summary>Help — blocked sites, Unblock extension &amp; the 10-site test list</summary>
+        <summary>Help — blocked sites, standalone extension &amp; the 10-site test list</summary>
         <div className="help-body">
           <UnblockHelp />
           <BlockedSites />

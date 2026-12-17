@@ -6,8 +6,38 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Standalone extension v0.3.0 + privacy pack**: Everywidth —
+  Preview & Unblock no longer needs an Everywidth tab. Toolbar popup,
+  right-click page/link and `Alt+Shift+E` preview the current tab (or
+  any pasted URL) at every width in the extension's own workspace;
+  `Alt+Shift+W` opens the side panel. Seven features: current-tab
+  preview, side panel, presets/custom widths/breakpoint sweep, sync
+  scroll (optional `scripting`), visible + full-page screenshots,
+  privacy pack, share/export + settings. Unblock scope is now a
+  session rule per open surface (removed on close) plus a dynamic
+  web-app rule, both honouring the per-site allowlist and cookie-free
+  preview; minimum Chrome 114. **Same-profile honesty:** frames are
+  viewport sizes in your Chrome profile, not an isolated device, so a
+  site may show you logged in — the workspace shows a small
+  "⚠ Same profile · may be logged in" pill on account sites, and the
+  extension adds a session badge (cookie presence only, values never
+  read), cookie-free preview frames, per-site allowlist, Incognito
+  preview, confirmed clear-site-data, and a third-party-cookie
+  toggle (optional `cookies`/`browsingData`/`privacy` permissions,
+  click-only). Help carries the standalone plan, surface mockups,
+  architecture/permissions, and the Chrome Web Store / Edge / Brave /
+  Firefox checklist; zip now includes README + PRIVACY + CHANGELOG.
+  Real-browser load test still pending — not faked.
+
+
 ### Changed
 
+- **Copilot code review off**: PRs no longer request Copilot review
+  (quota); no in-repo trigger existed (no CODEOWNERS/workflow/template
+  mention). Copilot co-author trailer kept — separate from review quota.
+  See README / docs/RELEASE.md.
 - **Quiet workspace / silent Unblock**: the extension now just unblocks.
   Auto routes blocked sites live via Unblock when detected with only a
   tiny "● Unblock on" pill — automatic popup, toasts and confirmations
