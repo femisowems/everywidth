@@ -7,8 +7,8 @@ import type { WorkspaceData } from "./types";
  * The visitor's setup and preferences live
  * only in their browser. Nothing is uploaded and there is no account.
  * Schema v1 stored the workspace data flat; v2 wraps it with a version
- * stamp; v3 adds framesCustomized so stale "launch" layouts from older
- * defaults migrate to the current two-per-category default while
+ * stamp; v3 adds framesCustomized so stale default layouts (the old
+ * 8-frame "launch" set) migrate to the calm start-simple default while
  * intentional layouts are respected. Migrations must never lose user
  * data silently: unparseable
  * payloads return null and the app starts from defaults, leaving the

@@ -63,10 +63,11 @@ export interface WorkspaceData {
   frames: FrameSpec[];
   /**
    * True once the user intentionally adds/removes/duplicates/reorders
-   * frames (or picks a non-default preset). A saved "launch" layout that
-   * no longer matches the launch preset WITHOUT this flag is stale state
-   * from an older default and is migrated back to the current default;
-   * a customized layout is always respected exactly as saved.
+   * frames (or picks a non-default preset). A saved default layout
+   * ("start", or the previous "launch" default) that does not match the
+   * current start-simple default WITHOUT this flag is stale state and
+   * migrates to Desktop Full HD + iPhone 16 Pro; a customized layout is
+   * always respected exactly as saved.
    */
   framesCustomized: boolean;
   landscape: boolean;
@@ -108,7 +109,7 @@ export interface WorkspaceData {
 export const DEFAULT_WORKSPACE_DATA: WorkspaceData = {
   mode: "demo",
   url: "",
-  preset: "launch",
+  preset: "start",
   frames: [],
   framesCustomized: false,
   landscape: false,

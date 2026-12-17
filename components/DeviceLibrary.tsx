@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DEVICES } from "@/lib/devices";
 import { useEverywidthStore } from "@/lib/store";
 import type { DeviceKind } from "@/lib/types";
@@ -20,6 +20,12 @@ export function DeviceLibrary() {
   const addFrame = useEverywidthStore((s) => s.addFrame);
   const { toast } = useToasts();
   const [query, setQuery] = useState("");
+  // Collapsed on phones so devices stay in the first viewport; the
+  // library sits below the canvas there and opens on tap.
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 760px)").matches) setOpen(false);
+  }, []);
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -49,9 +55,17 @@ export function DeviceLibrary() {
 
   return (
     <section className="card" aria-label="Device library">
-      <h2 style={{ margin: "0 0 4px", fontSize: "1.05rem" }}>Device library</h2>
+      <details
+        className="library-details"
+        open={open}
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <h2 style={{ fontSize: "1.05rem" }}>Device library — add devices</h2>
+        </summary>
       <p className="sub" style={{ fontSize: "0.88rem" }}>
-        {DEVICES.length} viewports at exact CSS sizes. Add as many as you need — duplicates allowed.
+        Start simple with desktop + phone; add devices here when you need more widths.{" "}
+        {DEVICES.length} viewports at exact CSS sizes — duplicates allowed.
       </p>
       <div className="field">
         <label htmlFor="device-search">Search devices</label>
@@ -95,6 +109,7 @@ export function DeviceLibrary() {
           </div>
         ))}
       </div>
+      </details>
     </section>
   );
 }

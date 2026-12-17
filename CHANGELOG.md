@@ -6,6 +6,23 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Calm default workspace + phone-first layout**: fresh workspaces now
+  start with exactly two frames — **Desktop Full HD + iPhone 16 Pro**
+  ("Start simple") — instead of the overwhelming 8-frame Launch check
+  set, which stays available as an opt-in preset. Stale uncustomized
+  default layouts (including the old 8-frame launch set) migrate to the
+  calm default; customized layouts and explicitly picked presets
+  restore exactly. **Reset screens · Desktop + iPhone** returns to the
+  two-frame default. On phones, the hero shrinks, URL + devices land in
+  the first viewport, the toolbar sticks compactly below the canvas,
+  the device library collapses below the frames, and per-frame actions
+  become one icon row with an overflow menu. The dark what-is
+  animation source lands in `docs/animation/` (README GIF embed
+  follows once the binary is uploaded to the repo root).
+
+
 ### Added
 
 - **Extension v0.3.4 — top preview-tool presets**: Other preview
