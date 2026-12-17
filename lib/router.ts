@@ -9,8 +9,10 @@
  *
  * - Auto route (default) starts from Live iframe — embeddable sites,
  *   localhost, staging copies and the demo load as real interactive
- *   frames. Only a blocked header verdict routes away from it, to
- *   Screenshot mode, instead of showing blank frames.
+ *   frames. A blocked header verdict routes silently to Extension
+ *   unblock when the companion is detected (just a small "Unblock on"
+ *   pill — no popup, toast or confirmation), otherwise to Screenshot
+ *   placeholders with a small Why? / Get Unblock affordance.
  * - Screenshot / headless service (#3): a server renders exact device
  *   widths in headless Chromium and returns images — no user
  *   scrolling, no tab sharing. Behind POST /api/screenshot, which
@@ -201,7 +203,7 @@ export function knownVerdict(url: string): RouterVerdict {
       frameAncestors: known.fa,
       detail:
         known.verdict === "blocked"
-          ? `${host} forbids embedding (X-Frame-Options: ${known.xfo}; frame-ancestors: ${known.fa}). Auto route uses Screenshot mode; Extension unblock can preview it live locally.`
+          ? `${host} forbids embedding (X-Frame-Options: ${known.xfo}; frame-ancestors: ${known.fa}). Auto loads it live via Unblock when the extension is detected, otherwise Screenshot mode.`
           : `${host} allows embedding (X-Frame-Options: ${known.xfo}; frame-ancestors: ${known.fa}). Live iframe frames should load.`,
     };
   }
@@ -215,17 +217,21 @@ export function knownVerdict(url: string): RouterVerdict {
 }
 
 /**
- * The mode frames actually render in. Auto = Live unless the verdict
- * says the site forbids framing, in which case Screenshot placeholders
- * (with guided capture) replace blank frames.
+ * The mode frames actually render in. Auto = Live, except a blocked
+ * verdict: live via Extension unblock when the companion is detected
+ * (silently — the extension just unblocks), Screenshot placeholders
+ * when it is not.
  */
 export function effectiveRouterMode(
   mode: RouterMode,
   preview: "demo" | "url",
   verdict: EmbedVerdict,
+  extensionDetected = false,
 ): EffectiveMode {
   if (mode !== "auto") return mode;
-  if (preview === "url" && verdict === "blocked") return "screenshot";
+  if (preview === "url" && verdict === "blocked") {
+    return extensionDetected ? "extension" : "screenshot";
+  }
   return "live";
 }
 

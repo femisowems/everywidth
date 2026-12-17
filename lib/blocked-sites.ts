@@ -45,8 +45,8 @@ export const BLOCKED_FIXES: BlockedFix[] = [
   },
   {
     n: 2,
-    title: "Header check + blocked popup",
-    body: "Verdict from the verified list or the SSRF-guarded /api/embed-check, then a plain-language popup once per site with the exact headers and the alternatives; Why? on every affected frame reopens it.",
+    title: "Header check + Why?",
+    body: "Verdict from the verified list or the SSRF-guarded /api/embed-check. No popup: with Unblock detected the site loads live; without it, a small Why? on affected frames opens the plain-language explanation with exact headers and alternatives.",
     status: "Working",
     statusKind: "ok",
   },

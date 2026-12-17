@@ -672,3 +672,24 @@ dialog.app-dialog.blocked-dialog {
 .ext-steps b { color: var(--ink); }
 .router-detail .btnrow .btn { flex: 1 1 170px; min-width: 0; white-space: normal; text-align: center; }
 @media (max-width: 640px) { .router-detail .btnrow .btn { flex-basis: 100%; min-height: 44px; } }
+
+/* ---------- quiet workspace: collapsed options + Help ---------- */
+.router { padding: 10px 14px; }
+.router-verdict { flex: 1 1 auto; }
+.router-options { margin-top: 8px; }
+.router-options > summary,
+.help-details > summary {
+  cursor: pointer; font-weight: 800; font-size: 0.9rem; color: var(--muted);
+  padding: 6px 0; min-height: 36px; display: flex; align-items: center;
+}
+.router-options > summary:hover, .help-details > summary:hover { color: var(--ink); }
+.help-details {
+  margin-top: 14px; border: 1px solid var(--line); border-radius: 14px;
+  padding: 8px 16px 14px; background: var(--surface);
+  min-width: 0; max-width: 100%; scroll-margin-top: 84px;
+}
+.help-body { min-width: 0; overflow-wrap: anywhere; }
+.unblock-install h2 { font-size: 1.25rem; margin: 10px 0 8px; }
+.unblock-install p, .unblock-install li { color: var(--muted); }
+.unblock-install p b, .unblock-install li b { color: var(--ink); }
+.unblock-install ol { padding-left: 22px; display: grid; gap: 5px; }

@@ -43,7 +43,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
   const openBlockedExplanation = useEverywidthStore((s) => s.openBlockedExplanation);
   const setSlowFrame = useEverywidthStore((s) => s.setSlowFrame);
-  const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
+  const effective = effectiveRouterMode(routerMode, mode, verdictStatus, extensionDetected);
   const placeholderMode =
     mode === "url" && (effective === "screenshot" || effective === "proxy")
       ? effective
@@ -87,14 +87,13 @@ export function DeviceFrame(props: DeviceFrameProps) {
     return () => window.clearTimeout(timer);
   }, [mode, url, frame.reloadKey, frame.paused, placeholderMode]);
 
-  // A frame stuck loading is labelled slow-or-blocked and explains
-  // itself once per site (softer copy unless headers say blocked).
+  // A frame stuck loading is labelled slow-or-blocked; the small
+  // Why? button explains on tap — nothing pops up automatically.
   useEffect(() => {
     const slow = loadState === "slow" && mode === "url" && !frame.paused && !placeholderMode;
     setSlowFrame(frame.uid, slow);
-    if (slow) openBlockedExplanation("slow");
     return () => setSlowFrame(frame.uid, false);
-  }, [loadState, mode, frame.paused, frame.uid, placeholderMode, setSlowFrame, openBlockedExplanation]);
+  }, [loadState, mode, frame.paused, frame.uid, placeholderMode, setSlowFrame]);
 
   useEffect(() => {
     return () => {
@@ -153,7 +152,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
               text:
                 effective === "extension"
                   ? extensionDetected
-                    ? "Live · extension unblock"
+                    ? "Live"
                     : "Responded — blank means extension inactive"
                   : "Live",
               className: "frame-badge live",
@@ -173,7 +172,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
     mode === "url" &&
     !frame.paused &&
     (verdictStatus === "blocked" || verdictStatus === "unknown" || loadState === "slow") &&
-    !(effective === "extension" && extensionDetected && loadState === "live");
+    !extensionDetected;
   const whyButton = showWhy ? (
     <button
       type="button"

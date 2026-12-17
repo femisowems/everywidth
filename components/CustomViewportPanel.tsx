@@ -38,8 +38,9 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
   const routerMode = useEverywidthStore((s) => s.routerMode);
   const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
   const anySlow = useEverywidthStore((s) => s.slowFrameUids.length > 0);
+  const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
   const openBlockedExplanation = useEverywidthStore((s) => s.openBlockedExplanation);
-  const effective = effectiveRouterMode(routerMode, mode, verdictStatus);
+  const effective = effectiveRouterMode(routerMode, mode, verdictStatus, extensionDetected);
   const sweepPlaceholder =
     mode === "url" && (effective === "screenshot" || effective === "proxy")
       ? effective
@@ -293,7 +294,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
         <div className="sweep-stage-head">
           <strong>Breakpoint sweep preview</strong>
           <span>One resizable viewport — not a device frame.</span>
-          {showWhyButtons({ mode, verdict: verdictStatus, anySlow }) && (
+          {showWhyButtons({ mode, verdict: verdictStatus, anySlow, extensionDetected }) && (
             <button
               type="button"
               className="why-btn"
@@ -327,7 +328,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
                 The sweep preview needs a live frame. Switch to Live iframe or Extension
                 unblock to sweep this site, or use guided capture in Screenshot mode.
               </span>
-              {showWhyButtons({ mode, verdict: verdictStatus, anySlow }) && (
+              {showWhyButtons({ mode, verdict: verdictStatus, anySlow, extensionDetected }) && (
                 <button
                   type="button"
                   className="why-btn"

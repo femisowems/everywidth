@@ -1,14 +1,11 @@
 /**
- * Blocked-site explanation popup — pure logic.
+ * Blocked-site explanation — pure logic, on demand only.
  *
- * Every website that can't be shown live gets one plain-language popup
- * per site per session explaining why, with the exact framing-header
- * values when known and the honest alternatives (Screenshot mode,
- * Extension unblock, Open original, staging/localhost). Unknown or
- * slow sites get softer copy — "may be slow, blocked, or require
- * login/bot check" — never a false certainty. Embeddable sites that
- * load normally never see it; a Why? button on affected frames, the
- * router, the notice, the sweep and the palette reopens it on demand.
+ * Quiet by design: nothing pops up automatically. When Unblock is
+ * detected, Auto loads blocked sites live silently. Without it, a
+ * small Why? button (and Get Unblock) is the only affordance; tapping
+ * it opens the plain-language explanation with exact header values
+ * and the honest alternatives. Unknown/slow sites get softer copy.
  */
 
 import type { EffectiveMode, EmbedVerdict } from "./router";
@@ -89,26 +86,14 @@ export interface AutoShowInput {
 }
 
 /**
- * Whether the explanation popup may open. Forced opens (Why? buttons,
- * palette) bypass the once-per-site rule but never stack on another
- * dialog or open for the demo. Automatic opens additionally stay away
- * when the site can in fact be shown live via the extension companion.
+ * Whether the explanation may open. Only forced opens (Why? buttons,
+ * palette) ever open it — automatic popups are gone. Forced opens
+ * still never stack on another dialog or open for the demo.
  */
 export function shouldShowBlockedExplanation(input: AutoShowInput): boolean {
   if (input.mode !== "url" || !input.url) return false;
   if (input.dialogAlreadyOpen || input.anotherDialogOpen) return false;
-  if (input.force) return true;
-  const host = hostOf(input.url);
-  if (host && input.shownHosts.includes(host)) return false;
-  if (
-    input.verdict === "blocked" &&
-    input.effectiveMode === "extension" &&
-    input.extensionDetected
-  ) {
-    return false; // it CAN be shown live via the companion — no popup
-  }
-  if (input.kind === "slow" && input.typingInField) return false;
-  return true;
+  return input.force === true;
 }
 
 /** Whether Why? affordances belong on screen for the current site. */
@@ -116,7 +101,10 @@ export function showWhyButtons(input: {
   mode: "demo" | "url";
   verdict: EmbedVerdict;
   anySlow: boolean;
+  extensionDetected?: boolean;
 }): boolean {
+  // With Unblock on, blocked sites just load live — no Why? needed.
+  if (input.extensionDetected) return false;
   return (
     input.mode === "url" &&
     (input.verdict === "blocked" || input.verdict === "unknown" || input.anySlow)
