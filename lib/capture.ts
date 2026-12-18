@@ -203,6 +203,226 @@ export function filenameForFormat(filename: string, format: CaptureFormat): stri
   return `${base}.${formatExtension(format)}`;
 }
 
+/* ------------------------------------------------------------------ */
+/* Per-device capture sheet                                            */
+/* ------------------------------------------------------------------ */
+
+/** What one device's Capture sheet can take. */
+export type CaptureScope = "visible" | "full";
+
+/**
+ * Export choices shared by the per-device sheet (before capture) and
+ * the result preview (after capture), so both surfaces always agree:
+ * picking JPG in the sheet means the result downloads JPG unless the
+ * user changes it there.
+ */
+export interface CaptureExportSettings {
+  format: CaptureFormat;
+  /** 50–100; ignored for PNG. */
+  quality: number;
+  /** 1x or 2x, never upscaling past the captured source. */
+  scale: 1 | 2;
+  pdfMode: PdfMode;
+  /** Flatten colour for JPG/PDF transparency. */
+  background: string;
+}
+
+export const DEFAULT_CAPTURE_EXPORT: CaptureExportSettings = {
+  format: "png",
+  quality: 92,
+  scale: 2,
+  pdfMode: "single",
+  background: "#ffffff",
+};
+
+/** "JPG" for jpeg, otherwise the upper-case format name. */
+export function captureFormatLabel(format: CaptureFormat): string {
+  return format === "jpeg" ? "JPG" : format.toUpperCase();
+}
+
+/**
+ * Default filename for one device + scope, in the chosen format. A
+ * measured full-page height goes into the name when known; otherwise
+ * the viewport name gains a `-fullpage` suffix rather than guessing.
+ */
+export function deviceCaptureFilename(input: {
+  deviceName: string;
+  w: number;
+  h: number;
+  scope: CaptureScope;
+  fullHeight?: number | null;
+  date: Date;
+  format: CaptureFormat;
+}): string {
+  const base =
+    input.scope === "full"
+      ? input.fullHeight
+        ? fullPageFilename(input.deviceName, input.w, input.fullHeight, input.date)
+        : frameFilename(input.deviceName, input.w, input.h, input.date).replace(
+            /-(\d{8}-\d{6})\.png$/,
+            "-fullpage-$1.png",
+          )
+      : frameFilename(input.deviceName, input.w, input.h, input.date);
+  return filenameForFormat(base, input.format);
+}
+
+export interface CaptureOutputEstimate {
+  w: number;
+  /** Null when the full-page height cannot be known up front. */
+  h: number | null;
+  label: string;
+}
+
+/**
+ * Honest output-size estimate for the sheet. Export never upscales
+ * past the captured source: rendered frames cap at 2560px on the long
+ * edge (full-page at the canvas-safe scale), tab capture is screen
+ * pixels. A labelled header adds a little height on top.
+ */
+export function estimateCaptureOutput(input: {
+  w: number;
+  h: number;
+  scope: CaptureScope;
+  fullHeight?: number | null;
+  method: CaptureMethod;
+  format: CaptureFormat;
+  scale: 1 | 2;
+}): CaptureOutputEstimate {
+  const sourceScale =
+    input.method === "render"
+      ? input.scope === "full"
+        ? fullPageScale(input.w, input.fullHeight ?? input.h)
+        : Math.max(1, Math.min(2, 2560 / Math.max(input.w, input.h)))
+      : input.scale;
+  const outW = Math.max(
+    2,
+    Math.round(Math.min(input.w * input.scale, input.w * sourceScale)),
+  );
+  const cssH =
+    input.scope === "full" ? (input.fullHeight ?? null) : input.h;
+  const outH = cssH === null ? null : Math.round((outW / input.w) * cssH);
+  const format = captureFormatLabel(input.format);
+  return {
+    w: outW,
+    h: outH,
+    label:
+      outH === null
+        ? `≈ ${outW} px wide · ${format}`
+        : `≈ ${outW} × ${outH} px · ${format}`,
+  };
+}
+
+export type CaptureSheetTone = "ok" | "warn" | "bad";
+export type CaptureSheetNote =
+  | "paused"
+  | "proxy"
+  | "screenshot"
+  | "unsupported"
+  | "render-visible"
+  | "render-full"
+  | "tab-visible"
+  | "tab-full";
+
+export interface CaptureSheetPlan {
+  status: string;
+  tone: CaptureSheetTone;
+  visibleLabel: string;
+  fullLabel: string;
+  visibleDisabled: boolean;
+  fullDisabled: boolean;
+  /** Scope the sheet should recommend/focus first. */
+  recommendedScope: CaptureScope;
+  note: CaptureSheetNote;
+}
+
+/**
+ * What pressing Capture on one device can honestly do right now,
+ * given the frame state and browser capability. The sheet renders
+ * this plan; it never offers a silent cross-origin screenshot, a
+ * placeholder dressed as the page, or a proxy capture that cannot
+ * happen.
+ */
+export function captureSheetPlan(input: {
+  paused: boolean;
+  method: CaptureMethod;
+  /** Effective router mode for URL previews ("live", "screenshot", …). */
+  effectiveMode: string;
+  mode: "demo" | "url";
+  tabSupported: boolean;
+  scope: CaptureScope;
+}): CaptureSheetPlan {
+  if (input.paused) {
+    return {
+      status: "Paused — placeholder only",
+      tone: "warn",
+      visibleLabel: "Capture placeholder",
+      fullLabel: "Full-page placeholder",
+      visibleDisabled: false,
+      fullDisabled: false,
+      recommendedScope: input.scope,
+      note: "paused",
+    };
+  }
+  if (input.mode === "url" && input.effectiveMode === "proxy") {
+    return {
+      status: "Proxy gated — no page to capture",
+      tone: "bad",
+      visibleLabel: "Capture visible",
+      fullLabel: "Capture full page",
+      visibleDisabled: true,
+      fullDisabled: true,
+      recommendedScope: "full",
+      note: "proxy",
+    };
+  }
+  if (input.mode === "url" && input.effectiveMode === "screenshot") {
+    return {
+      status: "Placeholder frame — guided capture",
+      tone: "warn",
+      visibleLabel: "Visible area unavailable",
+      fullLabel: "Guided full page — share original tab",
+      visibleDisabled: true,
+      fullDisabled: !input.tabSupported,
+      recommendedScope: "full",
+      note: input.tabSupported ? "screenshot" : "unsupported",
+    };
+  }
+  if (input.method === "render") {
+    return {
+      status: "Ready · exact render",
+      tone: "ok",
+      visibleLabel: "Capture visible",
+      fullLabel: "Capture full page",
+      visibleDisabled: false,
+      fullDisabled: false,
+      recommendedScope: input.scope,
+      note: input.scope === "full" ? "render-full" : "render-visible",
+    };
+  }
+  if (!input.tabSupported) {
+    return {
+      status: "Tab capture unavailable in this browser",
+      tone: "bad",
+      visibleLabel: "Share tab & capture visible",
+      fullLabel: "Guided full page",
+      visibleDisabled: true,
+      fullDisabled: true,
+      recommendedScope: input.scope,
+      note: "unsupported",
+    };
+  }
+  return {
+    status: "Ready · needs tab permission",
+    tone: "ok",
+    visibleLabel: "Share tab & capture visible",
+    fullLabel: "Guided full page",
+    visibleDisabled: false,
+    fullDisabled: false,
+    recommendedScope: input.scope,
+    note: input.scope === "full" ? "tab-full" : "tab-visible",
+  };
+}
+
 export interface PdfPageSlice {
   /** Source rows in the image this page shows. */
   srcY: number;
@@ -761,6 +981,30 @@ export interface TabCaptureSession {
  * captureTabRegion, which starts and stops one. Cancelling the picker
  * throws CaptureCancelledError — nothing is taken.
  */
+/**
+ * Display-media options for guided capture. Chromium gets the
+ * narrowest honest prompt: this tab only, preselected
+ * (preferCurrentTab + selfBrowserSurface "include"), no switching to
+ * another surface mid-capture, and no monitor/screen choices
+ * (monitorTypeSurfaces "exclude"). That turns the picker into
+ * Chrome's one-click "Allow <site> to see this tab?" prompt. It does
+ * NOT bypass permission — cross-origin frames cannot be
+ * screenshotted silently by any web page, and Chrome asks every
+ * time. Other browsers ignore the Chromium hints.
+ */
+export function tabCaptureDisplayMediaOptions(): DisplayMediaStreamOptions {
+  return {
+    video: { displaySurface: "browser" } as MediaTrackConstraints,
+    audio: false,
+    ...({
+      preferCurrentTab: true,
+      selfBrowserSurface: "include",
+      surfaceSwitching: "exclude",
+      monitorTypeSurfaces: "exclude",
+    } as object),
+  } as DisplayMediaStreamOptions;
+}
+
 export async function startTabCapture(): Promise<TabCaptureSession> {
   if (!tabCaptureSupported()) {
     throw new Error(
@@ -770,12 +1014,9 @@ export async function startTabCapture(): Promise<TabCaptureSession> {
   }
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { displaySurface: "browser" } as MediaTrackConstraints,
-      audio: false,
-      // Chromium hints: preselect this tab. Ignored elsewhere.
-      ...({ preferCurrentTab: true, selfBrowserSurface: "include" } as object),
-    } as DisplayMediaStreamOptions);
+    stream = await navigator.mediaDevices.getDisplayMedia(
+      tabCaptureDisplayMediaOptions(),
+    );
   } catch (error) {
     const name = error instanceof DOMException ? error.name : "";
     if (name === "NotAllowedError" || name === "AbortError") {
@@ -1130,6 +1371,43 @@ function measurePageHeight(doc: Document, win: Window): number {
     body?.offsetHeight ?? 0,
     win.innerHeight,
   );
+}
+
+/**
+ * Measured page height for a scriptable frame, or null when the frame
+ * is cross-origin / not mounted. The capture sheet uses it to label
+ * the full-page choice with a real size instead of a guess.
+ */
+export function accessibleFramePageHeight(
+  iframe: HTMLIFrameElement | null | undefined,
+): number | null {
+  if (!iframe) return null;
+  try {
+    const doc = iframe.contentDocument;
+    const win = iframe.contentWindow;
+    if (!doc || !win || !doc.body) return null;
+    return measurePageHeight(doc, win);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Element count for a scriptable frame, or null when inaccessible.
+ * The sheet skips its preview thumbnail on very large pages so
+ * opening Capture stays instant; capture itself still works.
+ */
+export function accessibleFrameElementCount(
+  iframe: HTMLIFrameElement | null | undefined,
+): number | null {
+  if (!iframe) return null;
+  try {
+    const doc = iframe.contentDocument;
+    if (!doc?.body) return null;
+    return doc.body.querySelectorAll("*").length;
+  } catch {
+    return null;
+  }
 }
 
 /** Let lazy images, fonts and scroll-triggered animations settle. */

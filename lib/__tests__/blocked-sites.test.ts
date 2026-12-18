@@ -95,6 +95,10 @@ describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.version).toBe("0.3.4");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
+    expect(manifest.short_name).toBe("Everywidth — Preview & Unblock");
+    expect(
+      (manifest.action as { default_title?: string }).default_title,
+    ).toBe("Everywidth — Preview & Unblock");
     expect(manifest.minimum_chrome_version).toBe("114");
     expect(manifest.icons).toMatchObject({ "128": "icons/icon128.png" });
     expect(manifest.permissions).toEqual([
