@@ -429,7 +429,7 @@ export function PreviewRouter() {
                     className="btn small"
                     onClick={() => downloadExtensionZip()}
                   >
-                    ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
+                    ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
                   </button>
                   <button type="button" className="btn ghost small" onClick={checkExtension}>
                     Check again
