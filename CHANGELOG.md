@@ -6,6 +6,24 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Compact share links + QR code**: Share now opens a dialog with a
+  short readable link that carries only what differs from the
+  defaults (`?u=google.com&p=start` instead of a ~600-character
+  base64 `#s=…` fragment), a QR code drawn on-device (vendored
+  encoder, no network, no shortener), copy, native share where
+  available, and QR PNG download. The dialog shows the before/after
+  length and explains why there is no `/s/abc123` shortener (it would
+  need server storage, expiry and abuse handling, and would break
+  the "uploads nothing" promise). Old `#s=…` links keep restoring
+  exactly; re-sharing one produces the compact form. ⌘K and the `C`
+  shortcut open the same dialog.
+- **Enter Site Url:** the URL field is now labelled "Enter Site Url:"
+  with placeholder `example.com, https://example.com/page,
+  localhost:5173` (label stays visible on phones, placeholder sized
+  to fit).
+
 ### Changed
 
 - **Calm default workspace + phone-first layout**: fresh workspaces now

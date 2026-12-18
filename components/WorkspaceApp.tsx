@@ -5,7 +5,7 @@ import { DEVICES, PRESETS, deviceById } from "@/lib/devices";
 import { recentLabel } from "@/lib/palette";
 import { loadWorkspaceWithMigration, saveWorkspace } from "@/lib/persistence";
 import { matchShortcut } from "@/lib/shortcuts";
-import { decodeShareState, encodeShareState } from "@/lib/share-state";
+import { decodeShareQuery, decodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl } from "@/lib/url";
 import { BlockedDialog } from "./BlockedDialog";
@@ -19,7 +19,8 @@ import { CustomViewportPanel } from "./CustomViewportPanel";
 import { DeviceLibrary } from "./DeviceLibrary";
 import { PresetBar } from "./PresetBar";
 import { SettingsPanel } from "./SettingsPanel";
-import { ToastProvider, copyText, useToasts } from "./Toasts";
+import { ShareDialog } from "./ShareDialog";
+import { ToastProvider, useToasts } from "./Toasts";
 import { UrlBar } from "./UrlBar";
 
 export interface WorkspaceAppProps {
@@ -36,8 +37,9 @@ export interface WorkspaceAppProps {
  * device library, canvas, and the opt-in custom widths + breakpoint
  * sweep section (hidden until enabled from the toolbar).
  *
- * Hydration precedence on load: share-state fragment > deep link
- * (preset/add/url) > saved local setup > defaults. Persistence is
+ * Hydration precedence on load: share link (legacy `#s=…` fragment,
+ * then compact `?u=…&p=…` query) > deep link (preset/add/url) >
+ * saved local setup > defaults. Persistence is
  * debounced localStorage; theme/motion preferences apply to <html>.
  */
 function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceAppProps) {
@@ -66,6 +68,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
   const captureRef = useRef(capture);
   captureRef.current = capture;
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sweepCommand, setSweepCommand] = useState(0);
   const hydratedRef = useRef(false);
@@ -76,7 +79,11 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
     hydratedRef.current = true;
     const store = useEverywidthStore.getState();
 
-    const shared = decodeShareState(window.location.hash);
+    // Legacy `#s=…` links keep restoring; compact `?u=…&p=…` links
+    // are the current format. Either beats saved state and deep links.
+    const shared =
+      decodeShareState(window.location.hash) ??
+      decodeShareQuery(window.location.search);
     if (shared) {
       store.hydrate(shared);
       toast(
@@ -198,14 +205,9 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           // Silent: the one-line router pill reflects the mode.
           store.cycleRouterMode();
           break;
-        case "share": {
-          const hash = encodeShareState(toWorkspaceData(store));
-          const link = `${window.location.origin}${window.location.pathname}${hash}`;
-          void copyText(link).then((ok) =>
-            toast(ok ? "Share link copied." : `Share link: ${link}`),
-          );
+        case "share":
+          setShareOpen(true);
           break;
-        }
         case "capture":
           captureRef.current.captureCanvas();
           break;
@@ -527,17 +529,13 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
     actions.push(
       {
         id: "share",
-        label: "Copy share link",
+        label: "Share setup — short link + QR code",
         group: "Export",
         icon: "share",
-        description: "A link that restores this exact setup — URL, screens and options",
-        keywords: "share copy link url send restore",
+        description: "A short readable link (and scannable QR) that restores this exact setup",
+        keywords: "share copy link url send restore qr code short",
         keys: ["C"],
-        run: () => {
-          const hash = encodeShareState(toWorkspaceData(store()));
-          const link = `${window.location.origin}${window.location.pathname}${hash}`;
-          void copyText(link).then((ok) => toast(ok ? "Share link copied." : link));
-        },
+        run: () => setShareOpen(true),
       },
       {
         id: "capture-canvas",
@@ -787,7 +785,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         </div>
       </section>
 
-      <UrlBar />
+      <UrlBar onShare={() => setShareOpen(true)} />
 
       <div className="toolbar" aria-label="Canvas toolbar">
         <PresetBar />
@@ -821,6 +819,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         }}
       />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
   );
 }

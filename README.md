@@ -51,12 +51,13 @@ more widths. Find the exact pixel where it breaks.
 | **Scroll together** | In the extension side panel and workspace, scrolling the preview scrolls the real tab — and scrolling the real tab scrolls the preview — proportionally, by percent of page height. Wheel, touch and keyboard all count. |
 | **Sync scroll** | Mirror scroll position across all frames at once. |
 | **Screenshots** | Capture the canvas, one frame, a contact sheet, or a full page (auto-scroll + stitch). PNG, JPG, WebP or PDF, labelled with device, viewport and URL. |
+| **Share setup** | A short readable link — `?u=google.com&p=start` — plus a scannable QR code, both made on your device. Nothing is uploaded, no shortener sees your URL, and the link cannot expire. Old long `#s=…` links still restore. |
 | **Honest by design** | Exact CSS sizes, labelled limits, no fake previews. If a site refuses to embed, Everywidth says why instead of showing a blank frame. |
 
 ## Quick start (web)
 
 1. Open **[everywidth.starterdev.com](https://everywidth.starterdev.com)**.
-2. Paste any URL — a full address, a bare domain, or `localhost:5173`.
+2. At **Enter Site Url:** paste `example.com`, `https://example.com/page`, or `localhost:5173`.
 3. Start with desktop + phone, add devices from the library, sweep the
    breakpoints, capture what you find.
 
