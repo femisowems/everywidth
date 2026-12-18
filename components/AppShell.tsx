@@ -1,29 +1,23 @@
 import type { ReactNode } from "react";
+import { SiteFooter } from "./SiteFooter";
 import { TopBar } from "./TopBar";
 
 /**
  * Application shell: skip link, header, main landmark, footer.
- * Server component — interactivity lives in the workspace.
+ * The workspace is the root route; Guide / Help / Changelog /
+ * Contact / Privacy are their own routes inside the same shell.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <>
       <a className="skip-link" href="#main">
-        Skip to workspace
+        Skip to content
       </a>
       <TopBar />
       <main id="main" className="wrap">
         {children}
       </main>
-      <footer className="site-footer">
-        <span>
-          <span className="wm">
-            Every<em>width</em>
-          </span>{" "}
-          — see your site at every width. Viewport simulation, not physical hardware.
-        </span>
-        <span className="mono">Free · no account · nothing gated</span>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

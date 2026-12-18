@@ -1,18 +1,17 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   BLOCKED_FIXES,
   BLOCKED_SITES,
   BLOCKED_SITES_CHECKED_AT,
   type BlockedSite,
 } from "@/lib/blocked-sites";
-import { useEverywidthStore } from "@/lib/store";
-import { useCapture } from "./Capture";
 
 /**
  * "10 websites not working live — and the fixes that make them work"
- * (EOD list, re-verified Dec 17, 2026). Every card routes one-click
- * into the workspace above: Screenshot route (guided tab capture
+ * (EOD list, re-verified Dec 17, 2026), on the Help page. Every card
+ * routes one-click back into the workspace: Screenshot route (guided tab capture
  * today; server-rendered exact widths once the headless service is
  * configured), Extension route (true live preview via the companion),
  * Guided capture (opens the real site in a new tab and starts the
@@ -20,36 +19,25 @@ import { useCapture } from "./Capture";
  * "blocked" — no fake frames.
  */
 export function BlockedSites() {
-  const capture = useCapture();
+  const router = useRouter();
 
-  const scrollToWorkspace = () => {
-    document
-      .getElementById("router-panel")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
+  // Deep-link into the workspace with this site + preview mode; the
+  // saved layout is kept (unlike a share link, which resets frames).
   const route = (site: BlockedSite, mode: "screenshot" | "extension") => {
-    const store = useEverywidthStore.getState();
-    store.setPreview("url", site.url);
-    store.setRouterMode(mode);
-    scrollToWorkspace();
+    router.push(`/?url=${encodeURIComponent(site.url)}&pm=${mode}`);
   };
 
   /**
-   * One-click guided capture for a blocked site: load it in Screenshot
-   * mode, open the real site in its own tab for the user to scroll,
-   * then start the guided stitch flow (browser picker → share that
-   * tab → scroll → capture next segment → finish → export). This
-   * does not live-render the tab inside every device frame.
+   * Guided capture for a blocked site: open the real site in its own
+   * tab for the user to scroll, then land in the workspace in
+   * Screenshot mode, where Capture → Full page starts the stitch
+   * flow (browser picker → share that tab → scroll → capture next
+   * segment → finish → export). This does not live-render the tab
+   * inside every device frame.
    */
   const guidedCapture = (site: BlockedSite) => {
-    const store = useEverywidthStore.getState();
-    store.setPreview("url", site.url);
-    store.setRouterMode("screenshot");
     window.open(site.url, "_blank", "noopener,noreferrer");
-    scrollToWorkspace();
-    // Let the mode switch settle so capture sees Screenshot mode.
-    window.setTimeout(() => capture.captureFullPageFocused(), 60);
+    router.push(`/?url=${encodeURIComponent(site.url)}&pm=screenshot&guided=1`);
   };
 
   return (
@@ -132,7 +120,7 @@ export function BlockedSites() {
         scrolling). Extension = load-unpacked standalone v0.3.4, session-scoped to its own
         surfaces + Everywidth web frames; login, consent, bot-check and DRM limits are noted per site and are
         not worked around. Use <b>Screenshot route</b>, <b>Extension route</b> or{" "}
-        <b>Guided capture</b> for a one-click jump into that mode in the workspace above.
+        <b>Guided capture</b> for a one-click jump into that mode in the workspace.
       </p>
       <div className="status-grid">
         {BLOCKED_SITES.map((site, index) => (

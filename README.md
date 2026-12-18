@@ -18,6 +18,11 @@ viewport sizes. Add devices when you need more widths.
 [![Open source](https://img.shields.io/badge/Open_source-171225)](https://github.com/femisowems/everywidth)
 
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
+[Guide](https://everywidth.starterdev.com/guide) ·
+[Help](https://everywidth.starterdev.com/help) ·
+[Changelog](https://everywidth.starterdev.com/changelog) ·
+[Contact](https://everywidth.starterdev.com/contact) ·
+[Privacy](https://everywidth.starterdev.com/privacy) ·
 [Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.4)
 
 <p align="center">
