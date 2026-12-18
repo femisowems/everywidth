@@ -981,6 +981,30 @@ export interface TabCaptureSession {
  * captureTabRegion, which starts and stops one. Cancelling the picker
  * throws CaptureCancelledError — nothing is taken.
  */
+/**
+ * Display-media options for guided capture. Chromium gets the
+ * narrowest honest prompt: this tab only, preselected
+ * (preferCurrentTab + selfBrowserSurface "include"), no switching to
+ * another surface mid-capture, and no monitor/screen choices
+ * (monitorTypeSurfaces "exclude"). That turns the picker into
+ * Chrome's one-click "Allow <site> to see this tab?" prompt. It does
+ * NOT bypass permission — cross-origin frames cannot be
+ * screenshotted silently by any web page, and Chrome asks every
+ * time. Other browsers ignore the Chromium hints.
+ */
+export function tabCaptureDisplayMediaOptions(): DisplayMediaStreamOptions {
+  return {
+    video: { displaySurface: "browser" } as MediaTrackConstraints,
+    audio: false,
+    ...({
+      preferCurrentTab: true,
+      selfBrowserSurface: "include",
+      surfaceSwitching: "exclude",
+      monitorTypeSurfaces: "exclude",
+    } as object),
+  } as DisplayMediaStreamOptions;
+}
+
 export async function startTabCapture(): Promise<TabCaptureSession> {
   if (!tabCaptureSupported()) {
     throw new Error(
@@ -990,12 +1014,9 @@ export async function startTabCapture(): Promise<TabCaptureSession> {
   }
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { displaySurface: "browser" } as MediaTrackConstraints,
-      audio: false,
-      // Chromium hints: preselect this tab. Ignored elsewhere.
-      ...({ preferCurrentTab: true, selfBrowserSurface: "include" } as object),
-    } as DisplayMediaStreamOptions);
+    stream = await navigator.mediaDevices.getDisplayMedia(
+      tabCaptureDisplayMediaOptions(),
+    );
   } catch (error) {
     const name = error instanceof DOMException ? error.name : "";
     if (name === "NotAllowedError" || name === "AbortError") {

@@ -22,7 +22,11 @@ const ENTRIES: [string, string, ReactNode][] = [
       itself shows Capturing… with progress and cancel, and the result puts Download /
       Copy / Share first with details collapsed. ⌘K also lists Capture for each open
       device by name. Failures reopen the sheet for that device with the reason and the
-      same choice ready to retry.
+      same choice ready to retry. For cross-origin sites the sheet explains Chrome&apos;s
+      “Allow this site to see this tab?” prompt before it appears — permission cannot be
+      bypassed, so visible capture is one click + Allow, auto-cropped to the device with
+      sharing stopped immediately, and guided full page walks you segment by segment.
+      Your format, scale and last scope are remembered.
     </>,
   ],
   [

@@ -8,6 +8,23 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Guided capture, explained before the prompt**: cross-origin
+  capture now asks Chrome for this tab only
+  (`preferCurrentTab`, `selfBrowserSurface: "include"`,
+  `surfaceSwitching: "exclude"`, `monitorTypeSurfaces: "exclude"`),
+  so the picker is Chrome's one-click "Allow this site to see this
+  tab?" — the sheet explains that first (full explanation once, one
+  line after), honestly: permission cannot be bypassed for
+  cross-origin sites and Chrome asks every time. Visible capture is
+  one click + Allow, auto-cropped exactly to the device frame with
+  sharing stopped immediately; guided full page gives numbered
+  scroll steps with segment-count buttons; cancel/picker-dismiss
+  returns to the same sheet ready to retry with alternatives (Open
+  original, demo/same-origin render). Export settings, last scope
+  and the explained-prompt flag are remembered locally. Extension
+  name is **Everywidth — Preview & Unblock** everywhere (manifest
+  name/short_name/toolbar title, popup, side panel, preview,
+  options, capture page, docs).
 - **Per-device capture sheet**: pressing **Capture** on a device now
   opens a sheet for that device (anchored to its Capture button; a
   bottom sheet on phones) instead of capturing blind — one decision,

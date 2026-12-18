@@ -40,7 +40,10 @@ const STEPS: [string, ReactNode][] = [
     "4 · Capture & share",
     <>
       Press <b>Capture</b> on any device and pick <b>visible</b> or <b>full page</b>{" "}
-      for that screen — size, format and method are shown before anything is taken — or
+      for that screen — size, format and method are shown before anything is taken.
+      Cross-origin sites need Chrome&apos;s “Allow this site to see this tab?”
+      permission (no web page can bypass it); the sheet explains it first, then crops
+      exactly to the device. Or
       capture the whole canvas or a contact sheet from the toolbar. <b>Share</b> makes a
       short readable link (only what differs from the defaults) plus a QR code — both
       made on your device, nothing uploaded.

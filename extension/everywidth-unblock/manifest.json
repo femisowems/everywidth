@@ -7,7 +7,7 @@
       "48": "icons/icon48.png"
     },
     "default_popup": "popup.html",
-    "default_title": "Everywidth \u2014 preview this page at every width"
+    "default_title": "Everywidth \u2014 Preview & Unblock"
   },
   "background": {
     "service_worker": "background.js"
@@ -73,7 +73,7 @@
     "sidePanel",
     "activeTab"
   ],
-  "short_name": "Everywidth",
+  "short_name": "Everywidth \u2014 Preview & Unblock",
   "side_panel": {
     "default_path": "sidepanel.html"
   },

@@ -182,6 +182,7 @@ import {
   captureSheetPlan,
   deviceCaptureFilename,
   estimateCaptureOutput,
+  tabCaptureDisplayMediaOptions,
   filenameForFormat,
   formatExtension,
   fullPageFilename,
@@ -291,6 +292,23 @@ describe("export formats", () => {
     // xref offsets point at real objects.
     const xrefAt = Number(/startxref\n(\d+)/.exec(text)?.[1]);
     expect(text.slice(xrefAt, xrefAt + 4)).toBe("xref");
+  });
+});
+
+describe("guided tab capture prompt", () => {
+  it("asks Chrome for this tab only, with no surface switching or monitors", () => {
+    const options = tabCaptureDisplayMediaOptions() as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(options.preferCurrentTab).toBe(true);
+    expect(options.selfBrowserSurface).toBe("include");
+    expect(options.surfaceSwitching).toBe("exclude");
+    expect(options.monitorTypeSurfaces).toBe("exclude");
+    expect(options.audio).toBe(false);
+    expect(
+      (options.video as MediaTrackConstraints).displaySurface,
+    ).toBe("browser");
   });
 });
 
