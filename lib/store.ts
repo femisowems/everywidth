@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { removeRecent } from "./palette";
 import { DEFAULT_PRESET_ID, isStaleDefaultLayout, presetById, PRESETS } from "./devices";
 import { clampCustomHeight, clampCustomWidth } from "./engine";
 import {
@@ -71,6 +72,13 @@ export interface SessionSlice {
   url: string;
   recent: string[];
   setPreview: (mode: PreviewMode, url: string) => void;
+  /**
+   * Remove one recent website from the saved list. Never touches the
+   * site currently previewing; persists with the rest of the setup.
+   */
+  removeRecent: (url: string) => void;
+  /** Clear every recent website saved in this browser. */
+  clearRecents: () => void;
   /** Hybrid preview router mode (persisted + shared). */
   routerMode: RouterMode;
   setRouterMode: (mode: RouterMode) => void;
@@ -221,6 +229,9 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
             ? [url, ...state.recent.filter((r) => r !== url)].slice(0, 8)
             : state.recent,
       })),
+    removeRecent: (url) =>
+      set((state) => ({ recent: removeRecent(state.recent, url) })),
+    clearRecents: () => set({ recent: [] }),
     routerMode: DEFAULT_WORKSPACE_DATA.routerMode,
     setRouterMode: (routerMode) => set({ routerMode }),
     cycleRouterMode: () =>

@@ -34,6 +34,17 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Command palette (⌘K) grouped + fuzzy, removable recents**: the
+  palette now opens grouped — Presets (Start simple first), Frequent,
+  Actions, Recent, Devices, Export, Settings — with icons,
+  descriptions, live state badges (Current / On / On canvas) and
+  shortcut hints, and fuzzy multi-token search ("iph16", "shr lnk")
+  over labels, descriptions and keywords. Recent websites can be
+  removed one by one (× on the recent chips and in ⌘K, or Delete on
+  the selected Recent row) or cleared all at once; removal persists
+  immediately, never touches the current preview, and recent sites
+  are never usage-tracked.
+
 - **Extension v0.3.4 — top preview-tool presets**: Other preview
   tools (opt-in, off by default) now prefills the verified top
   presets — `screenfly.org`, `responsivetesttool.com`,
