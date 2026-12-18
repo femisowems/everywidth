@@ -39,9 +39,11 @@ const STEPS: [string, ReactNode][] = [
   [
     "4 · Capture & share",
     <>
-      <b>Capture</b> saves a frame, the whole canvas, a contact sheet, or a full-page
-      stitched image. <b>Share</b> makes a short readable link (only what differs from the
-      defaults) plus a QR code — both made on your device, nothing uploaded.
+      Press <b>Capture</b> on any device and pick <b>visible</b> or <b>full page</b>{" "}
+      for that screen — size, format and method are shown before anything is taken — or
+      capture the whole canvas or a contact sheet from the toolbar. <b>Share</b> makes a
+      short readable link (only what differs from the defaults) plus a QR code — both
+      made on your device, nothing uploaded.
     </>,
   ],
   [

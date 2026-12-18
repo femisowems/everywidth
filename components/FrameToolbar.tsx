@@ -16,8 +16,10 @@ interface FrameToolbarProps {
   onDuplicate: () => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
-  onCapture: () => void;
-  onCaptureFullPage: () => void;
+  captureBusy: boolean;
+  captureSheetOpen: boolean;
+  onCapture: (anchor: HTMLElement) => void;
+  onCaptureFullPage: (anchor: HTMLElement) => void;
 }
 
 /**
@@ -98,10 +100,16 @@ export function FrameToolbar(props: FrameToolbarProps) {
       </button>
       <button
         type="button"
-        className="mini-btn ft-btn"
-        aria-label={`Capture ${deviceName} frame as PNG`}
-        title="Capture this frame as a PNG"
-        onClick={props.onCapture}
+        className="mini-btn ft-btn ft-capture"
+        data-capture-button={frame.uid}
+        aria-haspopup="dialog"
+        aria-expanded={props.captureSheetOpen}
+        aria-controls="device-capture-sheet"
+        aria-busy={props.captureBusy || undefined}
+        disabled={props.captureBusy}
+        aria-label={`Capture ${deviceName} — choose visible or full page and format`}
+        title={`Capture ${deviceName} — visible or full page, PNG/JPG/WebP/PDF`}
+        onClick={(event) => props.onCapture(event.currentTarget)}
       >
         <span className="ft-ico" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -109,7 +117,7 @@ export function FrameToolbar(props: FrameToolbarProps) {
             <circle cx="12" cy="13" r="4" />
           </svg>
         </span>
-        <span className="ft-txt">Capture</span>
+        <span className="ft-txt">{props.captureBusy ? "Capturing…" : "Capture"}</span>
       </button>
       <div className="ft-overflow" ref={menuRef}>
         <button
@@ -126,8 +134,19 @@ export function FrameToolbar(props: FrameToolbarProps) {
         </button>
         {menuOpen && (
           <div className="ft-menu" role="menu" aria-label={`More actions for ${deviceName}`}>
-            <button type="button" role="menuitem" onClick={run(props.onCaptureFullPage)}>
-              <span aria-hidden="true">↕</span> Full page capture
+            <button
+              type="button"
+              role="menuitem"
+              aria-haspopup="dialog"
+              disabled={props.captureBusy}
+              title="Capture full page — options first"
+              aria-label={`Capture full page of ${deviceName} — choose format first`}
+              onClick={(event) => {
+                const anchor = event.currentTarget;
+                run(() => props.onCaptureFullPage(anchor))();
+              }}
+            >
+              <span aria-hidden="true">↕</span> Full page capture…
             </button>
             <button type="button" role="menuitem" onClick={run(props.onDuplicate)}>
               <span aria-hidden="true">⧉</span> Duplicate

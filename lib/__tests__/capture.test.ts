@@ -178,6 +178,10 @@ describe("capture metadata", () => {
 
 import {
   buildPdf,
+  captureFormatLabel,
+  captureSheetPlan,
+  deviceCaptureFilename,
+  estimateCaptureOutput,
   filenameForFormat,
   formatExtension,
   fullPageFilename,
@@ -287,5 +291,148 @@ describe("export formats", () => {
     // xref offsets point at real objects.
     const xrefAt = Number(/startxref\n(\d+)/.exec(text)?.[1]);
     expect(text.slice(xrefAt, xrefAt + 4)).toBe("xref");
+  });
+});
+
+describe("per-device capture sheet", () => {
+  it("names visible and full-page captures in the chosen format", () => {
+    expect(
+      deviceCaptureFilename({
+        deviceName: "iPhone 16 Pro",
+        w: 402,
+        h: 874,
+        scope: "visible",
+        date: DATE,
+        format: "jpeg",
+      }),
+    ).toBe("everywidth-iphone-16-pro-402x874-20261216-065855.jpg");
+    expect(
+      deviceCaptureFilename({
+        deviceName: "iPhone 16 Pro",
+        w: 402,
+        h: 874,
+        scope: "full",
+        fullHeight: 5210,
+        date: DATE,
+        format: "pdf",
+      }),
+    ).toBe("everywidth-iphone-16-pro-402x5210-fullpage-20261216-065855.pdf");
+    // Unknown height is labelled, never guessed into the filename.
+    expect(
+      deviceCaptureFilename({
+        deviceName: "Desktop Full HD",
+        w: 1920,
+        h: 1080,
+        scope: "full",
+        date: DATE,
+        format: "png",
+      }),
+    ).toContain("-1920x1080-fullpage-");
+    expect(captureFormatLabel("jpeg")).toBe("JPG");
+    expect(captureFormatLabel("webp")).toBe("WEBP");
+  });
+
+  it("estimates output without upscaling past the source", () => {
+    expect(
+      estimateCaptureOutput({
+        w: 402,
+        h: 874,
+        scope: "visible",
+        method: "render",
+        format: "png",
+        scale: 2,
+      }),
+    ).toEqual({ w: 804, h: 1748, label: "≈ 804 × 1748 px · PNG" });
+    // Desktop render caps at 2560 on the long edge, so 2x is ~1.33x.
+    const desktop = estimateCaptureOutput({
+      w: 1920,
+      h: 1080,
+      scope: "visible",
+      method: "render",
+      format: "jpeg",
+      scale: 2,
+    });
+    expect(desktop.w).toBe(2560);
+    expect(desktop.h).toBe(1440);
+    expect(desktop.label).toContain("JPG");
+    // Unknown full-page height stays unknown.
+    const guided = estimateCaptureOutput({
+      w: 402,
+      h: 874,
+      scope: "full",
+      method: "tab",
+      format: "png",
+      scale: 1,
+    });
+    expect(guided.h).toBeNull();
+    expect(guided.label).toBe("≈ 402 px wide · PNG");
+  });
+
+  it("plans honest choices for each frame state", () => {
+    const base = {
+      paused: false,
+      method: "render" as const,
+      effectiveMode: "live",
+      mode: "demo" as const,
+      tabSupported: true,
+      scope: "visible" as const,
+    };
+    expect(captureSheetPlan(base)).toMatchObject({
+      status: "Ready · exact render",
+      visibleLabel: "Capture visible",
+      visibleDisabled: false,
+      note: "render-visible",
+    });
+    expect(captureSheetPlan({ ...base, scope: "full" }).note).toBe("render-full");
+    expect(captureSheetPlan({ ...base, paused: true })).toMatchObject({
+      tone: "warn",
+      visibleLabel: "Capture placeholder",
+      note: "paused",
+    });
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "live",
+      }),
+    ).toMatchObject({
+      status: "Ready · needs tab permission",
+      visibleLabel: "Share tab & capture visible",
+      fullLabel: "Guided full page",
+      note: "tab-visible",
+    });
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "live",
+        tabSupported: false,
+      }),
+    ).toMatchObject({ tone: "bad", visibleDisabled: true, fullDisabled: true, note: "unsupported" });
+    // Screenshot placeholders are never captured as if they were the
+    // page: visible is unavailable, guided full page is recommended.
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "screenshot",
+      }),
+    ).toMatchObject({
+      visibleDisabled: true,
+      fullDisabled: false,
+      recommendedScope: "full",
+      note: "screenshot",
+    });
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "proxy",
+      }),
+    ).toMatchObject({ tone: "bad", visibleDisabled: true, fullDisabled: true, note: "proxy" });
   });
 });

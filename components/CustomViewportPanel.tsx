@@ -259,7 +259,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
         <button
           type="button"
           className="btn ghost small"
-          aria-label={`Capture sweep viewport at ${sweepW} pixels as PNG`}
+          aria-label={`Capture sweep viewport at ${sweepW} pixels`}
           onClick={() =>
             capture.captureCustom({
               name: `Sweep ${sweepW}`,
@@ -270,7 +270,7 @@ export function CustomViewportPanel({ sweepCommand = 0 }: CustomViewportPanelPro
             })
           }
         >
-          Capture sweep PNG
+          Capture sweep viewport
         </button>
         <button
           type="button"
