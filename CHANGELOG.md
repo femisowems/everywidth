@@ -8,6 +8,41 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Guided capture, explained before the prompt**: cross-origin
+  capture now asks Chrome for this tab only
+  (`preferCurrentTab`, `selfBrowserSurface: "include"`,
+  `surfaceSwitching: "exclude"`, `monitorTypeSurfaces: "exclude"`),
+  so the picker is Chrome's one-click "Allow this site to see this
+  tab?" — the sheet explains that first (full explanation once, one
+  line after), honestly: permission cannot be bypassed for
+  cross-origin sites and Chrome asks every time. Visible capture is
+  one click + Allow, auto-cropped exactly to the device frame with
+  sharing stopped immediately; guided full page gives numbered
+  scroll steps with segment-count buttons; cancel/picker-dismiss
+  returns to the same sheet ready to retry with alternatives (Open
+  original, demo/same-origin render). Export settings, last scope
+  and the explained-prompt flag are remembered locally. Extension
+  name is **Everywidth — Preview & Unblock** everywhere (manifest
+  name/short_name/toolbar title, popup, side panel, preview,
+  options, capture page, docs).
+- **Per-device capture sheet**: pressing **Capture** on a device now
+  opens a sheet for that device (anchored to its Capture button; a
+  bottom sheet on phones) instead of capturing blind — one decision,
+  **Capture visible** or **Capture full page**, each labelled with its
+  CSS size, estimated output pixels and the honest method for that
+  frame (exact render, tab permission, guided, paused placeholder, or
+  unavailable, with Resume / Open original / Use Screenshot instead
+  where those help). A preview thumbnail keeps the device's real
+  aspect ratio (honest schematic cross-origin / paused / placeholder /
+  very large pages). Format (PNG/JPG/WebP/PDF), scale, quality,
+  filename and labelled/clean sit collapsed under Export options and
+  are shared with the result preview; the device card itself shows
+  Capturing… with progress and cancel, failures reopen the same sheet
+  with the reason ready to retry, and the result puts Download /
+  Copy / Share first with filename and collapsed details. ⌘K lists
+  **Capture <device>…** for each open device; the toolbar menu names
+  the selected device. `V` / `F` / `Esc` work inside the sheet.
+
 - **Guide / Help / Changelog / Contact / Privacy pages + footer**: the
   busy Help section moved off the workspace into its own routes —
   `/guide` (short tour), `/help` (Unblock install, standalone

@@ -14,18 +14,25 @@ import {
 } from "react";
 import {
   CaptureCancelledError,
+  accessibleFrameElementCount,
+  accessibleFramePageHeight,
   appendSegmentCanvas,
   canvasFilename,
   canvasToBlob,
   canvasToFormatBlob,
+  captureFormatLabel,
   captureFullPageRendered,
+  captureSheetPlan,
   captureTabRegion,
   composeContactSheet,
   composeLabelled,
   composeWorkspace,
   copyImageBlob,
   decideCaptureMethod,
+  DEFAULT_CAPTURE_EXPORT,
+  deviceCaptureFilename,
   downloadBlob,
+  estimateCaptureOutput,
   filenameForFormat,
   frameFilename,
   fullPageFilename,
@@ -39,20 +46,31 @@ import {
   tabCaptureSupported,
   webpSupported,
   FULLPAGE_MAX_SEGMENTS,
+  type CaptureExportSettings,
   type CaptureFormat,
   type CaptureMetadata,
+  type CaptureScope,
   type PdfMode,
 } from "@/lib/capture";
 import { frameDims } from "@/lib/devices";
 import { computePopoverPosition } from "@/lib/popover";
 import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
+import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
 import { useToasts } from "./Toasts";
 
 /**
- * Screencapture provider: owns the frame registry, the capture menu
- * state, and the preview modal.
+ * Screencapture provider: owns the frame registry, the per-device
+ * capture sheet, the toolbar capture menu, progress, and the result
+ * preview.
+ *
+ * Pressing Capture on a device opens a sheet for that device (a
+ * bottom sheet on phones) built around one decision — Capture visible
+ * or Capture full page — each labelled with its size, output estimate
+ * and the honest method for that frame. Format/scale/quality/
+ * filename/labels sit collapsed under Export options and are shared
+ * with the result preview, so both surfaces always agree.
  *
  * Method honesty (see lib/capture.ts): demo/same-origin frames render
  * directly; cross-origin sites go through the browser's tab-capture
@@ -89,6 +107,26 @@ interface CaptureResult {
   retake: () => void;
 }
 
+/** Open per-device sheet: which device, which scope, anchored where. */
+interface DeviceCaptureSheetState {
+  uid: number;
+  scope: CaptureScope;
+  anchor: HTMLElement | null;
+  filename: string;
+  filenameDirty: boolean;
+  error: string | null;
+  /** Increments on open/reopen so the sheet focuses its main choice. */
+  focusToken: number;
+}
+
+interface RunOptions {
+  invoker?: HTMLElement | null;
+  deviceUid?: number;
+  progress?: CaptureProgress;
+  onError?: (message: string) => void;
+  onCancel?: () => void;
+}
+
 interface CaptureApi {
   registerFrame: (uid: number, target: CaptureTarget | null) => void;
   registerCanvasShell: (element: HTMLElement | null) => void;
@@ -97,9 +135,15 @@ interface CaptureApi {
   labelled: boolean;
   setLabelled: (value: boolean) => void;
   busy: string | null;
-  captureFrame: (uid: number) => void;
+  /** Device currently capturing, for its card/button busy state. */
+  busyUid: number | null;
+  /** Device whose capture sheet is open, for aria-expanded. */
+  sheetUid: number | null;
+  /** Opens the per-device sheet (visible scope) — never captures blind. */
+  captureFrame: (uid: number, anchor?: HTMLElement | null) => void;
   captureFocused: () => void;
-  captureFullPage: (uid: number) => void;
+  /** Opens the per-device sheet with full page recommended. */
+  captureFullPage: (uid: number, anchor?: HTMLElement | null) => void;
   captureFullPageFocused: () => void;
   captureFullPageAll: () => void;
   captureCanvas: () => void;
@@ -138,7 +182,54 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   const setFocusedUid = useEverywidthStore((s) => s.setFocusedUid);
   const labelled = useEverywidthStore((s) => s.captureLabelled);
   const setLabelled = useEverywidthStore((s) => s.setCaptureLabelled);
+  const togglePause = useEverywidthStore((s) => s.togglePause);
+  const setRouterMode = useEverywidthStore((s) => s.setRouterMode);
   const [busy, setBusy] = useState<string | null>(null);
+  const [busyUid, setBusyUid] = useState<number | null>(null);
+  const [sheet, setSheet] = useState<DeviceCaptureSheetState | null>(null);
+  const sheetRef = useRef<DeviceCaptureSheetState | null>(null);
+  sheetRef.current = sheet;
+  const [exportSettings, setExportSettings] =
+    useState<CaptureExportSettings>(DEFAULT_CAPTURE_EXPORT);
+  // Remembered capture preferences: export settings, the last scope
+  // chosen, and whether the Chrome tab-permission prompt has been
+  // explained (full explanation once, one line after that).
+  const [lastScope, setLastScope] = useState<CaptureScope>("visible");
+  const [tabPromptSeen, setTabPromptSeen] = useState(false);
+  const prefsLoadedRef = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("ew-capture-prefs-v1");
+      if (raw) {
+        const prefs = JSON.parse(raw) as {
+          exportSettings?: Partial<CaptureExportSettings>;
+          lastScope?: CaptureScope;
+          tabPromptSeen?: boolean;
+        };
+        if (prefs.exportSettings) {
+          setExportSettings({ ...DEFAULT_CAPTURE_EXPORT, ...prefs.exportSettings });
+        }
+        if (prefs.lastScope === "full" || prefs.lastScope === "visible") {
+          setLastScope(prefs.lastScope);
+        }
+        if (prefs.tabPromptSeen) setTabPromptSeen(true);
+      }
+    } catch {
+      // Private mode etc. — preferences just won't persist.
+    }
+    prefsLoadedRef.current = true;
+  }, []);
+  useEffect(() => {
+    if (!prefsLoadedRef.current) return;
+    try {
+      window.localStorage.setItem(
+        "ew-capture-prefs-v1",
+        JSON.stringify({ exportSettings, lastScope, tabPromptSeen }),
+      );
+    } catch {
+      // See above.
+    }
+  }, [exportSettings, lastScope, tabPromptSeen]);
   const [progress, setProgress] = useState<CaptureProgress | null>(null);
   const cancelRef = useRef<{ cancelled: boolean }>({ cancelled: false });
   const guidedRef = useRef<((action: "next" | "finish" | "cancel") => void) | null>(null);
@@ -184,31 +275,43 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       label: string,
       producer: () => Promise<{ title: string; items: CaptureItem[] }>,
       retake: () => void,
+      options: RunOptions = {},
     ) => {
       if (busy) return;
       cancelRef.current = { cancelled: false };
-      invokerRef.current = document.activeElement as HTMLElement | null;
+      invokerRef.current =
+        options.invoker ?? (document.activeElement as HTMLElement | null);
       setBusy(label);
+      setBusyUid(options.deviceUid ?? null);
       setStatus(`Capturing ${label}…`);
       document.body.classList.add("capturing");
+      if (options.progress) setProgress(options.progress);
       try {
         await nextPaint();
+        if (cancelRef.current.cancelled) throw new CaptureCancelledError();
         const produced = await producer();
+        if (cancelRef.current.cancelled) throw new CaptureCancelledError();
         resultRef.current?.items.forEach((item) => URL.revokeObjectURL(item.url));
         setResult({ ...produced, retake });
         setStatus(
           `Capture ready: ${produced.items.map((item) => item.filename).join(", ")}`,
         );
-        toast("Capture ready — preview, download, or copy it.");
+        toast(
+          typeof navigator !== "undefined" && "share" in navigator
+            ? "Capture ready — download, copy, or share it."
+            : "Capture ready — preview, download, or copy it.",
+        );
       } catch (error) {
         if (error instanceof CaptureCancelledError) {
           setStatus("Capture cancelled — no image was taken.");
           toast("Capture cancelled — no image was taken.");
+          options.onCancel?.();
         } else {
           const message =
             error instanceof Error ? error.message : "Capture failed unexpectedly.";
           setStatus(`Capture failed: ${message}`);
-          toast(message);
+          if (options.onError) options.onError(message);
+          else toast(message);
         }
       } finally {
         document.body.classList.remove("capturing");
@@ -216,6 +319,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         setProgress(null);
         guidedRef.current = null;
         setBusy(null);
+        setBusyUid(null);
       }
     },
     [busy, toast],
@@ -262,6 +366,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     paused: boolean;
     target: CaptureTarget | undefined;
     date: Date;
+    filename?: string;
   }): Promise<CaptureItem> => {
     const store = useEverywidthStore.getState();
     const methodKind = method();
@@ -294,12 +399,17 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     } else {
       const element = input.target?.viewportEl;
       if (!element) throw new Error("That frame is not on the canvas.");
-      element.scrollIntoView({ block: "start", behavior: "auto" });
+      element.scrollIntoView({ block: "start", behavior: "instant" });
       await nextPaint();
       await new Promise((resolve) => window.setTimeout(resolve, 90));
-      const captured = await captureTabRegion(element);
-      canvas = captured.canvas;
-      notes = captured.notes;
+      document.body.classList.add("grabbing");
+      try {
+        const captured = await captureTabRegion(element);
+        canvas = captured.canvas;
+        notes = captured.notes;
+      } finally {
+        document.body.classList.remove("grabbing");
+      }
     }
     if (labelled) {
       canvas = composeLabelled(canvas, {
@@ -308,45 +418,173 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         viewportW: input.w,
       });
     }
-    return makeItem(canvas, frameFilename(input.name, input.w, input.h, input.date), {
-      kind: "frame",
-      device: input.name,
-      viewport: { w: input.w, h: input.h },
-      url: previewLabel(store.mode, store.url),
-      timestamp: input.date.toISOString(),
-      method: methodKind,
-      labelled,
-      notes,
+    return makeItem(
+      canvas,
+      input.filename ?? frameFilename(input.name, input.w, input.h, input.date),
+      {
+        kind: "frame",
+        device: input.name,
+        viewport: { w: input.w, h: input.h },
+        url: previewLabel(store.mode, store.url),
+        timestamp: input.date.toISOString(),
+        method: methodKind,
+        labelled,
+        notes,
+      },
+    );
+  };
+
+  /** Honest plan for one frame right now (see lib/capture.ts). */
+  const capturePlanFor = (
+    frame: Pick<Frame, "uid" | "paused">,
+    scope: CaptureScope,
+  ) => {
+    const store = useEverywidthStore.getState();
+    return captureSheetPlan({
+      paused: Boolean(frame.paused),
+      method: method(),
+      effectiveMode: effectiveRouterMode(
+        store.routerMode,
+        store.mode,
+        store.routerVerdict.status,
+        store.extensionDetected,
+      ),
+      mode: store.mode,
+      tabSupported: tabCaptureSupported(),
+      scope,
     });
   };
 
-  const captureFrame = useCallback(
-    (uid: number) => {
+  const defaultSheetFilename = (
+    frame: Pick<Frame, "uid" | "spec" | "rotated">,
+    scope: CaptureScope,
+    format: CaptureFormat = exportSettings.format,
+  ) => {
+    const store = useEverywidthStore.getState();
+    const { w, h, device } = frameDims(frame, store.landscape);
+    return deviceCaptureFilename({
+      deviceName: device.name,
+      w,
+      h,
+      scope,
+      fullHeight: accessibleFramePageHeight(targetsRef.current.get(frame.uid)?.iframe),
+      date: new Date(),
+      format,
+    });
+  };
+
+  const closeDeviceCapture = useCallback((returnFocus = true) => {
+    const anchor = sheetRef.current?.anchor;
+    setSheet(null);
+    if (returnFocus) anchor?.focus?.({ preventScroll: true });
+  }, []);
+
+  /**
+   * Pressing Capture on a device opens its sheet — anchored to that
+   * device's Capture button (bottom sheet on phones) — instead of
+   * capturing blind. Pressing it again closes the sheet; asking for
+   * the other scope switches the recommendation in place.
+   */
+  const openDeviceCapture = useCallback(
+    (
+      uid: number,
+      requestedScope: CaptureScope = "visible",
+      anchor?: HTMLElement | null,
+      error: string | null = null,
+    ) => {
+      if (busy) {
+        toast("A capture is already running — cancel it or let it finish.");
+        return;
+      }
       const store = useEverywidthStore.getState();
       const frame = store.frames.find((f) => f.uid === uid);
-      if (!frame) return;
-      const { w, h, device } = frameDims(frame, store.landscape);
+      if (!frame) {
+        toast("That frame is no longer on the canvas.");
+        return;
+      }
+      const current = sheetRef.current;
+      if (current && current.uid === uid && !error) {
+        if (current.scope === requestedScope) {
+          closeDeviceCapture(true);
+          return;
+        }
+        setSheet({
+          ...current,
+          scope: requestedScope,
+          filename: current.filenameDirty
+            ? current.filename
+            : defaultSheetFilename(frame, requestedScope),
+          focusToken: current.focusToken + 1,
+        });
+        return;
+      }
       setFocusedUid(uid);
-      void run(
-        device.name,
-        async () => ({
-          title: `Capture — ${device.name}`,
-          items: [
-            await produceFrameItem({
-              name: device.name,
-              w,
-              h,
-              paused: Boolean(frame.paused),
-              target: targetsRef.current.get(uid),
-              date: new Date(),
-            }),
-          ],
-        }),
-        () => captureFrame(uid),
+      const resolvedAnchor =
+        anchor ??
+        document.querySelector<HTMLElement>(`[data-capture-button="${uid}"]`) ??
+        (document.activeElement as HTMLElement | null);
+      if (resolvedAnchor) {
+        const rect = resolvedAnchor.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight) {
+          resolvedAnchor.scrollIntoView({ block: "center", behavior: "instant" });
+        }
+      }
+      const plan = capturePlanFor(frame, requestedScope);
+      const requestedDisabled =
+        requestedScope === "full" ? plan.fullDisabled : plan.visibleDisabled;
+      const scope = requestedDisabled ? plan.recommendedScope : requestedScope;
+      const { device } = frameDims(frame, store.landscape);
+      setSheet({
+        uid,
+        scope,
+        anchor: resolvedAnchor,
+        filename: defaultSheetFilename(frame, scope),
+        filenameDirty: false,
+        error,
+        focusToken: (current?.focusToken ?? 0) + 1,
+      });
+      setStatus(
+        error
+          ? `Capture ${device.name} didn't finish. Choose visible area or full page to try again.`
+          : `Capture ${device.name}: choose visible area or full page.`,
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [run, labelled],
+    [busy, closeDeviceCapture, exportSettings.format, setFocusedUid, toast],
+  );
+
+  const setSheetScope = (scope: CaptureScope) => {
+    setSheet((current) => {
+      if (!current || current.scope === scope) return current;
+      const frame = useEverywidthStore
+        .getState()
+        .frames.find((f) => f.uid === current.uid);
+      return {
+        ...current,
+        scope,
+        filename:
+          frame && !current.filenameDirty
+            ? defaultSheetFilename(frame, scope)
+            : current.filename,
+      };
+    });
+  };
+
+  const updateExportSettings = (patch: Partial<CaptureExportSettings>) => {
+    setExportSettings((current) => ({ ...current, ...patch }));
+    if (patch.format) {
+      setSheet((current) =>
+        current
+          ? { ...current, filename: filenameForFormat(current.filename, patch.format!) }
+          : current,
+      );
+    }
+  };
+
+  const captureFrame = useCallback(
+    (uid: number, anchor?: HTMLElement | null) =>
+      openDeviceCapture(uid, lastScope, anchor),
+    [openDeviceCapture, lastScope],
   );
 
   const captureFocused = useCallback(() => {
@@ -442,6 +680,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     paused: boolean;
     target: CaptureTarget | undefined;
     date: Date;
+    filename?: string;
   }): Promise<CaptureItem> => {
     const store = useEverywidthStore.getState();
     const methodKind = method();
@@ -490,7 +729,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       const element = guidedExternal ? null : (input.target?.viewportEl ?? null);
       if (!guidedExternal && !element) throw new Error("That frame is not on the canvas.");
       if (element) {
-        element.scrollIntoView({ block: "start", behavior: "auto" });
+        element.scrollIntoView({ block: "start", behavior: "instant" });
         await nextPaint();
         await new Promise((resolve) => window.setTimeout(resolve, 90));
       }
@@ -528,11 +767,11 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
                 "support — desktop Chrome is usually recommended; server-rendered " +
                 "Screenshot/headless (no scrolling) is the mobile-friendly route once " +
                 "configured."
-              : `${segments} segment${segments === 1 ? "" : "s"} captured. Browsers cannot scroll ` +
-                "a cross-origin frame for you: scroll inside the frame down about one screen " +
-                "(click it, then PageDown), then capture the next segment — or finish to stitch " +
-                "what you have. Sticky headers repeat in guided mode; they cannot be hidden " +
-                "cross-origin.",
+              : `Segment ${segments} captured ✓ Next: 1) click inside the frame, ` +
+                "2) scroll down about one screen (PageDown), 3) capture the next " +
+                "segment. Repeat until the bottom, then Finish & stitch. Browsers " +
+                "cannot scroll a cross-origin frame for you, and sticky headers " +
+                "repeat per segment. Cancel discards everything and stops sharing.",
             guided: true,
           });
           setStatus(`Guided full-page capture: ${segments} segment(s) captured. Scroll the frame, then capture the next segment or finish.`);
@@ -587,7 +826,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     return makeItem(
       canvas,
-      fullPageFilename(input.name, input.w, capturedHeight, input.date),
+      input.filename ??
+        fullPageFilename(input.name, input.w, capturedHeight, input.date),
       {
         kind: "full-page",
         device: input.name,
@@ -601,33 +841,123 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  /**
+   * Start the capture chosen in the sheet. Progress is anchored to
+   * the device (its card/button show Capturing…), cancel discards the
+   * image, and failure reopens the same sheet with the reason and the
+   * same choice ready to retry — nothing is downloaded on failure.
+   */
+  const startDeviceCapture = (scope: CaptureScope) => {
+    const current = sheetRef.current;
+    if (!current) return;
+    const store = useEverywidthStore.getState();
+    const frame = store.frames.find((f) => f.uid === current.uid);
+    if (!frame) {
+      closeDeviceCapture(false);
+      toast("That frame is no longer on the canvas.");
+      return;
+    }
+    const { w, h, device } = frameDims(frame, store.landscape);
+    const anchor = current.anchor;
+    // Recompute an untouched default for the scope actually chosen: a
+    // fast hover-then-click (or V after hovering full page) must not
+    // carry the other scope's filename into the result.
+    const filename = filenameForFormat(
+      current.filenameDirty
+        ? current.filename.trim() || defaultSheetFilename(frame, scope)
+        : defaultSheetFilename(frame, scope),
+      exportSettings.format,
+    );
+    const methodKind = method();
+    const effectiveMode = effectiveRouterMode(
+      store.routerMode,
+      store.mode,
+      store.routerVerdict.status,
+      store.extensionDetected,
+    );
+    setLastScope(scope);
+    if (methodKind === "tab") setTabPromptSeen(true);
+    setSheet(null);
+    void run(
+      scope === "full" ? `full page ${device.name}` : device.name,
+      async () => {
+        setProgress({
+          title: `Capturing ${device.name}`,
+          segment: 0,
+          totalSegments: 0,
+          percent: 45,
+          guided: false,
+          message: frame.paused
+            ? "Saving the labelled paused placeholder…"
+            : effectiveMode === "screenshot" && store.mode === "url"
+              ? "Chrome will ask to share a tab — pick the original site's tab. Sharing stops when you finish or cancel; cancelling the prompt captures nothing."
+              : methodKind === "tab"
+                ? scope === "full"
+                  ? `Chrome will ask “Allow this site to see this tab?” — choose Allow. Sharing stays on while you scroll ${device.name} segment by segment, and stops when you finish or cancel.`
+                  : `Chrome will ask “Allow this site to see this tab?” — choose Allow and Everywidth crops exactly to ${device.name}, then stops sharing immediately. Cancelling captures nothing.`
+                : scope === "full"
+                  ? "Auto-scrolling and stitching…"
+                  : "Rendering this frame…",
+        });
+        const input = {
+          name: device.name,
+          w,
+          h,
+          paused: Boolean(frame.paused),
+          target: targetsRef.current.get(frame.uid),
+          date: new Date(),
+          filename,
+        };
+        const item =
+          scope === "full"
+            ? await produceFullPageItem(input)
+            : await produceFrameItem(input);
+        setProgress({
+          title: `Capturing ${device.name}`,
+          segment: 0,
+          totalSegments: 0,
+          percent: 92,
+          guided: false,
+          message: "Preparing preview…",
+        });
+        return {
+          title:
+            scope === "full"
+              ? `Full-page capture — ${device.name}`
+              : `Capture — ${device.name}`,
+          items: [item],
+        };
+      },
+      () => openDeviceCapture(frame.uid, scope, anchor),
+      {
+        invoker: anchor,
+        deviceUid: frame.uid,
+        progress: {
+          title: `Capturing ${device.name}`,
+          segment: 0,
+          totalSegments: 0,
+          percent: 12,
+          guided: false,
+          message: `${scope === "full" ? "Full page" : "Visible area"} · ${captureFormatLabel(exportSettings.format)} · ${filename}`,
+        },
+        onError: (message) => openDeviceCapture(frame.uid, scope, anchor, message),
+        onCancel: () =>
+          openDeviceCapture(
+            frame.uid,
+            scope,
+            anchor,
+            methodKind === "tab"
+              ? "Cancelled — nothing was captured or downloaded. Chrome asks permission every time for cross-origin sites (no web page can bypass it); choose again to retry, or Open original and screenshot there."
+              : "Cancelled — nothing was captured or downloaded. Choose again to retry.",
+          ),
+      },
+    );
+  };
+
   const captureFullPage = useCallback(
-    (uid: number) => {
-      const store = useEverywidthStore.getState();
-      const frame = store.frames.find((f) => f.uid === uid);
-      if (!frame) return;
-      const { w, h, device } = frameDims(frame, store.landscape);
-      setFocusedUid(uid);
-      void run(
-        `full page ${device.name}`,
-        async () => ({
-          title: `Full-page capture — ${device.name}`,
-          items: [
-            await produceFullPageItem({
-              name: device.name,
-              w,
-              h,
-              paused: Boolean(frame.paused),
-              target: targetsRef.current.get(uid),
-              date: new Date(),
-            }),
-          ],
-        }),
-        () => captureFullPage(uid),
-      );
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [run, labelled],
+    (uid: number, anchor?: HTMLElement | null) =>
+      openDeviceCapture(uid, "full", anchor),
+    [openDeviceCapture],
   );
 
   const captureFullPageFocused = useCallback(() => {
@@ -813,7 +1143,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Individual PNGs for a cross-origin site need one tab-capture permission per frame — use each frame's Capture button. The demo / same-origin pages capture all at once.",
+        "Individual images for a cross-origin site need one tab-capture permission per frame — use each frame's Capture button. The demo / same-origin pages capture all at once.",
       );
       setStatus("Individual capture unavailable for cross-origin sites without per-frame permission.");
       return;
@@ -836,7 +1166,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
             }),
           );
         }
-        return { title: `Capture — ${items.length} individual PNGs`, items };
+        return { title: `Capture — ${items.length} individual images`, items };
       },
       () => captureIndividual(),
     );
@@ -851,6 +1181,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     labelled,
     setLabelled,
     busy,
+    busyUid,
+    sheetUid: sheet?.uid ?? null,
     captureFrame,
     captureFocused,
     captureFullPage,
@@ -868,6 +1200,45 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       <p className="sr-only" role="status" aria-live="polite">
         {status}
       </p>
+      {sheet && (
+        <DeviceCaptureSheet
+          sheet={sheet}
+          target={targetsRef.current.get(sheet.uid)}
+          exportSettings={exportSettings}
+          onExportSettingsChange={updateExportSettings}
+          labelled={labelled}
+          tabPromptSeen={tabPromptSeen}
+          onLabelledChange={setLabelled}
+          onScopeChange={setSheetScope}
+          onFilenameChange={(filename) =>
+            setSheet((current) =>
+              current ? { ...current, filename, filenameDirty: true } : current,
+            )
+          }
+          onClose={closeDeviceCapture}
+          onStart={startDeviceCapture}
+          onResume={() => {
+            const uid = sheet.uid;
+            const frame = useEverywidthStore
+              .getState()
+              .frames.find((f) => f.uid === uid);
+            closeDeviceCapture(true);
+            if (frame?.paused) {
+              togglePause(uid);
+              const { device } = frameDims(
+                frame,
+                useEverywidthStore.getState().landscape,
+              );
+              toast(`${device.name} resuming — capture again once it has loaded.`);
+            }
+          }}
+          onUseScreenshot={() => {
+            setRouterMode("screenshot");
+            setSheetScope("full");
+            toast("Screenshot mode — guided capture shares the original tab.");
+          }}
+        />
+      )}
       {progress && (
         <div className="capture-progress" role="status" aria-live="polite">
           <strong>{progress.title}</strong>
@@ -892,14 +1263,15 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
                   className="btn small"
                   onClick={() => guidedRef.current?.("next")}
                 >
-                  Capture next segment
+                  I&apos;ve scrolled — capture segment {progress.segment + 1}
                 </button>
                 <button
                   type="button"
                   className="btn ghost small"
                   onClick={() => guidedRef.current?.("finish")}
                 >
-                  Finish &amp; stitch
+                  Finish &amp; stitch {progress.segment} segment
+                  {progress.segment === 1 ? "" : "s"}
                 </button>
               </>
             )}
@@ -909,6 +1281,15 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
               onClick={() => {
                 cancelRef.current.cancelled = true;
                 guidedRef.current?.("cancel");
+                setProgress((current) =>
+                  current
+                    ? {
+                        ...current,
+                        message:
+                          "Cancelling — finishing the current step, then discarding it. No image will be saved.",
+                      }
+                    : current,
+                );
                 setStatus("Cancelling capture…");
               }}
             >
@@ -932,6 +1313,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         {result && (
           <CapturePreview
             result={result}
+            exportSettings={exportSettings}
+            onExportSettingsChange={updateExportSettings}
             onClose={closeResult}
             onRetake={() => {
               const retake = result.retake;
@@ -945,12 +1328,699 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Per-device capture sheet. Anchored to that device's Capture button
+ * on desktop (viewport-clamped, flips above when space below is
+ * short); a bottom sheet on phones. One decision up front — visible
+ * or full page, each with size + output estimate + honest method —
+ * with format/scale/quality/filename/labels collapsed underneath.
+ */
+function DeviceCaptureSheet({
+  sheet,
+  target,
+  exportSettings,
+  onExportSettingsChange,
+  labelled,
+  tabPromptSeen,
+  onLabelledChange,
+  onScopeChange,
+  onFilenameChange,
+  onClose,
+  onStart,
+  onResume,
+  onUseScreenshot,
+}: {
+  sheet: DeviceCaptureSheetState;
+  target: CaptureTarget | undefined;
+  exportSettings: CaptureExportSettings;
+  onExportSettingsChange: (patch: Partial<CaptureExportSettings>) => void;
+  labelled: boolean;
+  tabPromptSeen: boolean;
+  onLabelledChange: (value: boolean) => void;
+  onScopeChange: (scope: CaptureScope) => void;
+  onFilenameChange: (filename: string) => void;
+  onClose: (returnFocus?: boolean) => void;
+  onStart: (scope: CaptureScope) => void;
+  onResume: () => void;
+  onUseScreenshot: () => void;
+}) {
+  const frames = useEverywidthStore((s) => s.frames);
+  const landscape = useEverywidthStore((s) => s.landscape);
+  const mode = useEverywidthStore((s) => s.mode);
+  const url = useEverywidthStore((s) => s.url);
+  const routerMode = useEverywidthStore((s) => s.routerMode);
+  const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const frame = frames.find((f) => f.uid === sheet.uid);
+  const dims = frame
+    ? frameDims(frame, landscape)
+    : { w: 390, h: 844, device: { name: "Device", dpr: 1, kind: "phone" as const } };
+  const { w, h, device } = dims;
+  const methodKind =
+    typeof window === "undefined"
+      ? "render"
+      : decideCaptureMethod({ mode, url, pageOrigin: window.location.origin });
+  const effectiveMode = effectiveRouterMode(
+    routerMode,
+    mode,
+    verdictStatus,
+    extensionDetected,
+  );
+  const plan = captureSheetPlan({
+    paused: Boolean(frame?.paused),
+    method: methodKind,
+    effectiveMode,
+    mode,
+    tabSupported: tabCaptureSupported(),
+    scope: sheet.scope,
+  });
+  const fullHeight =
+    methodKind === "render" && !frame?.paused
+      ? accessibleFramePageHeight(target?.iframe)
+      : null;
+  const visibleEstimate = estimateCaptureOutput({
+    w,
+    h,
+    scope: "visible",
+    method: methodKind,
+    format: exportSettings.format,
+    scale: exportSettings.scale,
+  });
+  const fullEstimate = estimateCaptureOutput({
+    w,
+    h,
+    scope: "full",
+    fullHeight,
+    method: methodKind,
+    format: exportSettings.format,
+    scale: exportSettings.scale,
+  });
+
+  const sheetRef = useRef<HTMLElement>(null);
+  const openedAtRef = useRef(Date.now());
+  const visibleRef = useRef<HTMLButtonElement>(null);
+  const fullRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [thumb, setThumb] = useState<{ src: string | null; message: string }>({
+    src: null,
+    message: "Preparing preview…",
+  });
+
+  useEffect(() => {
+    setOptionsOpen(false);
+    openedAtRef.current = Date.now();
+  }, [sheet.focusToken]);
+
+  useEffect(() => {
+    if (!frame) onClose(false);
+  }, [frame, onClose]);
+
+  // Preview thumbnail: rendered frames only. Cross-origin, paused,
+  // placeholder and very large pages get an honest schematic instead
+  // of a fake peek — and opening the sheet never waits on a render.
+  useEffect(() => {
+    let cancelled = false;
+    const schematic = (message: string) => {
+      if (!cancelled) setThumb({ src: null, message });
+    };
+    if (!frame) return;
+    if (frame.paused) {
+      schematic("Paused — resume to preview and capture the page itself.");
+      return;
+    }
+    if (mode === "url" && effectiveMode === "proxy") {
+      schematic("Proxy is gated off — there is no live page in this frame to preview.");
+      return;
+    }
+    if (mode === "url" && effectiveMode === "screenshot") {
+      schematic("Placeholder frame — the image comes from the original tab you share.");
+      return;
+    }
+    if (methodKind !== "render" || !target?.iframe) {
+      schematic(
+        tabCaptureSupported()
+          ? "No preview peek cross-origin — the image appears after you share this tab."
+          : "No preview available in this browser for a cross-origin site.",
+      );
+      return;
+    }
+    const elementCount = accessibleFrameElementCount(target.iframe);
+    if (elementCount !== null && elementCount > 2500) {
+      schematic("Large page — preview skipped so the sheet stays fast. Capture still works.");
+      return;
+    }
+    schematic("Preparing preview…");
+    renderIframeToCanvas(target.iframe, w, h, {
+      scale: Math.min(1, 380 / Math.max(1, w)),
+    })
+      .then((result) => {
+        if (!cancelled) {
+          setThumb({ src: result.canvas.toDataURL("image/jpeg", 0.85), message: "" });
+        }
+      })
+      .catch(() => {
+        schematic(
+          "Preview could not be rendered — capture will report why if it fails too.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet.uid, frame?.paused, frame?.reloadKey, methodKind, effectiveMode, mode, w, h]);
+
+  const position = useCallback(() => {
+    const el = sheetRef.current;
+    if (!el) return;
+    if (window.innerWidth <= 560) {
+      setStyle({ visibility: "visible" });
+      return;
+    }
+    const viewport = {
+      width: document.documentElement.clientWidth || window.innerWidth,
+      height: document.documentElement.clientHeight || window.innerHeight,
+    };
+    const width = Math.min(392, Math.max(0, viewport.width - 24));
+    el.style.width = `${width}px`;
+    const height = el.scrollHeight + (el.offsetHeight - el.clientHeight);
+    const anchor = sheet.anchor?.getBoundingClientRect();
+    const pos = computePopoverPosition(
+      anchor
+        ? { left: anchor.right - width, top: anchor.top, bottom: anchor.bottom }
+        : { left: viewport.width - width - 12, top: 12, bottom: 12 },
+      viewport,
+      { width: 392, height },
+    );
+    setStyle({
+      left: pos.left,
+      top: pos.top,
+      width: pos.width,
+      maxHeight: pos.maxHeight,
+      visibility: "visible",
+    });
+  }, [sheet.anchor]);
+
+  useLayoutEffect(() => {
+    position();
+    const raf = requestAnimationFrame(position);
+    return () => cancelAnimationFrame(raf);
+  }, [position, sheet.scope, optionsOpen, thumb.src]);
+
+  // Focus the recommended choice on open/reopen (not on hover scope
+  // changes, which would fight the pointer).
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const preferred =
+        sheet.scope === "full" ? fullRef.current : visibleRef.current;
+      if (preferred && !preferred.disabled) preferred.focus({ preventScroll: true });
+      else if (fullRef.current && !fullRef.current.disabled)
+        fullRef.current.focus({ preventScroll: true });
+      else closeRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheet.focusToken]);
+
+  useEffect(() => {
+    const onPointer = (event: PointerEvent) => {
+      const el = sheetRef.current;
+      if (!el || el.contains(event.target as Node)) return;
+      if (sheet.anchor?.contains(event.target as Node)) return;
+      onClose(false);
+    };
+    const onScroll = (event: Event) => {
+      const el = sheetRef.current;
+      if (!el || el.contains(event.target as Node)) return;
+      const rect = sheet.anchor?.getBoundingClientRect();
+      if (rect && (rect.bottom < 0 || rect.top > window.innerHeight)) {
+        // Opening from ⌘K/menu scrolls the device into view; the first
+        // scroll events of that journey must not dismiss the sheet.
+        if (Date.now() - openedAtRef.current < 900) {
+          position();
+          return;
+        }
+        onClose(false);
+        return;
+      }
+      position();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", position);
+    window.addEventListener("orientationchange", position);
+    window.visualViewport?.addEventListener("resize", position);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", position);
+      window.removeEventListener("orientationchange", position);
+      window.visualViewport?.removeEventListener("resize", position);
+    };
+  }, [onClose, position, sheet.anchor]);
+
+  if (!frame) return null;
+
+  const startIfEnabled = (scope: CaptureScope) => {
+    if (scope === "full" ? plan.fullDisabled : plan.visibleDisabled) return;
+    onStart(scope);
+  };
+
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose(true);
+      return;
+    }
+    const targetEl = event.target as HTMLElement;
+    const typing = Boolean(targetEl.closest("input, select, textarea"));
+    if (!typing && (event.key === "v" || event.key === "V")) {
+      event.preventDefault();
+      startIfEnabled("visible");
+      return;
+    }
+    if (!typing && (event.key === "f" || event.key === "F")) {
+      event.preventDefault();
+      startIfEnabled("full");
+      return;
+    }
+    if (
+      event.key === "Enter" &&
+      !targetEl.closest("button, a, select, summary")
+    ) {
+      event.preventDefault();
+      startIfEnabled(sheet.scope);
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusables = Array.from(
+      sheetRef.current?.querySelectorAll<HTMLElement>(
+        "button, input, select, a, summary",
+      ) ?? [],
+    ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  const note = (() => {
+    switch (plan.note) {
+      case "paused":
+        return (
+          <>
+            <b>This frame is paused</b> (unloaded to save memory), so capturing now
+            saves a labelled placeholder, not the page. Resume it, let it load, then
+            capture.
+          </>
+        );
+      case "proxy":
+        return (
+          <>
+            <b>Proxy mode is gated and no proxy endpoint is run here</b>, so there is
+            no page in this frame to capture. Use Screenshot mode&apos;s guided
+            capture, or switch back to Live / Extension.
+          </>
+        );
+      case "screenshot":
+        return (
+          <>
+            <b>Screenshot mode:</b> this frame is a placeholder, not the live site, so
+            the visible area is never captured as if it were the page. Open the
+            original, then guided full-page capture asks Chrome to share that tab
+            (permission is required — no web page can screenshot another site
+            silently) and stitches segment by segment — labelled guided, not an
+            exact device viewport.
+          </>
+        );
+      case "unsupported":
+        return (
+          <>
+            <b>Cross-origin site, and this browser has no tab-capture API</b> (common
+            on mobile browsers), so no web page can screenshot this frame here. Open
+            the original and use your device screenshot, try Chrome/Edge on desktop,
+            or capture the demo / a same-origin page, which renders directly.
+          </>
+        );
+      case "render-full":
+        return (
+          <>
+            <b>Exact render.</b> The frame auto-scrolls, waits for lazy content, and
+            stitches one tall image — sticky headers once, your scroll position
+            restored. Web fonts may fall back.
+          </>
+        );
+      case "render-visible":
+        return (
+          <>
+            <b>Exact render</b> at this device&apos;s CSS viewport size, from the
+            frame as it looks now. Web fonts may fall back.
+          </>
+        );
+      case "tab-full":
+        return tabPromptSeen ? (
+          <>
+            <b>Guided capture.</b> Chrome will ask to see this tab — choose{" "}
+            <b>Allow</b>, then scroll inside the frame one screen at a time and
+            capture each segment. Sharing stops when you finish or cancel; sticky
+            headers repeat cross-origin.
+          </>
+        ) : (
+          <>
+            <b>Guided capture — Chrome will ask permission.</b> No web page can
+            screenshot or scroll a cross-origin frame silently, and that prompt
+            cannot be bypassed: choose <b>Allow</b> on “Allow this site to see
+            this tab?”, scroll inside the frame one screen at a time, and capture
+            each segment. Everywidth crops to this device frame only, nothing is
+            uploaded, and sharing stops when you finish or cancel. Sticky headers
+            repeat — they cannot be hidden cross-origin. Alternatives: Open
+            original and screenshot there, or capture the demo / a same-origin
+            page, which renders with no prompt.
+          </>
+        );
+      default:
+        return tabPromptSeen ? (
+          <>
+            <b>One click, then Allow.</b> Chrome will ask to see this tab —
+            Everywidth crops exactly to this device frame and stops sharing
+            immediately. Only the part visible in the tab is captured, so focus
+            or zoom out if the frame is cut off.
+          </>
+        ) : (
+          <>
+            <b>Chrome will ask permission — once per capture.</b> No web page can
+            silently screenshot a cross-origin frame, and that prompt cannot be
+            bypassed: choose <b>Allow</b> on “Allow this site to see this tab?”
+            and Everywidth crops exactly to this device frame, discards the rest,
+            uploads nothing, and stops sharing immediately. Only the part visible
+            in the tab is captured — focus the frame or zoom out if it is cut off.
+            Alternatives: Open original and screenshot there, or capture the demo
+            / a same-origin page, which renders with no prompt.
+          </>
+        );
+    }
+  })();
+
+  const visibleHint =
+    plan.note === "screenshot"
+      ? "Placeholder — not the live site\nGuided full page instead"
+      : frame.paused
+        ? `Placeholder while paused\n${visibleEstimate.label}`
+        : `${w} × ${h} now\n${visibleEstimate.label}`;
+  const fullHint = frame.paused
+    ? `Placeholder while paused\n${fullEstimate.label}`
+    : methodKind === "render"
+      ? `${fullHeight ? `≈ ${w} × ${fullHeight} CSS px, auto-stitched` : "Auto-scroll + stitch"}\n${fullEstimate.label}`
+      : `${plan.note === "screenshot" ? "You scroll the original tab, Everywidth stitches" : "You scroll, Everywidth stitches"}\n${fullEstimate.label}`;
+
+  const choiceClass = (scope: CaptureScope) =>
+    `dc-choice${sheet.scope === scope ? " primary" : ""}${
+      plan.recommendedScope === scope ? " is-recommended" : ""
+    }`;
+  const canWebp = webpSupported();
+
+  return (
+    <section
+      ref={sheetRef}
+      className="device-capture"
+      id="device-capture-sheet"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby="device-capture-title"
+      aria-describedby="device-capture-note"
+      style={style}
+      onKeyDown={onKeyDown}
+    >
+      <div className="dc-head">
+        <div>
+          <h2 id="device-capture-title">Capture — {device.name}</h2>
+          <p>
+            {w} × {h} CSS px · DPR {device.dpr}
+          </p>
+          <span className={`pill ${plan.tone}`} role="status">
+            {plan.status}
+          </span>
+        </div>
+        <button
+          type="button"
+          ref={closeRef}
+          className="btn ghost small dc-close"
+          aria-label="Close capture options"
+          onClick={() => onClose(true)}
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="dc-thumb" aria-live="polite">
+        {thumb.src ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={thumb.src}
+              alt={`Preview of ${device.name} frame as it looks now`}
+            />
+            <span className="dc-thumb-chip">
+              {w} × {h} CSS px
+            </span>
+          </>
+        ) : (
+          <div className="dc-schematic">
+            <b>{device.name}</b>
+            <span className="dc-dims">
+              {w} × {h} CSS px
+            </span>
+            <span>{thumb.message}</span>
+          </div>
+        )}
+      </div>
+
+      {sheet.error && (
+        <div className="dc-error" role="alert">
+          <b>Capture didn&apos;t finish.</b> {sheet.error} Adjust the options and try
+          again — nothing was downloaded.
+        </div>
+      )}
+
+      <div className="dc-choices" role="group" aria-label="What to capture">
+        <button
+          type="button"
+          ref={visibleRef}
+          className={choiceClass("visible")}
+          disabled={plan.visibleDisabled}
+          aria-label={`${plan.visibleLabel} — ${device.name}`}
+          onMouseEnter={() => !plan.visibleDisabled && onScopeChange("visible")}
+          onFocus={() => !plan.visibleDisabled && onScopeChange("visible")}
+          onClick={() => startIfEnabled("visible")}
+        >
+          <strong>{plan.visibleLabel}</strong>
+          <small>{visibleHint}</small>
+        </button>
+        <button
+          type="button"
+          ref={fullRef}
+          className={choiceClass("full")}
+          disabled={plan.fullDisabled}
+          aria-label={`${plan.fullLabel} — ${device.name}`}
+          onMouseEnter={() => !plan.fullDisabled && onScopeChange("full")}
+          onFocus={() => !plan.fullDisabled && onScopeChange("full")}
+          onClick={() => startIfEnabled("full")}
+        >
+          <strong>{plan.fullLabel}</strong>
+          <small>{fullHint}</small>
+        </button>
+      </div>
+
+      <p
+        className={`dc-note${plan.tone !== "ok" ? " warn" : ""}`}
+        id="device-capture-note"
+      >
+        {note}
+      </p>
+
+      <details
+        className="dc-options"
+        open={optionsOpen}
+        onToggle={(event) => setOptionsOpen(event.currentTarget.open)}
+      >
+        <summary>
+          Export options · {captureFormatLabel(exportSettings.format)} ·{" "}
+          {exportSettings.scale}×
+          {exportSettings.format === "png"
+            ? ""
+            : ` · quality ${exportSettings.quality}%`}{" "}
+          · {labelled ? "Labelled" : "Clean"}
+        </summary>
+        <div className="dc-options-body">
+          <div className="dc-grid">
+            <label>
+              Format
+              <select
+                value={exportSettings.format}
+                onChange={(event) =>
+                  onExportSettingsChange({
+                    format: event.target.value as CaptureFormat,
+                  })
+                }
+              >
+                <option value="png">PNG</option>
+                <option value="jpeg">JPG</option>
+                <option value="webp" disabled={!canWebp}>
+                  WebP{canWebp ? "" : " (not supported here)"}
+                </option>
+                <option value="pdf">PDF</option>
+              </select>
+            </label>
+            <label>
+              Scale
+              <select
+                value={exportSettings.scale}
+                onChange={(event) =>
+                  onExportSettingsChange({
+                    scale: Number(event.target.value) as 1 | 2,
+                  })
+                }
+              >
+                <option value={2}>2× (source max)</option>
+                <option value={1}>1×</option>
+              </select>
+            </label>
+            {exportSettings.format === "pdf" && (
+              <label>
+                PDF pages
+                <select
+                  value={exportSettings.pdfMode}
+                  onChange={(event) =>
+                    onExportSettingsChange({
+                      pdfMode: event.target.value as PdfMode,
+                    })
+                  }
+                >
+                  <option value="single">Single tall page</option>
+                  <option value="a4">Paginated A4</option>
+                  <option value="letter">Paginated Letter</option>
+                </select>
+              </label>
+            )}
+            {(exportSettings.format === "jpeg" ||
+              exportSettings.format === "pdf") && (
+              <label>
+                Background
+                <select
+                  value={exportSettings.background}
+                  onChange={(event) =>
+                    onExportSettingsChange({ background: event.target.value })
+                  }
+                >
+                  <option value="#ffffff">White</option>
+                  <option value="#171225">Deep plum</option>
+                  <option value="#000000">Black</option>
+                </select>
+              </label>
+            )}
+          </div>
+          {exportSettings.format !== "png" && (
+            <div className="dc-quality">
+              <label htmlFor="dc-quality">Quality</label>
+              <input
+                id="dc-quality"
+                type="range"
+                min={50}
+                max={100}
+                step={1}
+                value={exportSettings.quality}
+                onChange={(event) =>
+                  onExportSettingsChange({ quality: Number(event.target.value) })
+                }
+              />
+              <output>{exportSettings.quality}%</output>
+            </div>
+          )}
+          <label className="dc-file">
+            Filename
+            <input
+              type="text"
+              value={sheet.filename}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => onFilenameChange(event.target.value)}
+            />
+          </label>
+          <div className="dc-grid">
+            <label>
+              Labels
+              <select
+                value={labelled ? "labelled" : "clean"}
+                onChange={(event) =>
+                  onLabelledChange(event.target.value === "labelled")
+                }
+              >
+                <option value="labelled">Labelled</option>
+                <option value="clean">Clean</option>
+              </select>
+            </label>
+            <p className="dc-est">
+              {(sheet.scope === "full" ? fullEstimate : visibleEstimate).label}
+            </p>
+          </div>
+        </div>
+      </details>
+
+      <div className="dc-secondary">
+        {frame.paused && (
+          <button type="button" className="btn" onClick={onResume}>
+            Resume frame
+          </button>
+        )}
+        {plan.note === "proxy" && (
+          <button type="button" className="btn" onClick={onUseScreenshot}>
+            Use Screenshot instead
+          </button>
+        )}
+        {mode === "url" && url && (
+          <a
+            className={
+              plan.tone === "bad" || plan.note === "screenshot"
+                ? "btn"
+                : "btn ghost"
+            }
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open original ↗
+          </a>
+        )}
+        <span className="dc-spacer" />
+        <button type="button" className="btn ghost" onClick={() => onClose(true)}>
+          Cancel
+        </button>
+      </div>
+      <p className="dc-keys">
+        <kbd>V</kbd> capture visible · <kbd>F</kbd> capture full page ·{" "}
+        <kbd>Esc</kbd> close
+      </p>
+    </section>
+  );
+}
+
 function CapturePreview({
   result,
+  exportSettings,
+  onExportSettingsChange,
   onClose,
   onRetake,
 }: {
   result: CaptureResult;
+  exportSettings: CaptureExportSettings;
+  onExportSettingsChange: (patch: Partial<CaptureExportSettings>) => void;
   onClose: () => void;
   onRetake: () => void;
 }) {
@@ -959,14 +2029,13 @@ function CapturePreview({
     Object.fromEntries(result.items.map((item, i) => [i, item.filename])),
   );
   const [copied, setCopied] = useState<number | null>(null);
-  const [format, setFormat] = useState<CaptureFormat>("png");
-  const [quality, setQuality] = useState(92);
-  const [scaleChoice, setScaleChoice] = useState<1 | 2>(2);
-  const [pdfMode, setPdfMode] = useState<PdfMode>("single");
-  const [background, setBackground] = useState("#ffffff");
-  const [converting, setConverting] = useState(false);
+  const [shared, setShared] = useState<number | null>(null);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const { format, quality, scale, pdfMode, background } = exportSettings;
   const canCopy = imageClipboardSupported();
   const canWebp = webpSupported();
+  const canShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const exportName = (i: number) =>
     filenameForFormat(filenames[i] || result.items[i].filename, format);
@@ -975,41 +2044,60 @@ function CapturePreview({
   const exportCanvas = (item: CaptureItem) => {
     const cssW = item.metadata.viewport?.w;
     const targetW = cssW
-      ? Math.min(item.canvas.width, cssW * scaleChoice)
-      : scaleChoice === 2
+      ? Math.min(item.canvas.width, cssW * scale)
+      : scale === 2
         ? item.canvas.width
         : Math.round(item.canvas.width / 2);
     return resizeCanvasToWidth(item.canvas, targetW);
   };
 
+  const exportBlob = (item: CaptureItem) =>
+    canvasToFormatBlob(exportCanvas(item), format, {
+      quality: quality / 100,
+      background,
+      pdfMode,
+    });
+
   const downloadItem = async (i: number) => {
-    const item = result.items[i];
-    setConverting(true);
+    setBusyAction(`download-${i}`);
     try {
-      const blob = await canvasToFormatBlob(exportCanvas(item), format, {
-        quality: quality / 100,
-        background,
-        pdfMode,
-      });
-      downloadBlob(blob, exportName(i));
+      downloadBlob(await exportBlob(result.items[i]), exportName(i));
       toast(`Downloading ${exportName(i)}`);
     } catch (error) {
       toast(error instanceof Error ? error.message : "Export failed — try PNG.");
     } finally {
-      setConverting(false);
+      setBusyAction(null);
+    }
+  };
+
+  const shareItem = async (i: number) => {
+    setBusyAction(`share-${i}`);
+    try {
+      const blob = await exportBlob(result.items[i]);
+      const file = new File([blob], exportName(i), { type: blob.type });
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+        throw new Error("This browser cannot share files — download or copy instead.");
+      }
+      await navigator.share({ files: [file], title: exportName(i) });
+      setShared(i);
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) {
+        toast(
+          error instanceof Error
+            ? error.message
+            : "Share failed — download instead.",
+        );
+      }
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const downloadAll = async () => {
-    setConverting(true);
+    setBusyAction("download-all");
     try {
       for (let i = 0; i < result.items.length; i += 1) {
-        const blob = await canvasToFormatBlob(exportCanvas(result.items[i]), format, {
-          quality: quality / 100,
-          background,
-          pdfMode,
-        });
-        downloadBlob(blob, exportName(i));
+        downloadBlob(await exportBlob(result.items[i]), exportName(i));
         await new Promise((resolve) => window.setTimeout(resolve, 350));
       }
       toast(
@@ -1018,7 +2106,7 @@ function CapturePreview({
     } catch (error) {
       toast(error instanceof Error ? error.message : "Export failed — try PNG.");
     } finally {
-      setConverting(false);
+      setBusyAction(null);
     }
   };
 
@@ -1030,74 +2118,96 @@ function CapturePreview({
           Close ✕
         </button>
       </div>
-      <fieldset className="capture-export">
-        <legend>Download format</legend>
-        <label>
-          Format
-          <select
-            value={format}
-            onChange={(event) => setFormat(event.target.value as CaptureFormat)}
-          >
-            <option value="png">PNG</option>
-            <option value="jpeg">JPG</option>
-            <option value="webp" disabled={!canWebp}>
-              WebP{canWebp ? "" : " (not supported here)"}
-            </option>
-            <option value="pdf">PDF</option>
-          </select>
-        </label>
-        <label>
-          Quality {quality}%
-          <input
-            type="range"
-            min={50}
-            max={100}
-            step={1}
-            value={quality}
-            disabled={format === "png"}
-            aria-label="JPEG, WebP and PDF image quality"
-            onChange={(event) => setQuality(Number(event.target.value))}
-          />
-        </label>
-        <label>
-          Scale
-          <select
-            value={scaleChoice}
-            onChange={(event) => setScaleChoice(Number(event.target.value) as 1 | 2)}
-          >
-            <option value={2}>2× (source max)</option>
-            <option value={1}>1×</option>
-          </select>
-        </label>
-        <label>
-          PDF pages
-          <select
-            value={pdfMode}
-            disabled={format !== "pdf"}
-            onChange={(event) => setPdfMode(event.target.value as PdfMode)}
-          >
-            <option value="single">Single tall page</option>
-            <option value="a4">Paginated A4</option>
-            <option value="letter">Paginated Letter</option>
-          </select>
-        </label>
-        <label>
-          Background
-          <select
-            value={background}
-            disabled={format === "png" || format === "webp"}
-            onChange={(event) => setBackground(event.target.value)}
-          >
-            <option value="#ffffff">White</option>
-            <option value="#171225">Deep plum</option>
-            <option value="#000000">Black</option>
-          </select>
-        </label>
-        <p className="capture-export-note">
-          Copy image always copies PNG (clipboard limit). JPG/PDF flatten
-          transparency onto the chosen background.
-        </p>
-      </fieldset>
+      <details className="capture-export-details">
+        <summary>
+          Download format — {captureFormatLabel(format)} · {scale}×
+          {format === "png" ? "" : ` · quality ${quality}%`} (change)
+        </summary>
+        <fieldset className="capture-export">
+          <legend className="sr-only">Download format</legend>
+          <label>
+            Format
+            <select
+              value={format}
+              onChange={(event) =>
+                onExportSettingsChange({
+                  format: event.target.value as CaptureFormat,
+                })
+              }
+            >
+              <option value="png">PNG</option>
+              <option value="jpeg">JPG</option>
+              <option value="webp" disabled={!canWebp}>
+                WebP{canWebp ? "" : " (not supported here)"}
+              </option>
+              <option value="pdf">PDF</option>
+            </select>
+          </label>
+          <label>
+            Quality {quality}%
+            <input
+              type="range"
+              min={50}
+              max={100}
+              step={1}
+              value={quality}
+              disabled={format === "png"}
+              aria-label="JPEG, WebP and PDF image quality"
+              onChange={(event) =>
+                onExportSettingsChange({ quality: Number(event.target.value) })
+              }
+            />
+          </label>
+          <label>
+            Scale
+            <select
+              value={scale}
+              onChange={(event) =>
+                onExportSettingsChange({
+                  scale: Number(event.target.value) as 1 | 2,
+                })
+              }
+            >
+              <option value={2}>2× (source max)</option>
+              <option value={1}>1×</option>
+            </select>
+          </label>
+          <label>
+            PDF pages
+            <select
+              value={pdfMode}
+              disabled={format !== "pdf"}
+              onChange={(event) =>
+                onExportSettingsChange({
+                  pdfMode: event.target.value as PdfMode,
+                })
+              }
+            >
+              <option value="single">Single tall page</option>
+              <option value="a4">Paginated A4</option>
+              <option value="letter">Paginated Letter</option>
+            </select>
+          </label>
+          <label>
+            Background
+            <select
+              value={background}
+              disabled={format === "png" || format === "webp"}
+              onChange={(event) =>
+                onExportSettingsChange({ background: event.target.value })
+              }
+            >
+              <option value="#ffffff">White</option>
+              <option value="#171225">Deep plum</option>
+              <option value="#000000">Black</option>
+            </select>
+          </label>
+          <p className="capture-export-note">
+            Copy image always copies PNG (clipboard limit). JPG/PDF flatten
+            transparency onto the chosen background.
+          </p>
+        </fieldset>
+      </details>
       <div className="capture-items">
         {result.items.map((item, i) => {
           const meta = item.metadata;
@@ -1109,44 +2219,17 @@ function CapturePreview({
                 <img src={item.url} alt={`Capture preview: ${meta.device}`} />
               </div>
               <figcaption>
-                <label className="lbl" htmlFor={`capture-name-${i}`}>
-                  Filename
-                </label>
-                <input
-                  id={`capture-name-${i}`}
-                  type="text"
-                  value={exportName(i)}
-                  onChange={(event) =>
-                    setFilenames((current) => ({ ...current, [i]: event.target.value }))
-                  }
-                />
-                <dl className="capture-meta">
-                  <div><dt>Device</dt><dd>{meta.device}</dd></div>
-                  {meta.viewport && (
-                    <div><dt>{tall ? "Page" : "Viewport"}</dt><dd>{meta.viewport.w} × {meta.viewport.h} CSS px</dd></div>
-                  )}
-                  <div><dt>Image</dt><dd>{meta.image.w} × {meta.image.h} px</dd></div>
-                  <div><dt>URL</dt><dd>{meta.url}</dd></div>
-                  <div><dt>Captured</dt><dd>{new Date(meta.timestamp).toLocaleString()}</dd></div>
-                  <div><dt>Method</dt><dd>{methodLabel(meta.method)}</dd></div>
-                  <div><dt>Labels</dt><dd>{meta.labelled ? "Labelled (header + ruler)" : "Clean"}</dd></div>
-                </dl>
-                {meta.notes.length > 0 && (
-                  <ul className="capture-notes">
-                    {meta.notes.map((note) => (
-                      <li key={note}>{note}</li>
-                    ))}
-                  </ul>
-                )}
-                <div className="btnrow">
+                <div className="capture-actions">
                   <button
                     type="button"
                     className="btn small"
                     data-capture-download={i === 0 ? "" : undefined}
-                    disabled={converting}
+                    disabled={busyAction !== null}
                     onClick={() => void downloadItem(i)}
                   >
-                    {converting ? "Preparing…" : `Download ${format === "jpeg" ? "JPG" : format.toUpperCase()}`}
+                    {busyAction === `download-${i}`
+                      ? "Preparing…"
+                      : `Download ${captureFormatLabel(format)}`}
                   </button>
                   <button
                     type="button"
@@ -1173,7 +2256,55 @@ function CapturePreview({
                   >
                     {copied === i ? "Copied ✓" : "Copy image (PNG)"}
                   </button>
+                  {canShare && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={busyAction !== null}
+                      onClick={() => void shareItem(i)}
+                    >
+                      {busyAction === `share-${i}`
+                        ? "Preparing…"
+                        : shared === i
+                          ? "Shared ✓"
+                          : "Share…"}
+                    </button>
+                  )}
                 </div>
+                <label className="lbl" htmlFor={`capture-name-${i}`}>
+                  Filename
+                </label>
+                <input
+                  id={`capture-name-${i}`}
+                  type="text"
+                  value={exportName(i)}
+                  onChange={(event) =>
+                    setFilenames((current) => ({ ...current, [i]: event.target.value }))
+                  }
+                />
+                <details className="capture-details">
+                  <summary>
+                    Details · {meta.image.w} × {meta.image.h} px · {meta.device}
+                  </summary>
+                  <dl className="capture-meta">
+                    <div><dt>Device</dt><dd>{meta.device}</dd></div>
+                    {meta.viewport && (
+                      <div><dt>{tall ? "Page" : "Viewport"}</dt><dd>{meta.viewport.w} × {meta.viewport.h} CSS px</dd></div>
+                    )}
+                    <div><dt>Image</dt><dd>{meta.image.w} × {meta.image.h} px</dd></div>
+                    <div><dt>URL</dt><dd>{meta.url}</dd></div>
+                    <div><dt>Captured</dt><dd>{new Date(meta.timestamp).toLocaleString()}</dd></div>
+                    <div><dt>Method</dt><dd>{methodLabel(meta.method)}</dd></div>
+                    <div><dt>Labels</dt><dd>{meta.labelled ? "Labelled (header + ruler)" : "Clean"}</dd></div>
+                  </dl>
+                  {meta.notes.length > 0 && (
+                    <ul className="capture-notes">
+                      {meta.notes.map((note) => (
+                        <li key={note}>{note}</li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
               </figcaption>
             </figure>
           );
@@ -1184,17 +2315,19 @@ function CapturePreview({
           <button
             type="button"
             className="btn small"
-            disabled={converting}
+            disabled={busyAction !== null}
             onClick={() => void downloadAll()}
           >
-            Download all {result.items.length} files
+            {busyAction === "download-all"
+              ? "Preparing…"
+              : `Download all ${result.items.length} files`}
           </button>
         )}
         <button type="button" className="btn ghost small" onClick={onRetake}>
           Retake
         </button>
         <button type="button" className="btn ghost small" onClick={onClose}>
-          Cancel
+          Done
         </button>
       </div>
     </div>
@@ -1215,7 +2348,21 @@ export function CaptureMenu() {
   const capture = useCapture();
   const mode = useEverywidthStore((s) => s.mode);
   const url = useEverywidthStore((s) => s.url);
-  const frameCount = useEverywidthStore((s) => s.frames.length);
+  const frames = useEverywidthStore((s) => s.frames);
+  const landscape = useEverywidthStore((s) => s.landscape);
+  const routerMode = useEverywidthStore((s) => s.routerMode);
+  const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
+  const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const frameCount = frames.length;
+  const focusedFrame =
+    frames.find((f) => f.uid === capture.focusedUid) ?? frames[0];
+  const focusedDims = focusedFrame ? frameDims(focusedFrame, landscape) : null;
+  const effectiveMode = effectiveRouterMode(
+    routerMode,
+    mode,
+    verdictStatus,
+    extensionDetected,
+  );
   const [open, setOpen] = useState(false);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({
     visibility: "hidden",
@@ -1387,15 +2534,19 @@ export function CaptureMenu() {
         >
           <button type="button" role="menuitem" onClick={() => choose(capture.captureCanvas)}>
             Capture canvas
-            <small>Whole workspace as one PNG · P</small>
+            <small>Whole workspace as one image · P</small>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureFocused)}>
-            Capture focused frame
-            <small>{capture.focusedUid ? "The focused device frame" : "First frame (focus one to choose)"}</small>
+            Capture focused frame…
+            <small>
+              {focusedDims
+                ? `Selected: ${focusedDims.device.name} · ${focusedDims.w} × ${focusedDims.h} — visible or full page`
+                : "No frames on the canvas"}
+            </small>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureFullPageFocused)}>
-            Capture full page — focused frame
-            <small>Auto-scrolls and stitches one tall image · Alt+P</small>
+            Capture full page — focused frame…
+            <small>Options first, then stitch one tall image · Alt+P</small>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureFullPageAll)}>
             Capture full page — all frames
@@ -1403,18 +2554,22 @@ export function CaptureMenu() {
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureContactSheet)}>
             Capture all frames — contact sheet
-            <small>{frameCount} frames in one labelled PNG</small>
+            <small>{frameCount} frames in one labelled image · ⇧P</small>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureIndividual)}>
-            Capture all frames — individual PNGs
-            <small>One PNG per device, download together or singly</small>
+            Capture all frames — individual images
+            <small>One image per device, download together or singly</small>
           </button>
           <p className="capture-hint">
-            {methodKind === "render"
-              ? "Demo / same-origin page: frames render directly at exact CSS viewport size, and full-page capture auto-scrolls, waits for lazy content, and stitches one tall image (sticky headers once, scroll restored). Web fonts may fall back in rendered captures. Downloads: PNG, JPG, WebP or PDF."
-              : tabCaptureSupported()
-                ? "Cross-origin site: browsers cannot silently screenshot or scroll another site. Your browser will ask permission — choose “This tab” — and Everywidth crops the capture to the frame or canvas. Full page is guided: you scroll the frame one screen at a time and Everywidth stitches each segment. Cancelling the picker cancels the capture."
-                : "Cross-origin site, and this browser has no tab-capture API. Try Chrome/Edge on desktop, or capture the demo / a same-origin page, which renders directly."}
+            {mode === "url" && effectiveMode === "screenshot"
+              ? "Screenshot mode: exact-width headless rendering needs the screenshot service (not configured here), so capture is guided — open the original, share its tab when the picker asks, scroll segment by segment, and Everywidth stitches. Guided images are labelled guided, not exact device viewports. Downloads: PNG, JPG, WebP or PDF."
+              : mode === "url" && effectiveMode === "proxy"
+                ? "Proxy mode is gated and no proxy endpoint is run here, so there is no page to capture. Switch to Screenshot mode for guided capture, or Live / Extension for a live frame."
+                : methodKind === "render"
+                  ? "Demo / same-origin page: frames render directly at exact CSS viewport size, and full-page capture auto-scrolls, waits for lazy content, and stitches one tall image (sticky headers once, scroll restored). Web fonts may fall back in rendered captures. Downloads: PNG, JPG, WebP or PDF."
+                  : tabCaptureSupported()
+                    ? "Cross-origin site: browsers cannot silently screenshot or scroll another site. Your browser will ask permission — choose “This tab” — and Everywidth crops the capture to the frame or canvas. Full page is guided: you scroll the frame one screen at a time and Everywidth stitches each segment. Cancelling the picker cancels the capture."
+                    : "Cross-origin site, and this browser has no tab-capture API. Try Chrome/Edge on desktop, or capture the demo / a same-origin page, which renders directly."}
           </p>
         </div>
       )}

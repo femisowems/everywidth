@@ -192,7 +192,14 @@ export function DeviceFrame(props: DeviceFrameProps) {
   ) : null;
 
   return (
-    <article className={`frame-card${focused ? " focused" : ""}`} aria-label={`${device.name} frame`}>
+    <article
+      className={`frame-card${focused ? " focused" : ""}${
+        capture.busyUid === frame.uid ? " is-capturing" : ""
+      }`}
+      data-frame-uid={frame.uid}
+      aria-label={`${device.name} frame`}
+      aria-busy={capture.busyUid === frame.uid || undefined}
+    >
       <div className="frame-head">
         <div className="frame-title">
           <h3 title={device.name}>{device.name}</h3>
@@ -220,8 +227,10 @@ export function DeviceFrame(props: DeviceFrameProps) {
           toast(`${device.name} duplicated.`);
         }}
         onMove={(direction) => moveFrame(frame.uid, direction)}
-        onCapture={() => capture.captureFrame(frame.uid)}
-        onCaptureFullPage={() => capture.captureFullPage(frame.uid)}
+        captureBusy={capture.busyUid === frame.uid}
+        captureSheetOpen={capture.sheetUid === frame.uid}
+        onCapture={(anchor) => capture.captureFrame(frame.uid, anchor)}
+        onCaptureFullPage={(anchor) => capture.captureFullPage(frame.uid, anchor)}
         onRemove={() => {
           removeFrame(frame.uid);
           toast(`${device.name} removed — undo restores it.`);
@@ -248,9 +257,12 @@ export function DeviceFrame(props: DeviceFrameProps) {
                   <button
                     type="button"
                     className="btn small"
-                    onClick={() => capture.captureFullPage(frame.uid)}
+                    aria-haspopup="dialog"
+                    onClick={(event) =>
+                      capture.captureFullPage(frame.uid, event.currentTarget)
+                    }
                   >
-                    Guided capture — you scroll
+                    Guided capture — you scroll…
                   </button>
                   <a className="btn ghost small" href={url} target="_blank" rel="noreferrer">
                     Open original ↗

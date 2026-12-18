@@ -170,7 +170,7 @@ export function UnblockHelp() {
         </ol>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
           </button>
           <a
             className="btn ghost small"
@@ -492,7 +492,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
           </button>
           {docButtons}
         </div>
@@ -621,7 +621,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download everywidth-unblock.zip (v0.3.4 standalone)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
           </button>
           <a
             className="btn ghost small"

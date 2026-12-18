@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DEVICES, PRESETS, deviceById } from "@/lib/devices";
+import { DEVICES, PRESETS, deviceById, frameDims } from "@/lib/devices";
 import { recentLabel } from "@/lib/palette";
 import { loadWorkspaceWithMigration, saveWorkspace } from "@/lib/persistence";
 import { matchShortcut } from "@/lib/shortcuts";
@@ -543,9 +543,24 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         keys: ["C"],
         run: () => setShareOpen(true),
       },
+      ...frames.map((frame) => {
+        const dims = frameDims(frame, landscape);
+        return {
+          id: `capture-device-${frame.uid}`,
+          label: `Capture ${dims.device.name}…`,
+          group: "Export" as const,
+          icon: "camera" as const,
+          description: `${dims.w} × ${dims.h} CSS px · visible or full page, format first`,
+          keywords: `capture screenshot png jpg webp pdf device frame ${dims.device.name} ${dims.w}x${dims.h}`,
+          badges: frame.paused
+            ? [{ label: "Paused", tone: "neutral" as const }]
+            : [],
+          run: () => captureRef.current.captureFrame(frame.uid),
+        };
+      }),
       {
         id: "capture-canvas",
-        label: "Capture canvas as PNG",
+        label: "Capture canvas",
         group: "Export",
         icon: "camera",
         description: "One image of every frame on the canvas",
@@ -555,11 +570,11 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       },
       {
         id: "capture-focused",
-        label: "Capture focused frame as PNG",
+        label: "Capture focused frame…",
         group: "Export",
         icon: "camera",
-        description: "Just the selected screen, at its exact CSS size",
-        keywords: "capture screenshot png focused selected frame",
+        description: "Selected screen — visible or full page, format first",
+        keywords: "capture screenshot png focused selected frame visible full page",
         run: () => captureRef.current.captureFocused(),
       },
       {
@@ -574,19 +589,19 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       },
       {
         id: "capture-individual",
-        label: "Capture all frames — individual PNGs",
+        label: "Capture all frames — individual images",
         group: "Export",
         icon: "grid",
-        description: "One PNG file per screen",
+        description: "One image file per screen",
         keywords: "capture individual pngs all export download",
         run: () => captureRef.current.captureIndividual(),
       },
       {
         id: "capture-fullpage",
-        label: "Capture full page — focused frame",
+        label: "Capture full page — focused frame…",
         group: "Export",
         icon: "fullpage",
-        description: "Auto-scroll + stitch the whole page, header once",
+        description: "Options first, then auto-scroll + stitch the whole page",
         keywords: "capture full page stitch scroll png",
         keys: ["Alt", "P"],
         run: () => captureRef.current.captureFullPageFocused(),

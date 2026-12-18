@@ -1,4 +1,4 @@
-# Everywidth extension changelog
+# Everywidth — Preview & Unblock extension changelog
 
 ## v0.3.4 — Dec 17, 2026 (top preview-tool presets)
 

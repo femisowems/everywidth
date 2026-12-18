@@ -55,7 +55,7 @@ more widths. Find the exact pixel where it breaks.
 | **Live preview** | Real, interactive pages in every frame — not screenshots of your site. Demo and same-origin pages work instantly; blocked sites load live with the extension (below). |
 | **Scroll together** | In the extension side panel and workspace, scrolling the preview scrolls the real tab — and scrolling the real tab scrolls the preview — proportionally, by percent of page height. Wheel, touch and keyboard all count. |
 | **Sync scroll** | Mirror scroll position across all frames at once. |
-| **Screenshots** | Capture the canvas, one frame, a contact sheet, or a full page (auto-scroll + stitch). PNG, JPG, WebP or PDF, labelled with device, viewport and URL. |
+| **Screenshots** | Press Capture on a device for visible or full-page (auto-scroll + stitch) with size, format and method shown first — or capture the canvas or a contact sheet. PNG, JPG, WebP or PDF, labelled with device, viewport and URL; download, copy or share the result. |
 | **Share setup** | A short readable link — `?u=google.com&p=start` — plus a scannable QR code, both made on your device. Nothing is uploaded, no shortener sees your URL, and the link cannot expire. Old long `#s=…` links still restore. |
 | **Honest by design** | Exact CSS sizes, labelled limits, no fake previews. If a site refuses to embed, Everywidth says why instead of showing a blank frame. |
 

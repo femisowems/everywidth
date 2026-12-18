@@ -12,6 +12,25 @@ export const metadata: Metadata = {
 const ENTRIES: [string, string, ReactNode][] = [
   [
     "Dec 18, 2026 · Web app",
+    "Per-device capture, one decision",
+    <>
+      Pressing Capture on a device opens a sheet for that device (a bottom sheet on
+      phones) built around one tap: <b>Capture visible</b> or <b>Capture full page</b>,
+      each labelled with its size, output estimate and the honest method for that frame —
+      exact render, tab permission, guided, paused or unavailable. Format, scale,
+      quality, filename and labels sit collapsed under Export options, the device card
+      itself shows Capturing… with progress and cancel, and the result puts Download /
+      Copy / Share first with details collapsed. ⌘K also lists Capture for each open
+      device by name. Failures reopen the sheet for that device with the reason and the
+      same choice ready to retry. For cross-origin sites the sheet explains Chrome&apos;s
+      “Allow this site to see this tab?” prompt before it appears — permission cannot be
+      bypassed, so visible capture is one click + Allow, auto-cropped to the device with
+      sharing stopped immediately, and guided full page walks you segment by segment.
+      Your format, scale and last scope are remembered.
+    </>,
+  ],
+  [
+    "Dec 18, 2026 · Web app",
     "Help gets its own pages + footer",
     <>
       The busy Help section moved off the workspace into separate Guide, Help, Changelog,
