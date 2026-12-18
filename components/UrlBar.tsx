@@ -1,19 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { encodeShareState } from "@/lib/share-state";
-import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { useEverywidthStore } from "@/lib/store";
 import { recentLabel } from "@/lib/palette";
 import { normalizeUrl, previewLabel } from "@/lib/url";
 import { PreviewRouter } from "./PreviewRouter";
-import { copyText, useToasts } from "./Toasts";
+import { useToasts } from "./Toasts";
 
 /**
  * URL entry: full URLs, bare domains, and localhost dev servers.
- * Includes recent URLs, the demo switch, share-link copying, and honest
- * guidance for sites that block embedding.
+ * Includes recent URLs, the demo switch, the share dialog (short link
+ * + QR code), and honest guidance for sites that block embedding.
  */
-export function UrlBar() {
+export function UrlBar({ onShare }: { onShare: () => void }) {
   const mode = useEverywidthStore((s) => s.mode);
   const url = useEverywidthStore((s) => s.url);
   const recent = useEverywidthStore((s) => s.recent);
@@ -25,10 +24,6 @@ export function UrlBar() {
 
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const copiedTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   useEffect(() => {
     if (mode === "url") setInput(url);
@@ -66,23 +61,6 @@ export function UrlBar() {
     document.getElementById("url-input")?.focus();
   };
 
-  const copyShareLink = async () => {
-    const hash = encodeShareState(toWorkspaceData(useEverywidthStore.getState()));
-    const link = `${window.location.origin}${window.location.pathname}${hash}`;
-    window.history.replaceState(null, "", hash);
-    const ok = await copyText(link);
-    if (ok) {
-      setCopied(true);
-      window.clearTimeout(copiedTimer.current);
-      copiedTimer.current = window.setTimeout(() => setCopied(false), 2200);
-    }
-    toast(
-      ok
-        ? "Share link copied — it restores this exact setup."
-        : `Copy this share link: ${link}`,
-    );
-  };
-
   return (
     <section className="urlbar" aria-label="Preview target">
       <form
@@ -92,14 +70,14 @@ export function UrlBar() {
         }}
       >
         <div className="field grow">
-          <label htmlFor="url-input">Site to preview</label>
+          <label htmlFor="url-input">Enter Site Url:</label>
           <input
             id="url-input"
             type="text"
             inputMode="url"
             autoComplete="url"
             spellCheck={false}
-            placeholder="example.com, https://your-site.com/page, or localhost:5173"
+            placeholder="example.com, https://example.com/page, localhost:5173"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             aria-describedby={error ? "url-error" : "url-hint"}
@@ -122,10 +100,11 @@ export function UrlBar() {
         </button>
         <button
           type="button"
-          className={`btn ghost share-btn${copied ? " is-copied" : ""}`}
-          onClick={copyShareLink}
-          aria-label={copied ? "Share link copied" : "Copy share link"}
-          title="Copy a link that restores this exact setup — URL, screens and options"
+          className="btn ghost share-btn"
+          onClick={onShare}
+          aria-haspopup="dialog"
+          aria-label="Share this setup — short link and QR code"
+          title="Share this exact setup — short readable link + QR code"
         >
           <span className="share-ico" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -133,8 +112,8 @@ export function UrlBar() {
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
             </svg>
           </span>
-          <span className="lbl-long">{copied ? "Copied ✓" : "Copy share link"}</span>
-          <span className="lbl-short">{copied ? "Copied ✓" : "Share"}</span>
+          <span className="lbl-long">Share setup</span>
+          <span className="lbl-short">Share</span>
         </button>
       </form>
 

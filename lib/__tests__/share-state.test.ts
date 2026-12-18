@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { decodeShareState, encodeShareState } from "../share-state";
+import {
+  buildShareLink,
+  decodeShareQuery,
+  decodeShareState,
+  encodeShareQuery,
+  encodeShareState,
+} from "../share-state";
 import { parsePersisted, parsePersistedWithMigration, serializeWorkspace } from "../persistence";
 import { DEFAULT_WORKSPACE_DATA, type WorkspaceData } from "../types";
 
@@ -238,5 +244,146 @@ describe("persistence", () => {
     expect(parsePersisted(null)).toBeNull();
     expect(parsePersisted("{nope")).toBeNull();
     expect(parsePersisted("42")).toBeNull();
+  });
+});
+
+describe("compact share links (?u=…&p=…)", () => {
+  const startFrames = [{ d: "desktop1920" }, { d: "iphone16pro" }];
+
+  it("encodes the common case as a short readable link", () => {
+    const data: WorkspaceData = {
+      ...DEFAULT_WORKSPACE_DATA,
+      mode: "url",
+      url: "https://google.com/",
+      frames: startFrames,
+    };
+    expect(encodeShareQuery(data)).toBe("?u=google.com&p=start");
+    expect(buildShareLink("https://everywidth.starterdev.com/", data)).toBe(
+      "https://everywidth.starterdev.com/?u=google.com&p=start",
+    );
+  });
+
+  it("round-trips the common case and omits every default", () => {
+    const restored = decodeShareQuery("?u=google.com&p=start");
+    expect(restored?.mode).toBe("url");
+    expect(restored?.url).toBe("https://google.com/");
+    expect(restored?.frames).toEqual(startFrames);
+    expect(restored?.preset).toBe("start");
+    expect(restored?.framesCustomized).toBe(false);
+    expect(restored?.zoom).toBe("fit");
+    expect(restored?.ruler).toBe(true);
+  });
+
+  it("keeps paths, localhost and http sites intact", () => {
+    const page: WorkspaceData = {
+      ...DEFAULT_WORKSPACE_DATA,
+      mode: "url",
+      url: "https://example.com/page?x=1",
+      frames: startFrames,
+    };
+    expect(encodeShareQuery(page)).toBe("?u=example.com/page%3Fx=1&p=start");
+    expect(decodeShareQuery(encodeShareQuery(page))?.url).toBe("https://example.com/page?x=1");
+
+    const local: WorkspaceData = { ...page, url: "http://localhost:5173/" };
+    expect(encodeShareQuery(local)).toContain("u=http://localhost:5173/");
+    expect(decodeShareQuery(encodeShareQuery(local))?.url).toBe("http://localhost:5173/");
+  });
+
+  it("round-trips a fully customized setup", () => {
+    const data: WorkspaceData = {
+      ...DEFAULT_WORKSPACE_DATA,
+      mode: "url",
+      url: "https://example.com/pricing",
+      preset: "",
+      framesCustomized: true,
+      frames: [
+        { d: "galaxys24" },
+        { c: { name: "Custom 768", w: 768, h: 1024, dpr: 1, kind: "custom" } },
+        { c: { name: "Edge, 480: tall", w: 480, h: 800, dpr: 2, kind: "custom" } },
+      ],
+      landscape: true,
+      zoom: "0.5",
+      density: "compact",
+      grid: true,
+      ruler: false,
+      safe: true,
+      sync: false,
+      darkCanvas: true,
+      customW: 900,
+      customH: 700,
+      customEnabled: true,
+      routerMode: "live",
+      frameStates: [{ paused: true }, { rotated: true }, {}],
+      focusedIndex: 1,
+      captureLabelled: false,
+      recent: ["https://private.example.com"],
+    };
+    const query = encodeShareQuery(data);
+    expect(query).not.toContain("private.example.com");
+    const restored = decodeShareQuery(query);
+    expect(restored?.url).toBe(data.url);
+    expect(restored?.frames).toEqual(data.frames);
+    expect(restored?.framesCustomized).toBe(true);
+    expect(restored?.landscape).toBe(true);
+    expect(restored?.zoom).toBe("0.5");
+    expect(restored?.density).toBe("compact");
+    expect(restored?.grid).toBe(true);
+    expect(restored?.ruler).toBe(false);
+    expect(restored?.safe).toBe(true);
+    expect(restored?.sync).toBe(false);
+    expect(restored?.darkCanvas).toBe(true);
+    expect(restored?.customW).toBe(900);
+    expect(restored?.customH).toBe(700);
+    expect(restored?.customEnabled).toBe(true);
+    expect(restored?.routerMode).toBe("live");
+    expect(restored?.frameStates).toEqual(data.frameStates);
+    expect(restored?.focusedIndex).toBe(1);
+    expect(restored?.captureLabelled).toBe(false);
+    expect(restored?.recent).toEqual([]);
+  });
+
+  it("restores an explicitly picked Launch check exactly (no stale migration)", () => {
+    const restored = decodeShareQuery("?demo=1&p=launch");
+    expect(restored?.frames).toHaveLength(8);
+    expect(restored?.preset).toBe("launch");
+    expect(restored?.framesCustomized).toBe(true);
+  });
+
+  it("restores demo mode and an empty canvas", () => {
+    const restored = decodeShareQuery("?demo=1&f=none");
+    expect(restored?.mode).toBe("demo");
+    expect(restored?.frames).toEqual([]);
+  });
+
+  it("is dramatically shorter than the old base64 format", () => {
+    const data: WorkspaceData = {
+      ...DEFAULT_WORKSPACE_DATA,
+      mode: "url",
+      url: "https://google.com/",
+      frames: startFrames,
+    };
+    const compact = buildShareLink("https://everywidth.starterdev.com/", data);
+    const legacy = `https://everywidth.starterdev.com/${encodeShareState(data)}`;
+    expect(compact.length).toBeLessThan(60);
+    expect(legacy.length).toBeGreaterThan(compact.length * 5);
+  });
+
+  it("returns null for non-share queries and survives garbage", () => {
+    expect(decodeShareQuery("")).toBeNull();
+    expect(decodeShareQuery("?url=https://example.com")).toBeNull();
+    expect(decodeShareQuery("?preset=core")).toBeNull();
+    expect(decodeShareQuery("?u=%E0%A4%A&p=nope&f=,,,&sel=99")?.frames).toEqual([]);
+    expect(decodeShareQuery("?u=javascript:alert(1)&p=start")?.mode).toBe("demo");
+  });
+
+  it("still restores the exact old long link from before compact sharing", () => {
+    const oldLink =
+      "https://everywidth.starterdev.com/#s=eyJ2IjozLCJtb2RlIjoidXJsIiwidXJsIjoiaHR0cHM6Ly9nb29nbGUuY29tLyIsInByZXNldCI6InN0YXJ0IiwiZnJhbWVzIjpbeyJkIjoiZGVza3RvcDE5MjAifSx7ImQiOiJpcGhvbmUxNnBybyJ9XSwiZnJhbWVzQ3VzdG9taXplZCI6ZmFsc2UsImxhbmRzY2FwZSI6ZmFsc2UsInpvb20iOiJmaXQiLCJkZW5zaXR5IjoiY29tZm9ydGFibGUiLCJncmlkIjpmYWxzZSwicnVsZXIiOnRydWUsInNhZmUiOmZhbHNlLCJzeW5jIjp0cnVlLCJkYXJrQ2FudmFzIjpmYWxzZSwiY3VzdG9tVyI6NzY4LCJjdXN0b21IIjoxMDI0LCJjdXN0b21FbmFibGVkIjpmYWxzZSwicm91dGVyTW9kZSI6ImF1dG8iLCJmcmFtZVN0YXRlcyI6W3t9LHt9XSwiZm9jdXNlZEluZGV4IjpudWxsLCJjYXB0dXJlTGFiZWxsZWQiOnRydWV9";
+    const restored = decodeShareState(new URL(oldLink).hash);
+    expect(restored?.mode).toBe("url");
+    expect(restored?.url).toBe("https://google.com/");
+    expect(restored?.frames).toEqual(startFrames);
+    // …and re-sharing it now produces the compact form.
+    expect(restored && encodeShareQuery(restored)).toBe("?u=google.com&p=start");
   });
 });

@@ -53,7 +53,7 @@ export function normalizeUrl(raw: string): NormalizeResult {
   } catch {
     return {
       ok: false,
-      error: "That doesn't parse as a URL. Try example.com, https://your-site.com/page, or localhost:5173.",
+      error: "That doesn't parse as a URL. Try example.com, https://example.com/page, or localhost:5173.",
     };
   }
 

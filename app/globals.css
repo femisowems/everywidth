@@ -211,6 +211,7 @@ a { color: var(--violet); }
 .share-btn.is-copied { background: var(--green-soft); border-color: var(--green); color: var(--green); }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 100%; }
 .field label, .lbl { font-size: 0.76rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.field label[for="url-input"] { text-transform: none; letter-spacing: 0.01em; font-size: 0.88rem; color: var(--ink); }
 input[type="url"], input[type="text"], input[type="number"], input[type="search"], select, textarea {
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 0;
 }
@@ -386,6 +387,28 @@ dialog.app-dialog {
 }
 dialog.app-dialog::backdrop { background: rgba(18, 16, 22, 0.55); }
 dialog.app-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; overflow-wrap: anywhere; }
+/* Share dialog — short link + QR drawn on-device. */
+dialog.app-dialog.share-dialog { width: min(440px, calc(100vw - 24px)); max-width: calc(100vw - 24px); }
+.share-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.share-head h2 { margin: 0; }
+.share-summary { margin: 6px 0 14px; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.share-summary strong { color: var(--ink); }
+.share-qr-wrap { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.share-qr { width: min(248px, 68vw); height: auto; aspect-ratio: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
+.share-qr-note { margin: 0; color: var(--muted); font-size: 0.88rem; max-width: 36ch; }
+.share-link-row { display: flex; gap: 8px; margin-top: 14px; min-width: 0; }
+.share-link-row input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; }
+.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.share-actions .btn { min-height: 48px; white-space: nowrap; }
+.share-actions .share-open-wide { grid-column: 1 / -1; }
+.share-meta { margin: 12px 0 0; color: var(--muted); font-size: 0.84rem; text-align: center; overflow-wrap: anywhere; }
+.share-meta strong { color: var(--green); }
+.share-why { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+.share-why summary { cursor: pointer; font-weight: 800; font-size: 0.9rem; padding: 8px 2px; min-height: 40px; }
+.share-why p { margin: 0 0 8px; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
+.share-why p strong { color: var(--ink); }
+.share-why code { font-family: ui-monospace, Menlo, monospace; font-size: 0.82rem; background: var(--surface-2); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
+@media (max-width: 380px) { .share-actions { grid-template-columns: 1fr; } }
 /* Command palette — grouped, fuzzy, touch + keyboard; clamped to viewport. */
 dialog.app-dialog.cmdk {
   width: min(640px, calc(100vw - 24px)); max-width: calc(100vw - 24px);
@@ -894,6 +917,9 @@ button.pill { cursor: pointer; font: inherit; }
   .urlbar { margin-top: 10px; padding: 10px; border-radius: 14px; }
   .urlbar form { gap: 8px; }
   .urlbar .field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .urlbar .grow label { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  #url-input { padding-left: 10px; padding-right: 10px; }
+  #url-input::placeholder { font-size: 0.72rem; letter-spacing: -0.02em; }
   .urlbar .grow { flex: 1 1 100%; }
   .urlbar .btn { flex: 1 1 0; min-height: 48px; height: 48px; padding: 9px 4px; font-size: 0.92rem; }
   .urlbar .btn .lbl-long { display: none; }
