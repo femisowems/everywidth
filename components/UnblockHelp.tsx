@@ -80,7 +80,7 @@ const FEATURES: [string, string, string][] = [
 ];
 
 /**
- * Help content, collapsed below the workspace: install the standalone
+ * Help-page content: install the standalone
  * extension once, then blocked sites just load live — here and in any
  * tab. Also explains why the workspace used to look busy, what
  * standalone required, the 7 new features, and the same-profile
@@ -124,7 +124,7 @@ export function UnblockHelp() {
 
   return (
     <>
-      <section className="unblock-install" aria-labelledby="unblock-help-title">
+      <section className="unblock-install" id="install" aria-labelledby="unblock-help-title">
         <h2 id="unblock-help-title">
           Everywidth — Preview &amp; Unblock v0.3.4 (standalone) — install once, then it
           just works
@@ -148,11 +148,16 @@ export function UnblockHelp() {
         </p>
         <ol>
           <li>
-            <b>Download everywidth-unblock.zip</b> below and unzip it.
+            <b>Download everywidth-unblock.zip</b> below and unzip it into a{" "}
+            <b>permanent folder</b> — e.g.{" "}
+            <span className="mono">Documents/Everywidth Unblock</span>. Chrome runs a
+            load-unpacked extension from that folder, so{" "}
+            <b>don&apos;t delete or move it afterwards</b> (deleting it from Downloads
+            breaks the extension).
           </li>
           <li>
             Open <span className="mono">chrome://extensions</span>, turn on{" "}
-            <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the unzipped
+            <b>Developer mode</b>, choose <b>Load unpacked</b> and pick that permanent
             folder (Edge/Brave: same flow; not available in mobile Chrome/Safari).
           </li>
           <li>

@@ -10,12 +10,14 @@ export const metadata: Metadata = {
 };
 
 interface HomePageProps {
-  searchParams: Promise<{ preset?: string; add?: string; url?: string }>;
+  searchParams: Promise<{ preset?: string; add?: string; url?: string; pm?: string; guided?: string }>;
 }
 
 /**
- * The workspace is the whole product: the root route is the canvas.
- * Deep links may carry ?preset=, ?add=, or ?url=.
+ * The workspace is the product: the root route is the canvas, with
+ * Guide / Help / Changelog / Contact / Privacy at their own routes.
+ * Deep links may carry ?preset=, ?add=, ?url=, and ?pm= (preview
+ * mode, used by the Help page's per-site routes).
  */
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
@@ -25,6 +27,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         initialPreset={params.preset}
         initialAdd={params.add}
         initialUrl={params.url}
+        initialRouterMode={params.pm}
+        initialGuided={params.guided === "1"}
       />
     </Suspense>
   );

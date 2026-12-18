@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   extensionZipEntries,
   ROUTER_MODES,
@@ -26,7 +27,7 @@ import { copyText, useToasts } from "./Toasts";
  * the extension, Why? / Get Unblock. Auto loads embeddable sites live,
  * blocked sites live via Unblock when detected (silently), otherwise
  * Screenshot placeholders. Modes and detail live collapsed under
- * "Preview options"; install steps live in Help below the workspace.
+ * "Preview options"; install steps live on the Help page (/help).
  * Nothing here pops up, toasts, or asks for confirmation.
  */
 
@@ -57,6 +58,7 @@ function downloadExtensionZip() {
 }
 
 export function PreviewRouter() {
+  const router = useRouter();
   const mode = useEverywidthStore((s) => s.mode);
   const url = useEverywidthStore((s) => s.url);
   const routerMode = useEverywidthStore((s) => s.routerMode);
@@ -179,12 +181,9 @@ export function PreviewRouter() {
     setRouterMode(next);
   };
 
+  // Help is its own page now — Get Unblock / same-profile land there.
   const openHelp = (anchorId?: string) => {
-    const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
-    if (help) help.open = true;
-    const target =
-      (anchorId && document.getElementById(anchorId)) || help;
-    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    router.push(anchorId ? `/help#${anchorId}` : "/help#install");
   };
 
   const checkExtension = () => {
@@ -421,7 +420,7 @@ export function PreviewRouter() {
                   for <b>any http/https site</b> framed by Everywidth (its own workspace/side panel or this web app) —
                   generic, not a 10-site allowlist — session-scoped per open surface.
                   Top-level browsing untouched, no credentials handled. Install steps and
-                  the zip are in <b>Help below the workspace</b>; once installed, Auto
+                  the zip are on the <b>Help page</b>; once installed, Auto
                   detects it silently.
                 </p>
                 <div className="btnrow">

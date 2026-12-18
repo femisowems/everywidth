@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DEVICES, PRESETS, deviceById } from "@/lib/devices";
 import { recentLabel } from "@/lib/palette";
 import { loadWorkspaceWithMigration, saveWorkspace } from "@/lib/persistence";
@@ -9,8 +10,6 @@ import { decodeShareQuery, decodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl } from "@/lib/url";
 import { BlockedDialog } from "./BlockedDialog";
-import { BlockedSites } from "./BlockedSites";
-import { UnblockHelp } from "./UnblockHelp";
 import { CaptureProvider, useCapture } from "./Capture";
 import { Canvas } from "./Canvas";
 import { CanvasControls } from "./CanvasControls";
@@ -30,6 +29,10 @@ export interface WorkspaceAppProps {
   initialAdd?: string;
   /** URL to preview from a deep link (?url=…). */
   initialUrl?: string;
+  /** Preview mode from a Help-page route (?pm=screenshot|extension|…). */
+  initialRouterMode?: string;
+  /** Arrived from a Help guided-capture route (?guided=1). */
+  initialGuided?: boolean;
 }
 
 /**
@@ -42,7 +45,8 @@ export interface WorkspaceAppProps {
  * saved local setup > defaults. Persistence is
  * debounced localStorage; theme/motion preferences apply to <html>.
  */
-function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceAppProps) {
+function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRouterMode, initialGuided }: WorkspaceAppProps) {
+  const router = useRouter();
   const customEnabled = useEverywidthStore((s) => s.customEnabled);
   const theme = useEverywidthStore((s) => s.theme);
   // Palette state: live badges + Recent rows read these directly.
@@ -105,6 +109,20 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
     if (initialUrl) {
       const result = normalizeUrl(initialUrl);
       if (result.ok) useEverywidthStore.getState().setPreview("url", result.url);
+    }
+    if (
+      initialRouterMode === "auto" ||
+      initialRouterMode === "live" ||
+      initialRouterMode === "screenshot" ||
+      initialRouterMode === "extension" ||
+      initialRouterMode === "proxy"
+    ) {
+      useEverywidthStore.getState().setRouterMode(initialRouterMode);
+    }
+    if (initialGuided) {
+      toast(
+        "Guided capture: the real site is open in its own tab — use Capture → Full page here, share that tab, and scroll it while Everywidth stitches.",
+      );
     }
     if (saved && !initialPreset && !initialUrl) {
       toast(
@@ -407,15 +425,9 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         label: "10 blocked sites — fixes & per-site routes",
         group: "Actions",
         icon: "shield",
-        description: "Per-site fixes for the blocked-site test list (Help)",
+        description: "Per-site fixes for the blocked-site test list (Help page)",
         keywords: "blocked fixes sites routes router help list",
-        run: () => {
-          const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
-          if (help) help.open = true;
-          document
-            .getElementById("blocked-fixes")
-            ?.scrollIntoView({ behavior: "smooth", block: "start" });
-        },
+        run: () => router.push("/help#blocked-fixes"),
       },
       {
         id: "standalone-extension",
@@ -424,13 +436,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         icon: "puzzle",
         description: "Unblock extension v0.3.4: what it does and how to install it",
         keywords: "extension unblock install chrome help v0.3.4",
-        run: () => {
-          const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
-          if (help) help.open = true;
-          document
-            .getElementById("standalone-extension")
-            ?.scrollIntoView({ behavior: "smooth", block: "start" });
-        },
+        run: () => router.push("/help#standalone-extension"),
       },
       {
         id: "undo",
@@ -735,8 +741,29 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       },
     );
 
+    // Pages — Guide / Help / Changelog / Contact / Privacy.
+    const pageActions: [string, string, string, string, string][] = [
+      ["guide", "Guide — how Everywidth works", "Enter a site, add widths, scroll, capture, share", "guide how tour help start learn", "help"],
+      ["help", "Help — extension & blocked sites", "Install Unblock, blocked-site fixes, 10-site test list", "help extension unblock blocked install chrome", "shield"],
+      ["changelog", "Changelog — what's new", "Web app and extension releases, newest first", "changelog whats new releases updates version", "link"],
+      ["contact", "Contact — get in touch", "Report a bug or request a feature on GitHub", "contact bug report feature feedback github starterdev", "link"],
+      ["privacy", "Privacy — private by design", "No account, no uploads; what stays on your device", "privacy private data local uploads account", "shield"],
+    ];
+    for (const [slug, label, description, keywords, icon] of pageActions) {
+      actions.push({
+        id: `page-${slug}`,
+        label,
+        group: "Pages",
+        icon,
+        description,
+        keywords: `${keywords} page`,
+        run: () => router.push(`/${slug}`),
+      });
+    }
+
     return actions;
   }, [
+    router,
     toast,
     customEnabled,
     mode,
@@ -800,13 +827,6 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         <Canvas />
       </div>
 
-      <details className="help-details" id="unblock-help">
-        <summary>Help — blocked sites, standalone extension &amp; the 10-site test list</summary>
-        <div className="help-body">
-          <UnblockHelp />
-          <BlockedSites />
-        </div>
-      </details>
 
       <BlockedDialog />
       <CommandPalette

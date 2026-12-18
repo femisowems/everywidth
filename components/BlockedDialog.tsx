@@ -74,7 +74,7 @@ export function BlockedDialog() {
         ? "Screenshot mode — guided tab capture today (you scroll the real tab; Everywidth stitches). Server-rendered exact widths need the headless service."
         : extensionDetected
           ? "Extension unblock — companion detected, frames should load live."
-          : "Extension unblock — install the companion from the preview-mode panel to preview live.",
+          : "Extension unblock — install it from the Help page (footer) to preview live.",
     );
   };
 
