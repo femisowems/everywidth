@@ -19,7 +19,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "rotate", keys: "R", label: "Rotate phones & tablets (landscape)" },
   { id: "sweep", keys: "S", label: "Play / pause breakpoint sweep" },
   { id: "router-mode", keys: "M", label: "Cycle preview mode (Auto → Live → Screenshot → Extension → Proxy)" },
-  { id: "share", keys: "C", label: "Copy share link" },
+  { id: "share", keys: "C", label: "Share setup — short link + QR code" },
   { id: "capture", keys: "P", label: "Capture canvas as PNG" },
   { id: "capture-sheet", keys: "⇧P", label: "Capture all frames as a contact sheet" },
   { id: "capture-fullpage", keys: "Alt+P", label: "Capture full page of focused frame" },
