@@ -1,5 +1,6 @@
 /**
- * Command palette (⌘K) logic: grouping, fuzzy ranking, frequent-command
+ * Command palette (⌘K) logic: grouping (incl. the Pages group for
+ * Guide / Help / Changelog / Contact / Privacy), fuzzy ranking, frequent-command
  * tracking and recent-website removal. Pure and framework-free so it is
  * unit-tested directly; the React component owns rendering, focus and
  * localStorage.
@@ -16,7 +17,8 @@ export type PaletteGroup =
   | "Recent"
   | "Devices"
   | "Export"
-  | "Settings";
+  | "Settings"
+  | "Pages";
 
 export const PALETTE_GROUP_ORDER: PaletteGroup[] = [
   "Presets",
@@ -26,6 +28,7 @@ export const PALETTE_GROUP_ORDER: PaletteGroup[] = [
   "Devices",
   "Export",
   "Settings",
+  "Pages",
 ];
 
 export interface PaletteBadge {

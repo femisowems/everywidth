@@ -8,6 +8,17 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Guide / Help / Changelog / Contact / Privacy pages + footer**: the
+  busy Help section moved off the workspace into its own routes —
+  `/guide` (short tour), `/help` (Unblock install, standalone
+  features, blocked-sites fixes and the 10-site test list, with
+  per-site routes back into the workspace), `/changelog`, `/contact`
+  and `/privacy` — linked from the header (Guide / Help), a compact
+  footer on every page, the ⌘K Pages group, and the sitemap. The
+  workspace is devices-first again, especially on phones. Install
+  steps now say to unzip into a permanent folder (deleting the
+  load-unpacked folder from Downloads breaks the extension).
+
 - **Compact share links + QR code**: Share now opens a dialog with a
   short readable link that carries only what differs from the
   defaults (`?u=google.com&p=start` instead of a ~600-character

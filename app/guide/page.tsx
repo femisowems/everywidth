@@ -1,0 +1,123 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { DocPage } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Guide",
+  description:
+    "How Everywidth works — enter a site, start with Desktop + iPhone, add widths, scroll together, capture and share. Free, no account.",
+  alternates: { canonical: "/guide" },
+};
+
+const STEPS: [string, ReactNode][] = [
+  [
+    "1 · Enter a site",
+    <>
+      Type or paste into <b>Enter Site Url:</b> — <span className="mono">example.com</span>,{" "}
+      <span className="mono">https://example.com/page</span> or{" "}
+      <span className="mono">localhost:5173</span> all work — then <b>Preview</b>. No site
+      handy? The <b>Demo page</b> shows the idea instantly.
+    </>,
+  ],
+  [
+    "2 · Start simple, add widths",
+    <>
+      You begin with two frames — <b>Desktop Full HD + iPhone 16 Pro</b>. Add devices from
+      the library, pick a preset (Launch check, Mobile only, Breakpoint edges…), rotate to
+      landscape, or enable <b>Custom width &amp; sweep</b> to drag through 320 → 1920px and
+      pin the width where your layout breaks.
+    </>,
+  ],
+  [
+    "3 · Scroll once",
+    <>
+      With <b>Sync scroll</b> on, scrolling one frame moves the others to the same place.
+      Grid + ruler and safe-area overlays help you check alignment and notches.
+    </>,
+  ],
+  [
+    "4 · Capture & share",
+    <>
+      <b>Capture</b> saves a frame, the whole canvas, a contact sheet, or a full-page
+      stitched image. <b>Share</b> makes a short readable link (only what differs from the
+      defaults) plus a QR code — both made on your device, nothing uploaded.
+    </>,
+  ],
+  [
+    "5 · Blocked site?",
+    <>
+      Some sites refuse to load in frames. Everywidth explains why, and the free{" "}
+      <Link href="/help">Unblock extension</Link> makes most of them load live. Screenshot
+      mode and guided capture cover the rest.
+    </>,
+  ],
+];
+
+const CARDS: [string, ReactNode][] = [
+  [
+    "Command palette — ⌘K",
+    <>
+      Presets, actions, recent sites, devices, export, settings and these pages in one
+      grouped, fuzzy-searchable list. Start simple is always first. Recent sites can be
+      removed one by one or cleared all at once.
+    </>,
+  ],
+  [
+    "Keyboard shortcuts",
+    <>
+      <kbd>/</kbd> URL bar · <kbd>R</kbd> reload frames · <kbd>O</kbd> rotate ·{" "}
+      <kbd>G</kbd> grid · <kbd>L</kbd> device library · <kbd>M</kbd> preview mode ·{" "}
+      <kbd>P</kbd> capture · <kbd>?</kbd> full list. Shortcuts pause while you type.
+    </>,
+  ],
+  [
+    "Your setup, restored",
+    <>
+      Reload and your exact screens, URL and preferences come back from this browser.{" "}
+      <b>Reset screens</b> returns to Desktop + iPhone anytime; undo brings your layout
+      back.
+    </>,
+  ],
+  [
+    "Extension, standalone",
+    <>
+      <span className="mono">Alt+Shift+E</span> previews the current tab at every width
+      without opening Everywidth first; <span className="mono">Alt+Shift+W</span> opens the
+      side panel. <Link href="/help#install">Install guide →</Link>
+    </>,
+  ],
+];
+
+export default function GuidePage() {
+  return (
+    <DocPage
+      current="guide"
+      kicker="Guide"
+      title="How Everywidth works"
+      lede="Paste a URL, see it at every width. Free, no account, nothing gated — this is the short tour."
+    >
+      <ol className="doc-steps">
+        {STEPS.map(([title, body]) => (
+          <li key={title}>
+            <h2>{title}</h2>
+            <p>{body}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="doc-grid">
+        {CARDS.map(([title, body]) => (
+          <article className="card" key={title}>
+            <h2>{title}</h2>
+            <p className="sub">{body}</p>
+          </article>
+        ))}
+      </div>
+      <p className="doc-foot-note">
+        Still stuck on a site that won&apos;t preview? The{" "}
+        <Link href="/help#blocked-fixes">blocked-sites help</Link> shows what to expect, and{" "}
+        <Link href="/contact">Contact</Link> is where to report the rest.
+      </p>
+    </DocPage>
+  );
+}

@@ -1,11 +1,18 @@
-import Link from "next/link";
+"use client";
 
-/** Site header: brand only — the workspace is the sole surface. Server component. */
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/**
+ * Site header: brand plus Guide / Help. Everything else lives in
+ * the footer, so the workspace stays devices-first.
+ */
 export function TopBar() {
+  const pathname = usePathname();
   return (
     <header className="topbar">
       <div className="topbar-in">
-        <Link className="brand" href="/" aria-label="Everywidth home">
+        <Link className="brand" href="/" aria-label="Everywidth workspace">
           <svg width="30" height="23" viewBox="0 0 34 26" aria-hidden="true">
             <rect x="1" y="4" width="10" height="18" rx="2.5" fill="none" stroke="#a78bfa" strokeWidth="2.4" />
             <rect x="8" y="2" width="15" height="22" rx="2.5" fill="none" stroke="#8b5cf6" strokeWidth="2.4" />
@@ -16,6 +23,14 @@ export function TopBar() {
           </span>
           <span className="free">Free</span>
         </Link>
+        <nav className="top-nav" aria-label="Everywidth pages">
+          <Link href="/guide" aria-current={pathname === "/guide" ? "page" : undefined}>
+            Guide
+          </Link>
+          <Link href="/help" aria-current={pathname === "/help" ? "page" : undefined}>
+            Help
+          </Link>
+        </nav>
       </div>
     </header>
   );

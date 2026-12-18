@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { DocPage } from "@/components/DocPage";
+
+export const metadata: Metadata = {
+  title: "Changelog",
+  description:
+    "What's new in Everywidth — web app and Unblock extension releases, newest first.",
+  alternates: { canonical: "/changelog" },
+};
+
+const ENTRIES: [string, string, ReactNode][] = [
+  [
+    "Dec 18, 2026 · Web app",
+    "Help gets its own pages + footer",
+    <>
+      The busy Help section moved off the workspace into separate Guide, Help, Changelog,
+      Contact and Privacy pages, with a compact footer. Devices come first again,
+      especially on phones.
+    </>,
+  ],
+  [
+    "Dec 18, 2026 · Web app",
+    "Short share links + QR",
+    <>
+      Share links are short and readable — only what differs from the defaults, e.g.{" "}
+      <span className="mono">?u=google.com&amp;p=start</span> (55 characters, down from
+      573). The Share dialog adds a scannable QR code drawn on your device. Old long links
+      still restore.
+    </>,
+  ],
+  [
+    "Dec 18, 2026 · Web app",
+    "⌘K command palette rebuilt",
+    <>
+      Grouped commands with icons and descriptions, fuzzy search, Start simple first — and
+      recent websites you can remove individually or clear all at once.
+    </>,
+  ],
+  [
+    "Dec 17, 2026 · Web app",
+    "Calm 2-frame default, quiet workspace",
+    <>
+      Desktop Full HD + iPhone 16 Pro only on a fresh start (stale 7-device layouts reset
+      once, URL and mode kept). When Unblock is detected, blocked sites load live silently
+      — just a small “Unblock on” pill.
+    </>,
+  ],
+  [
+    "Dec 17, 2026 · Extension v0.3.4",
+    "Top preview-tool presets",
+    <>
+      Screenfly, responsivetesttool.com, Am I Responsive, MobileViewer, ToolGrid and
+      Stylize Code prefilled for Other preview tools — still opt-in and off by default.
+      Published as the Latest GitHub Release.
+    </>,
+  ],
+  [
+    "Dec 17, 2026 · Extension v0.3.3",
+    "Scroll together + bound capture",
+    <>
+      Preview and real tab scroll each other proportionally; the popup was redesigned
+      around one Preview action; full-page capture is bound to the tab you clicked and
+      stitches tall pages instead of cropping.
+    </>,
+  ],
+  [
+    "Dec 17, 2026 · Extension v0.3.0–v0.3.1",
+    "Standalone, then other tools",
+    <>
+      The extension no longer needs an Everywidth tab: toolbar popup, right-click,{" "}
+      <span className="mono">Alt+Shift+E</span> workspace and{" "}
+      <span className="mono">Alt+Shift+W</span> side panel. v0.3.1 added opt-in unblocking
+      inside other preview tools you explicitly enable.
+    </>,
+  ],
+  [
+    "Dec 16, 2026 · Web app",
+    "Capture, router & exact restore",
+    <>
+      Canvas / frame / contact-sheet / full-page capture, the hybrid preview router (Auto /
+      Live / Screenshot / Extension / Proxy), custom width &amp; breakpoint sweep, and exact
+      session restore on reload.
+    </>,
+  ],
+];
+
+export default function ChangelogPage() {
+  return (
+    <DocPage
+      current="changelog"
+      kicker="Changelog"
+      title="What's new"
+      lede="Web app and Unblock extension, newest first. Full release notes and downloads are on GitHub."
+    >
+      <div className="btnrow doc-actions">
+        <a
+          className="btn small"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.4"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Latest release · v0.3.4 ↗
+        </a>
+        <a
+          className="btn ghost small"
+          href="https://github.com/femisowems/everywidth/blob/main/CHANGELOG.md"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Full CHANGELOG.md ↗
+        </a>
+        <a
+          className="btn ghost small"
+          href="https://github.com/femisowems/everywidth"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub repo ↗
+        </a>
+      </div>
+      <ol className="changelog-list">
+        {ENTRIES.map(([meta, title, body]) => (
+          <li key={title}>
+            <p className="change-meta">{meta}</p>
+            <h2>{title}</h2>
+            <p>{body}</p>
+          </li>
+        ))}
+      </ol>
+    </DocPage>
+  );
+}
