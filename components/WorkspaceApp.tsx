@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEVICES, PRESETS } from "@/lib/devices";
+import { DEVICES, PRESETS, deviceById } from "@/lib/devices";
+import { recentLabel } from "@/lib/palette";
 import { loadWorkspaceWithMigration, saveWorkspace } from "@/lib/persistence";
 import { matchShortcut } from "@/lib/shortcuts";
 import { decodeShareState, encodeShareState } from "@/lib/share-state";
@@ -42,6 +43,23 @@ export interface WorkspaceAppProps {
 function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceAppProps) {
   const customEnabled = useEverywidthStore((s) => s.customEnabled);
   const theme = useEverywidthStore((s) => s.theme);
+  // Palette state: live badges + Recent rows read these directly.
+  const mode = useEverywidthStore((s) => s.mode);
+  const url = useEverywidthStore((s) => s.url);
+  const recent = useEverywidthStore((s) => s.recent);
+  const presetState = useEverywidthStore((s) => s.preset);
+  const frames = useEverywidthStore((s) => s.frames);
+  const landscape = useEverywidthStore((s) => s.landscape);
+  const pastLength = useEverywidthStore((s) => s.past.length);
+  const futureLength = useEverywidthStore((s) => s.future.length);
+  const routerMode = useEverywidthStore((s) => s.routerMode);
+  const grid = useEverywidthStore((s) => s.grid);
+  const ruler = useEverywidthStore((s) => s.ruler);
+  const safe = useEverywidthStore((s) => s.safe);
+  const sync = useEverywidthStore((s) => s.sync);
+  const darkCanvas = useEverywidthStore((s) => s.darkCanvas);
+  const density = useEverywidthStore((s) => s.density);
+  const zoom = useEverywidthStore((s) => s.zoom);
   const reduceMotion = useEverywidthStore((s) => s.reduceMotion);
   const { toast } = useToasts();
   const capture = useCapture();
@@ -209,52 +227,117 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
   }, [toast]);
 
   // ---- command palette actions ----
+  // Grouped Presets → Actions → Recent → Devices → Export → Settings
+  // (the palette inserts Frequent and fuzzy-ranks; see lib/palette.ts).
+  // Start simple is always the first preset. Recent websites are
+  // removable rows (× / Delete) plus Clear all, and are never tracked.
   const paletteActions = useMemo<PaletteAction[]>(() => {
     const store = () => useEverywidthStore.getState();
-    const actions: PaletteAction[] = [
+    const mod =
+      typeof navigator !== "undefined" &&
+      /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "")
+        ? "⌘"
+        : "Ctrl";
+    const current = (on: boolean, extra?: string) => [
+      ...(on ? [{ label: "Current" }] : []),
+      ...(extra ? [{ label: extra, tone: "neutral" as const }] : []),
+    ];
+    const onOff = (on: boolean) => [
+      on ? { label: "On" } : { label: "Off", tone: "off" as const },
+    ];
+    const actions: PaletteAction[] = [];
+
+    // Presets — Start simple first, always.
+    const presetOrder = ["start", "core", "launch", "mobile", "wide", "edges", "all"];
+    const presetKeywords: Record<string, string> = {
+      start: "calm default desktop iphone two screens simple start",
+      core: "phone tablet laptop three",
+      launch: "full sweep eight release qa",
+      mobile: "phones android ios deep dive",
+      wide: "tablet laptop wide desktop",
+      edges: "320 480 768 1024 1280 breakpoints edges",
+      all: "every width range full",
+    };
+    for (const presetId of presetOrder) {
+      const preset = PRESETS.find((p) => p.id === presetId);
+      if (!preset) continue;
+      const names = preset.specs.map((spec) =>
+        "d" in spec ? (deviceById(spec.d)?.name ?? spec.d) : spec.c.name,
+      );
+      const shown =
+        names.length <= 3
+          ? names.join(" + ")
+          : `${names.slice(0, 2).join(" + ")} + ${names.length - 2} more`;
+      actions.push({
+        id: `preset-${preset.id}`,
+        label: `Preset: ${preset.label}`,
+        group: "Presets",
+        icon: "preset",
+        description:
+          `${shown} · ${preset.specs.length} screen${preset.specs.length === 1 ? "" : "s"}` +
+          (preset.id === "start" ? " · the calm default" : ""),
+        keywords: `${presetKeywords[preset.id] ?? ""} preset layout screens ${preset.description}`,
+        badges: current(presetState === preset.id, preset.id === "start" ? "Default" : undefined),
+        run: () => store().applyPreset(preset.id),
+      });
+    }
+
+    // Actions
+    actions.push(
       {
-        id: "demo",
-        label: "Load the demo page",
-        hint: "preview",
-        run: () => store().setPreview("demo", ""),
-      },
-      {
-        id: "share",
-        label: "Copy share link",
-        hint: "share",
+        id: "focus-url",
+        label: "Focus URL bar",
+        group: "Actions",
+        icon: "link",
+        description: "Paste a site to preview it at every width",
+        keywords: "url address site paste preview go",
         run: () => {
-          const hash = encodeShareState(toWorkspaceData(store()));
-          const link = `${window.location.origin}${window.location.pathname}${hash}`;
-          void copyText(link).then((ok) => toast(ok ? "Share link copied." : link));
+          const input = document.getElementById("url-input") as HTMLInputElement | null;
+          input?.focus();
+          input?.select();
         },
       },
       {
+        id: "demo",
+        label: "Load the demo page",
+        group: "Actions",
+        icon: "play",
+        description: "Built-in demo in every frame — scroll sync works here",
+        keywords: "demo example sample preview",
+        badges: current(mode === "demo"),
+        run: () => store().setPreview("demo", ""),
+      },
+      {
+        id: "reload-all",
+        label: "Reload all frames",
+        group: "Actions",
+        icon: "reload",
+        description: `Reload every screen (${frames.length} open)`,
+        keywords: "refresh reload frames",
+        run: () => store().reloadAll(),
+      },
+      {
         id: "landscape",
-        label: "Toggle landscape",
-        hint: "canvas",
+        label: "Rotate orientation",
+        group: "Actions",
+        icon: "rotate",
+        description: landscape ? "Back to portrait" : "Switch phones & tablets to landscape",
+        keywords: "landscape portrait orientation rotate",
+        badges: [{ label: landscape ? "Landscape" : "Portrait", tone: "neutral" }],
+        keys: ["R"],
         run: () => store().setLandscape(!store().landscape),
       },
-      { id: "zoom-fit", label: "Zoom: fit each frame", hint: "canvas", run: () => store().setZoom("fit") },
-      { id: "zoom-100", label: "Zoom: 100% true size", hint: "canvas", run: () => store().setZoom("1") },
-      { id: "grid", label: "Toggle layout grid", hint: "overlay", run: () => store().toggleCanvasFlag("grid") },
-      { id: "safe", label: "Toggle safe-area overlay", hint: "overlay", run: () => store().toggleCanvasFlag("safe") },
-      { id: "ruler", label: "Toggle breakpoint ruler", hint: "overlay", run: () => store().toggleCanvasFlag("ruler") },
-      { id: "sync", label: "Toggle sync scroll", hint: "canvas", run: () => store().toggleCanvasFlag("sync") },
-      { id: "reload-all", label: "Reload all frames", hint: "canvas", run: () => store().reloadAll() },
-      { id: "capture-canvas", label: "Capture canvas as PNG", hint: "capture · P", run: () => captureRef.current.captureCanvas() },
-      { id: "capture-focused", label: "Capture focused frame as PNG", hint: "capture", run: () => captureRef.current.captureFocused() },
-      { id: "capture-sheet", label: "Capture all frames — contact sheet", hint: "capture · ⇧P", run: () => captureRef.current.captureContactSheet() },
-      { id: "capture-individual", label: "Capture all frames — individual PNGs", hint: "capture", run: () => captureRef.current.captureIndividual() },
-      { id: "capture-fullpage", label: "Capture full page — focused frame", hint: "capture · Alt+P", run: () => captureRef.current.captureFullPageFocused() },
-      { id: "capture-fullpage-all", label: "Capture full page — all frames", hint: "capture", run: () => captureRef.current.captureFullPageAll() },
-      { id: "undo", label: "Undo layout change", hint: "history", run: () => store().undo() },
-      { id: "redo", label: "Redo layout change", hint: "history", run: () => store().redo() },
       {
         id: "custom-section",
         label: customEnabled
           ? "Disable custom width & sweep"
           : "Enable custom width & sweep",
-        hint: "panel",
+        group: "Actions",
+        icon: "sweep",
+        description: "Dial any width, pin it, or play the 320 → 1920 sweep",
+        keywords: "custom width sweep breakpoint slider resize panel",
+        badges: onOff(customEnabled),
+        keys: ["S"],
         run: () => {
           const next = !store().customEnabled;
           store().setCustomEnabled(next);
@@ -277,33 +360,22 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
             {
               id: "sweep",
               label: "Play / pause breakpoint sweep",
-              hint: "sweep",
+              group: "Actions" as const,
+              icon: "sweep",
+              description: "Animate the custom frame from 320 to 1920",
+              keywords: "sweep play pause breakpoint animate",
+              keys: ["S"],
               run: () => setSweepCommand((value) => value + 1),
             },
           ]
         : []),
       {
-        id: "router-auto",
-        label: "Preview mode: Auto route",
-        hint: "router · M cycles",
-        run: () => store().setRouterMode("auto"),
-      },
-      {
-        id: "router-live",
-        label: "Preview mode: Live iframe",
-        hint: "router",
-        run: () => store().setRouterMode("live"),
-      },
-      {
-        id: "router-screenshot",
-        label: "Preview mode: Screenshot (blocked sites)",
-        hint: "router",
-        run: () => store().setRouterMode("screenshot"),
-      },
-      {
         id: "blocked-why",
         label: "Why can't this site be shown?",
-        hint: "router",
+        group: "Actions",
+        icon: "help",
+        description: "Plain-language reason + Screenshot / Unblock / staging options",
+        keywords: "blocked why blank iframe x-frame-options csp help router",
         run: () => {
           const state = store();
           if (state.mode !== "url") {
@@ -316,11 +388,11 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
           }
           // Let the palette dialog close first so popups never stack.
           window.setTimeout(() => {
-            const current = store();
-            current.openBlockedExplanation(
-              current.routerVerdict.status === "blocked"
+            const currentState = store();
+            currentState.openBlockedExplanation(
+              currentState.routerVerdict.status === "blocked"
                 ? "blocked"
-                : current.slowFrameUids.length > 0
+                : currentState.slowFrameUids.length > 0
                   ? "slow"
                   : "unknown",
               true,
@@ -329,15 +401,12 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         },
       },
       {
-        id: "router-extension",
-        label: "Preview mode: Extension unblock",
-        hint: "router",
-        run: () => store().setRouterMode("extension"),
-      },
-      {
         id: "blocked-fixes",
         label: "10 blocked sites — fixes & per-site routes",
-        hint: "router · EOD list",
+        group: "Actions",
+        icon: "shield",
+        description: "Per-site fixes for the blocked-site test list (Help)",
+        keywords: "blocked fixes sites routes router help list",
         run: () => {
           const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
           if (help) help.open = true;
@@ -349,7 +418,10 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       {
         id: "standalone-extension",
         label: "Standalone extension — plan + 7 features (Help)",
-        hint: "extension v0.3.4",
+        group: "Actions",
+        icon: "puzzle",
+        description: "Unblock extension v0.3.4: what it does and how to install it",
+        keywords: "extension unblock install chrome help v0.3.4",
         run: () => {
           const help = document.getElementById("unblock-help") as HTMLDetailsElement | null;
           if (help) help.open = true;
@@ -359,51 +431,334 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
         },
       },
       {
-        id: "router-proxy",
-        label: "Preview mode: Proxy experimental",
-        hint: "router",
-        run: () => store().setRouterMode("proxy"),
+        id: "undo",
+        label: "Undo layout change",
+        group: "Actions",
+        icon: "undo",
+        description: pastLength ? "Step back one layout change" : "Nothing to undo yet",
+        keywords: "undo back revert history",
+        badges: pastLength ? [] : [{ label: "Nothing", tone: "off" as const }],
+        keys: [mod, "Z"],
+        run: () => store().undo(),
+      },
+      {
+        id: "redo",
+        label: "Redo layout change",
+        group: "Actions",
+        icon: "redo",
+        description: futureLength ? "Step forward one layout change" : "Nothing to redo yet",
+        keywords: "redo forward history",
+        badges: futureLength ? [] : [{ label: "Nothing", tone: "off" as const }],
+        keys: [mod, "⇧", "Z"],
+        run: () => store().redo(),
       },
       {
         id: "reset-screens",
-        label: "Reset screens to default (Desktop Full HD + iPhone 16 Pro)",
-        hint: "screens",
+        label: "Reset screens to default",
+        group: "Actions",
+        icon: "reset",
+        description: "Desktop Full HD + iPhone 16 Pro — URL, mode and preferences kept",
+        keywords: "reset default screens start simple calm two",
+        badges: current(presetState === "start"),
         run: () => {
           store().resetScreensToDefault();
           toast("Screens reset to the calm default — Desktop Full HD + iPhone 16 Pro. URL and mode kept.");
         },
       },
-      { id: "settings", label: "Open settings & shortcuts", hint: "settings", run: () => setSettingsOpen(true) },
-      {
-        id: "theme",
-        label: "Cycle theme (system / light / dark)",
-        hint: "settings",
-        run: () => {
-          const current = store().theme;
-          store().setTheme(current === "system" ? "light" : current === "light" ? "dark" : "system");
-        },
-      },
-    ];
-    for (const preset of PRESETS) {
+    );
+
+    // Recent websites — each removable, plus Clear all. Index-based ids:
+    // the URL itself is never put in usage tracking or any log.
+    recent.forEach((item, index) => {
+      const label = recentLabel(item);
       actions.push({
-        id: `preset-${preset.id}`,
-        label: `Preset: ${preset.label}`,
-        hint: "preset",
-        run: () => store().applyPreset(preset.id),
+        id: `recent-${index}`,
+        label,
+        group: "Recent",
+        icon: "clock",
+        description: "Preview this recent website again · × or Del removes it",
+        keywords: `recent website history site ${label}`,
+        badges: mode === "url" && url === item ? [{ label: "Current" }] : [],
+        noTrack: true,
+        recentUrl: item,
+        run: () => store().setPreview("url", item),
+      });
+    });
+    if (recent.length) {
+      actions.push({
+        id: "clear-recents",
+        label: "Clear all recent websites",
+        group: "Recent",
+        icon: "trash",
+        description: `Remove all ${recent.length} saved site${recent.length === 1 ? "" : "s"} from this browser — current preview stays`,
+        keywords: "clear remove delete all recent websites history forget privacy",
+        badges: [{ label: String(recent.length), tone: "neutral" }],
+        noTrack: true,
+        keepOpen: true,
+        run: () => {
+          store().clearRecents();
+          toast("Recent websites cleared from this browser.");
+        },
       });
     }
+
+    // Devices — every library device, with on-canvas state.
     for (const device of DEVICES) {
       if (!device.id) continue;
       const id = device.id;
+      const onCanvas = frames.filter(
+        (frame) => "d" in frame.spec && frame.spec.d === id,
+      ).length;
       actions.push({
         id: `add-${id}`,
-        label: `Add ${device.name} (${device.w}×${device.h})`,
-        hint: "device",
+        label: `Add ${device.name}`,
+        group: "Devices",
+        icon: device.kind,
+        description: `${device.w} × ${device.h} CSS px · DPR ${device.dpr} · ${device.kind}`,
+        keywords: `add device ${device.kind} ${device.name} ${device.w}x${device.h} ${device.w}`,
+        badges: onCanvas
+          ? [{ label: `On canvas${onCanvas > 1 ? ` ×${onCanvas}` : ""}` }]
+          : [],
         run: () => store().addFrame({ d: id }),
       });
     }
+
+    // Export
+    actions.push(
+      {
+        id: "share",
+        label: "Copy share link",
+        group: "Export",
+        icon: "share",
+        description: "A link that restores this exact setup — URL, screens and options",
+        keywords: "share copy link url send restore",
+        keys: ["C"],
+        run: () => {
+          const hash = encodeShareState(toWorkspaceData(store()));
+          const link = `${window.location.origin}${window.location.pathname}${hash}`;
+          void copyText(link).then((ok) => toast(ok ? "Share link copied." : link));
+        },
+      },
+      {
+        id: "capture-canvas",
+        label: "Capture canvas as PNG",
+        group: "Export",
+        icon: "camera",
+        description: "One image of every frame on the canvas",
+        keywords: "capture screenshot png export image canvas",
+        keys: ["P"],
+        run: () => captureRef.current.captureCanvas(),
+      },
+      {
+        id: "capture-focused",
+        label: "Capture focused frame as PNG",
+        group: "Export",
+        icon: "camera",
+        description: "Just the selected screen, at its exact CSS size",
+        keywords: "capture screenshot png focused selected frame",
+        run: () => captureRef.current.captureFocused(),
+      },
+      {
+        id: "capture-sheet",
+        label: "Capture all frames — contact sheet",
+        group: "Export",
+        icon: "grid",
+        description: "Every screen in one labelled sheet",
+        keywords: "capture contact sheet all png export",
+        keys: ["⇧", "P"],
+        run: () => captureRef.current.captureContactSheet(),
+      },
+      {
+        id: "capture-individual",
+        label: "Capture all frames — individual PNGs",
+        group: "Export",
+        icon: "grid",
+        description: "One PNG file per screen",
+        keywords: "capture individual pngs all export download",
+        run: () => captureRef.current.captureIndividual(),
+      },
+      {
+        id: "capture-fullpage",
+        label: "Capture full page — focused frame",
+        group: "Export",
+        icon: "fullpage",
+        description: "Auto-scroll + stitch the whole page, header once",
+        keywords: "capture full page stitch scroll png",
+        keys: ["Alt", "P"],
+        run: () => captureRef.current.captureFullPageFocused(),
+      },
+      {
+        id: "capture-fullpage-all",
+        label: "Capture full page — all frames",
+        group: "Export",
+        icon: "fullpage",
+        description: "Full-page stitch for every open screen",
+        keywords: "capture full page all stitch png export",
+        run: () => captureRef.current.captureFullPageAll(),
+      },
+    );
+
+    // Settings — toggles keep the palette open so state can be flipped
+    // and seen in place (badges update live).
+    const themeName = theme === "dark" ? "Dark" : theme === "light" ? "Light" : "System";
+    const themeNext = theme === "system" ? "Light" : theme === "light" ? "Dark" : "System";
+    const zoomLabels: Record<string, string> = {
+      fit: "Fit row",
+      "0.25": "25%",
+      "0.5": "50%",
+      "0.75": "75%",
+      "1": "100%",
+    };
+    actions.push(
+      {
+        id: "theme",
+        label: "Cycle theme (system / light / dark)",
+        group: "Settings",
+        icon: "theme",
+        description: `Now ${themeName} — run again for ${themeNext}`,
+        keywords: "theme dark light system appearance mode colour color",
+        badges: [{ label: themeName, tone: "neutral" }],
+        keepOpen: true,
+        run: () => {
+          const currentTheme = store().theme;
+          store().setTheme(
+            currentTheme === "system" ? "light" : currentTheme === "light" ? "dark" : "system",
+          );
+        },
+      },
+      ...(
+        [
+          ["auto", "Auto route", "Live when embeddable; Unblock or Screenshot when blocked"],
+          ["live", "Live iframe", "Always embed live, even if it may stay blank"],
+          ["screenshot", "Screenshot (blocked sites)", "Guided capture placeholders for blocked sites"],
+          ["extension", "Extension unblock", "Live via the Unblock extension when detected"],
+          ["proxy", "Proxy experimental", "Gated experimental route — never an open public proxy"],
+        ] as const
+      ).map(([routerModeValue, label, description]) => ({
+        id: `router-${routerModeValue}`,
+        label: `Preview mode: ${label}`,
+        group: "Settings" as const,
+        icon: "route",
+        description,
+        keywords: `preview mode router ${label} ${routerModeValue}`,
+        badges: current(routerMode === routerModeValue),
+        keys: routerModeValue === "auto" ? ["M"] : undefined,
+        keepOpen: true,
+        run: () => store().setRouterMode(routerModeValue),
+      })),
+      {
+        id: "toggle-grid",
+        label: "Toggle layout grid",
+        group: "Settings",
+        icon: "ruler",
+        description: "Breakpoint grid over every frame",
+        keywords: "grid overlay breakpoints guides",
+        badges: onOff(grid),
+        keepOpen: true,
+        run: () => store().toggleCanvasFlag("grid"),
+      },
+      {
+        id: "toggle-ruler",
+        label: "Toggle breakpoint ruler",
+        group: "Settings",
+        icon: "ruler",
+        description: "Pixel ruler with breakpoint marks",
+        keywords: "ruler overlay breakpoints guides",
+        badges: onOff(ruler),
+        keepOpen: true,
+        run: () => store().toggleCanvasFlag("ruler"),
+      },
+      {
+        id: "toggle-safe",
+        label: "Toggle safe-area overlay",
+        group: "Settings",
+        icon: "safe",
+        description: "Notch and home-bar guides on phone frames",
+        keywords: "safe areas notch home bar overlay",
+        badges: onOff(safe),
+        keepOpen: true,
+        run: () => store().toggleCanvasFlag("safe"),
+      },
+      {
+        id: "toggle-sync",
+        label: "Toggle sync scroll",
+        group: "Settings",
+        icon: "sync",
+        description: "Scroll one frame and the rest follow (demo / same-origin)",
+        keywords: "sync scroll together linked",
+        badges: onOff(sync),
+        keepOpen: true,
+        run: () => store().toggleCanvasFlag("sync"),
+      },
+      {
+        id: "toggle-dark-canvas",
+        label: "Toggle dark canvas",
+        group: "Settings",
+        icon: "theme",
+        description: "Dark backdrop behind the device frames",
+        keywords: "dark canvas backdrop background",
+        badges: onOff(darkCanvas),
+        keepOpen: true,
+        run: () => store().toggleCanvasFlag("darkCanvas"),
+      },
+      {
+        id: "cycle-density",
+        label: `Canvas density: ${density === "compact" ? "Compact" : "Comfortable"}`,
+        group: "Settings",
+        icon: "density",
+        description: `Run to switch to ${density === "compact" ? "comfortable" : "compact"} frames`,
+        keywords: "density compact comfortable spacing",
+        badges: [{ label: density === "compact" ? "Compact" : "Comfortable", tone: "neutral" }],
+        keepOpen: true,
+        run: () =>
+          store().setDensity(store().density === "compact" ? "comfortable" : "compact"),
+      },
+      {
+        id: "cycle-zoom",
+        label: `Canvas zoom: ${zoomLabels[zoom] ?? zoom}`,
+        group: "Settings",
+        icon: "zoom",
+        description: "Run to zoom in — [ and ] step zoom anywhere",
+        keywords: "zoom scale fit size magnify",
+        badges: [{ label: zoomLabels[zoom] ?? zoom, tone: "neutral" }],
+        keys: ["[", "]"],
+        keepOpen: true,
+        run: () => store().cycleZoom(1),
+      },
+      {
+        id: "settings",
+        label: "Open settings & shortcuts",
+        group: "Settings",
+        icon: "gear",
+        description: "Theme, density, export/import state, every shortcut",
+        keywords: "settings preferences options reset data keyboard shortcuts keys help hotkeys",
+        keys: ["?"],
+        run: () => setSettingsOpen(true),
+      },
+    );
+
     return actions;
-  }, [toast, customEnabled]);
+  }, [
+    toast,
+    customEnabled,
+    mode,
+    url,
+    recent,
+    presetState,
+    frames,
+    landscape,
+    pastLength,
+    futureLength,
+    theme,
+    routerMode,
+    grid,
+    ruler,
+    safe,
+    sync,
+    darkCanvas,
+    density,
+    zoom,
+  ]);
 
   return (
     <div className="workspace-flow">
@@ -456,7 +811,15 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl }: WorkspaceA
       </details>
 
       <BlockedDialog />
-      <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} />
+      <CommandPalette
+        open={paletteOpen}
+        actions={paletteActions}
+        onClose={() => setPaletteOpen(false)}
+        onRemoveRecent={(item) => {
+          useEverywidthStore.getState().removeRecent(item);
+          toast("Removed from recent websites.");
+        }}
+      />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );

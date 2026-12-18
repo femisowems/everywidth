@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { encodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
+import { recentLabel } from "@/lib/palette";
 import { normalizeUrl, previewLabel } from "@/lib/url";
 import { PreviewRouter } from "./PreviewRouter";
 import { copyText, useToasts } from "./Toasts";
@@ -17,6 +18,8 @@ export function UrlBar() {
   const url = useEverywidthStore((s) => s.url);
   const recent = useEverywidthStore((s) => s.recent);
   const setPreview = useEverywidthStore((s) => s.setPreview);
+  const removeRecent = useEverywidthStore((s) => s.removeRecent);
+  const clearRecents = useEverywidthStore((s) => s.clearRecents);
   const reloadAll = useEverywidthStore((s) => s.reloadAll);
   const { toast } = useToasts();
 
@@ -41,6 +44,26 @@ export function UrlBar() {
     setInput(result.url);
     setPreview("url", result.url);
     // Silent: the one-line router pill says what happened.
+  };
+
+  const removeOneRecent = (item: string, index: number) => {
+    removeRecent(item);
+    toast("Removed from recent websites.");
+    // Keep keyboard place: focus the next chip's ×, else the URL bar.
+    requestAnimationFrame(() => {
+      const buttons = document.querySelectorAll<HTMLButtonElement>(
+        "[data-recent-remove]",
+      );
+      const next = buttons[Math.min(index, buttons.length - 1)];
+      if (next) next.focus();
+      else document.getElementById("url-input")?.focus();
+    });
+  };
+
+  const clearAllRecents = () => {
+    clearRecents();
+    toast("Recent websites cleared from this browser.");
+    document.getElementById("url-input")?.focus();
   };
 
   const copyShareLink = async () => {
@@ -139,13 +162,39 @@ export function UrlBar() {
         </button>
         <span className="spacer" />
         {recent.length > 0 && (
-          <span className="recent" aria-label="Recent URLs">
+          <span className="recent" aria-label="Recent websites">
             <span>Recent:</span>
-            {recent.map((item) => (
-              <button key={item} type="button" onClick={() => preview(item)} title={item}>
-                {item.replace(/^https?:\/\//, "")}
-              </button>
+            {recent.map((item, index) => (
+              <span key={item} className="recent-chip">
+                <button
+                  type="button"
+                  className="recent-open"
+                  onClick={() => preview(item)}
+                  title={item}
+                  aria-label={`Preview recent website ${recentLabel(item)}`}
+                >
+                  {recentLabel(item)}
+                </button>
+                <button
+                  type="button"
+                  className="recent-remove"
+                  data-recent-remove
+                  onClick={() => removeOneRecent(item, index)}
+                  aria-label={`Remove ${recentLabel(item)} from recent websites`}
+                  title="Remove from recents"
+                >
+                  ×
+                </button>
+              </span>
             ))}
+            <button
+              type="button"
+              className="recent-clear"
+              onClick={clearAllRecents}
+              aria-label="Clear all recent websites"
+            >
+              Clear all
+            </button>
           </span>
         )}
       </div>
