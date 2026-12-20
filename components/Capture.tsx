@@ -53,6 +53,15 @@ import {
   type PdfMode,
 } from "@/lib/capture";
 import { frameDims } from "@/lib/devices";
+import {
+  autoMockupTemplate,
+  composeMockup,
+  mockupFilename,
+  MOCKUP_BACKGROUNDS,
+  MOCKUP_TEMPLATES,
+  type MockupBackground,
+  type MockupTemplate,
+} from "@/lib/mockup";
 import { computePopoverPosition } from "@/lib/popover";
 import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
@@ -2031,6 +2040,11 @@ function CapturePreview({
   const [copied, setCopied] = useState<number | null>(null);
   const [shared, setShared] = useState<number | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  // Device mockup alternative per item: Plain screenshot | Device mockup.
+  const [mockupView, setMockupView] = useState<Record<number, boolean>>({});
+  const [mockupTemplate, setMockupTemplate] = useState<Record<number, MockupTemplate>>({});
+  const [mockupBg, setMockupBg] = useState<Record<number, MockupBackground>>({});
+  const [mockupPreview, setMockupPreview] = useState<Record<number, string>>({});
   const { format, quality, scale, pdfMode, background } = exportSettings;
   const canCopy = imageClipboardSupported();
   const canWebp = webpSupported();
@@ -2039,6 +2053,44 @@ function CapturePreview({
 
   const exportName = (i: number) =>
     filenameForFormat(filenames[i] || result.items[i].filename, format);
+  const mockupName = (i: number) => mockupFilename(exportName(i));
+  const mockupEligible = (item: CaptureItem) =>
+    item.metadata.viewport !== null &&
+    (item.metadata.kind === "frame" ||
+      item.metadata.kind === "full-page" ||
+      item.metadata.kind === "individual");
+  const templateFor = (i: number): MockupTemplate =>
+    mockupTemplate[i] ??
+    autoMockupTemplate({
+      deviceName: result.items[i].metadata.device,
+      w: result.items[i].metadata.viewport?.w ?? result.items[i].canvas.width,
+      h: result.items[i].metadata.viewport?.h ?? result.items[i].canvas.height,
+    });
+  const bgFor = (i: number): MockupBackground => mockupBg[i] ?? "transparent";
+  const mockupCanvas = (i: number) => {
+    const item = result.items[i];
+    let urlLabel: string | undefined;
+    try { urlLabel = new URL(item.metadata.url).host; } catch { urlLabel = undefined; }
+    return composeMockup({
+      source: item.canvas,
+      viewport: item.metadata.viewport,
+      fullPage: item.metadata.kind === "full-page",
+      template: templateFor(i),
+      background: bgFor(i),
+      urlLabel,
+    });
+  };
+  // Live mockup preview whenever template/background changes.
+  useEffect(() => {
+    const next: Record<number, string> = {};
+    result.items.forEach((item, i) => {
+      if (mockupEligible(item)) {
+        try { next[i] = mockupCanvas(i).toDataURL("image/png"); } catch { /* preview optional */ }
+      }
+    });
+    setMockupPreview(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mockupTemplate, mockupBg, result]);
 
   /** Resize to the chosen scale (never upscale past the source). */
   const exportCanvas = (item: CaptureItem) => {
@@ -2058,6 +2110,31 @@ function CapturePreview({
       pdfMode,
     });
 
+  const mockupBlob = (i: number) =>
+    canvasToFormatBlob(mockupCanvas(i), format, {
+      quality: quality / 100,
+      background: bgFor(i) === "light" ? "#ffffff" : bgFor(i) === "plum" ? "#171225" : background,
+      pdfMode,
+    });
+
+  const downloadMockup = async (i: number, both = false) => {
+    setBusyAction(both ? `both-${i}` : `mockup-${i}`);
+    try {
+      downloadBlob(await mockupBlob(i), mockupName(i));
+      if (both) {
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        toast(`Downloading mockup + plain screenshot`);
+      } else {
+        toast(`Downloading ${mockupName(i)}`);
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Export failed — try PNG.");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const downloadItem = async (i: number) => {
     setBusyAction(`download-${i}`);
     try {
@@ -2073,12 +2150,14 @@ function CapturePreview({
   const shareItem = async (i: number) => {
     setBusyAction(`share-${i}`);
     try {
-      const blob = await exportBlob(result.items[i]);
-      const file = new File([blob], exportName(i), { type: blob.type });
+      const useMockup = mockupView[i] && mockupEligible(result.items[i]);
+      const blob = useMockup ? await mockupBlob(i) : await exportBlob(result.items[i]);
+      const name = useMockup ? mockupName(i) : exportName(i);
+      const file = new File([blob], name, { type: blob.type });
       if (navigator.canShare && !navigator.canShare({ files: [file] })) {
         throw new Error("This browser cannot share files — download or copy instead.");
       }
-      await navigator.share({ files: [file], title: exportName(i) });
+      await navigator.share({ files: [file], title: name });
       setShared(i);
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError")) {
@@ -2212,12 +2291,62 @@ function CapturePreview({
         {result.items.map((item, i) => {
           const meta = item.metadata;
           const tall = meta.kind === "full-page";
+          const eligible = mockupEligible(item);
+          const showMockup = eligible && Boolean(mockupView[i]);
           return (
             <figure className="capture-item" key={`${item.filename}-${i}`}>
-              <div className={`capture-scroll${tall ? " tall" : ""}`}>
+              {eligible && (
+                <div className="capture-view-tabs" role="tablist" aria-label="Capture download style">
+                  <button type="button" role="tab" aria-selected={!showMockup}
+                    className={!showMockup ? "active" : ""}
+                    onClick={() => setMockupView((c) => ({ ...c, [i]: false }))}>
+                    Plain screenshot
+                  </button>
+                  <button type="button" role="tab" aria-selected={showMockup}
+                    className={showMockup ? "active" : ""}
+                    onClick={() => setMockupView((c) => ({ ...c, [i]: true }))}>
+                    Device mockup
+                  </button>
+                </div>
+              )}
+              <div className={`capture-scroll${tall && !showMockup ? " tall" : ""}${showMockup && bgFor(i) === "transparent" ? " checker" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.url} alt={`Capture preview: ${meta.device}`} />
+                <img
+                  src={showMockup && mockupPreview[i] ? mockupPreview[i] : item.url}
+                  alt={showMockup ? `Device mockup preview: ${meta.device}` : `Capture preview: ${meta.device}`}
+                />
               </div>
+              {showMockup && (
+                <div className="capture-mockup-controls">
+                  <div className="capture-chip-row" role="group" aria-label="Mockup template">
+                    {MOCKUP_TEMPLATES.map((t) => (
+                      <button key={t.id} type="button"
+                        className={templateFor(i) === t.id ? "chip active" : "chip"}
+                        aria-pressed={templateFor(i) === t.id}
+                        onClick={() => setMockupTemplate((c) => ({ ...c, [i]: t.id }))}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="capture-chip-row" role="group" aria-label="Mockup background">
+                    {MOCKUP_BACKGROUNDS.map((b) => (
+                      <button key={b.id} type="button"
+                        className={bgFor(i) === b.id ? "chip active" : "chip"}
+                        aria-pressed={bgFor(i) === b.id}
+                        onClick={() => setMockupBg((c) => ({ ...c, [i]: b.id }))}>
+                        <span className={`mockup-swatch ${b.id}`} aria-hidden="true" />
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                  {tall && (
+                    <p className="capture-export-note">
+                      Full-page capture: the mockup shows the top screen; the plain
+                      download keeps the whole page.
+                    </p>
+                  )}
+                </div>
+              )}
               <figcaption>
                 <div className="capture-actions">
                   <button
@@ -2225,12 +2354,24 @@ function CapturePreview({
                     className="btn small"
                     data-capture-download={i === 0 ? "" : undefined}
                     disabled={busyAction !== null}
-                    onClick={() => void downloadItem(i)}
+                    onClick={() => void (showMockup ? downloadMockup(i) : downloadItem(i))}
                   >
-                    {busyAction === `download-${i}`
+                    {busyAction === `download-${i}` || busyAction === `mockup-${i}`
                       ? "Preparing…"
-                      : `Download ${captureFormatLabel(format)}`}
+                      : showMockup
+                        ? `Download mockup ${captureFormatLabel(format)}`
+                        : `Download ${captureFormatLabel(format)}`}
                   </button>
+                  {eligible && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={busyAction !== null}
+                      onClick={() => void downloadMockup(i, true)}
+                    >
+                      {busyAction === `both-${i}` ? "Preparing…" : "Download both"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn ghost small"
@@ -2242,9 +2383,13 @@ function CapturePreview({
                     }
                     onClick={async () => {
                       try {
-                        await copyImageBlob(item.blob);
+                        await copyImageBlob(
+                          showMockup
+                            ? await canvasToBlob(mockupCanvas(i))
+                            : item.blob,
+                        );
                         setCopied(i);
-                        toast("Capture copied as PNG — paste it anywhere images go.");
+                        toast(showMockup ? "Mockup copied as PNG — paste it anywhere images go." : "Capture copied as PNG — paste it anywhere images go.");
                       } catch (error) {
                         toast(
                           error instanceof Error
@@ -2277,7 +2422,7 @@ function CapturePreview({
                 <input
                   id={`capture-name-${i}`}
                   type="text"
-                  value={exportName(i)}
+                  value={showMockup ? mockupName(i) : exportName(i)}
                   onChange={(event) =>
                     setFilenames((current) => ({ ...current, [i]: event.target.value }))
                   }
