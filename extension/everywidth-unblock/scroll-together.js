@@ -1,6 +1,6 @@
 /* Everywidth — Scroll together participant.
  *
- * Injected ONLY while Scroll together is on (optional "scripting"
+ * Injected ONLY while Scroll together is on ("scripting"
  * permission, requested on the toggle click):
  *  - into the real tab (top frame) and the workspace preview frames
  *    via chrome.scripting.executeScript, and

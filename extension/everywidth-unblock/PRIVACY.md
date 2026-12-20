@@ -1,6 +1,6 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.4 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.5 draft)
 
-_Last updated: Dec 17, 2026. Host this file at a public URL before a
+_Last updated: Dec 20, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
 
 ## What the extension does
@@ -49,8 +49,11 @@ No stealth is attempted.
 ## Permissions
 
 See the justified table in `README.md` / the options page. The
-optional `scripting` permission is requested only when you enable
-sync scroll, Scroll together or full-page capture. While Scroll
+`scripting` permission lets Scroll together/sync scroll mirror scroll
+position and lets full-page capture scroll the exact frame or tab you
+chose. Web-workspace capture requests are accepted only from
+Everywidth origins, bound to that tab, cropped in the extension, and
+only the requested device crop returns to the page. While Scroll
 together is on, a participant script registered for the previewed
 origin only reports scroll position as a percent of page height so
 the preview and the real tab can mirror each other; it reads no
@@ -73,5 +76,4 @@ credentials. Optional, click-only privacy controls: cookie-free
 preview frames, per-site allowlist, cookie-presence warning badge
 (presence only), clear site data for a named host, profile-wide
 third-party-cookie toggle, and Incognito preview guidance. Each
-optional permission (`cookies`, `browsingData`, `privacy`,
-`scripting`) is requested only when you use that feature.
+optional permission (`cookies`, `browsingData`, `privacy`) is requested only when you use that feature.

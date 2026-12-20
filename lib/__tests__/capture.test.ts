@@ -5,6 +5,7 @@ import {
   contactSheetLayout,
   cropRectForElement,
   decideCaptureMethod,
+  extensionCaptureSupported,
   formatTimestamp,
   frameFilename,
   isSameOrigin,
@@ -75,8 +76,19 @@ describe("capture method choice (browser security, honestly)", () => {
     expect(isSameOrigin("https://example.com/a", "https://example.com")).toBe(true);
   });
 
-  it("labels both methods without claiming silent cross-origin capture", () => {
+  it("uses silent extension capture only for v0.3.5+", () => {
+    const base = { mode: "url" as const, url: "https://github.com/", pageOrigin: "https://everywidth.starterdev.com" };
+    expect(decideCaptureMethod({ ...base, extensionDetected: true, extensionVersion: "0.3.5" })).toBe("extension");
+    expect(decideCaptureMethod({ ...base, extensionDetected: true, extensionVersion: "0.3.4" })).toBe("tab");
+    expect(decideCaptureMethod({ ...base, extensionDetected: false, extensionVersion: "0.3.5" })).toBe("tab");
+    expect(extensionCaptureSupported("0.4.0")).toBe(true);
+    expect(extensionCaptureSupported("1.0.0")).toBe(true);
+    expect(extensionCaptureSupported("bad")).toBe(false);
+  });
+
+  it("labels methods honestly", () => {
     expect(methodLabel("render")).toContain("same-origin");
+    expect(methodLabel("extension")).toContain("no screen-share prompt");
     expect(methodLabel("tab")).toContain("permission");
   });
 });
@@ -397,7 +409,7 @@ describe("per-device capture sheet", () => {
     };
     expect(captureSheetPlan(base)).toMatchObject({
       status: "Ready · exact render",
-      visibleLabel: "Capture visible",
+      visibleLabel: "Visible",
       visibleDisabled: false,
       note: "render-visible",
     });
@@ -416,8 +428,8 @@ describe("per-device capture sheet", () => {
       }),
     ).toMatchObject({
       status: "Ready · needs tab permission",
-      visibleLabel: "Share tab & capture visible",
-      fullLabel: "Guided full page",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
       note: "tab-visible",
     });
     expect(
@@ -452,5 +464,22 @@ describe("per-device capture sheet", () => {
         effectiveMode: "proxy",
       }),
     ).toMatchObject({ tone: "bad", visibleDisabled: true, fullDisabled: true, note: "proxy" });
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "extension",
+        mode: "url",
+        effectiveMode: "extension",
+        tabSupported: false,
+      }),
+    ).toMatchObject({
+      status: "Ready · extension capture",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
+      visibleDisabled: false,
+      fullDisabled: false,
+      note: "extension-visible",
+    });
+    expect(captureSheetPlan({ ...base, method: "extension", mode: "url", effectiveMode: "extension", scope: "full" }).note).toBe("extension-full");
   });
 });

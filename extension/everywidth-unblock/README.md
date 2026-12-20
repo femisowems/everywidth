@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.4)
+# Everywidth — Preview & Unblock (standalone v0.3.5)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -34,8 +34,8 @@ are handled, read or sent.
    check / Mobile only / Tablet + desktop / Breakpoint edges, any
    custom width 240–2560, rotate, and a 320→1920 sweep slider with
    play + pin-this-width.
-4. **Sync scroll** — mirrors scroll position across frames. Asks for
-   the optional `scripting` permission on the click; best-effort
+4. **Sync scroll** — mirrors scroll position across frames. Uses the
+   `scripting` permission; best-effort
    (some sites refuse injection).
 4b. **Scroll together (new in v0.3.2)** — in the side panel and the
    standalone workspace, scrolling the live preview scrolls the real
@@ -47,15 +47,14 @@ are handled, read or sent.
    Settings; the choice is persisted, the pill always shows the
    state, and it pauses when the side panel stops following the
    active tab. A loop guard means an applied position is never
-   relayed back. Needs the optional `scripting` permission (asked
-   on the toggle click); while on, a participant script is
+   relayed back. Uses the `scripting` permission; while on, a participant script is
    registered for the previewed origin only and removed when the
    mode turns off or the surface closes. Main-page scroll only —
    custom inner scroll containers and cross-origin navigation
    inside the preview are honest limits.
 5. **Screenshots + full-page shot (bound capture, fixed in v0.3.3)** —
    visible-area capture of the tab or workspace, plus full-page
-   scroll-and-stitch of the tab you clicked on (optional `scripting`).
+   scroll-and-stitch of the tab you clicked on.
    The click binds the capture to that exact tab/window/URL/title and
    re-verifies it before, between and after segments: switching tabs
    or navigating stops the capture instead of photographing the wrong
@@ -72,6 +71,14 @@ are handled, read or sent.
    popup or capture tab. Downloads are named
    `everywidth-<host>-<path>-full-page-<date>-<time>.png`.
    Mocked tests: `node --test tests/fullpage-capture.test.js`.
+   **In the Everywidth web app (v0.3.5):** pressing Capture on a device
+   is silent — no “Allow this site to see this tab?” prompt. The page
+   sends one bound request through the Everywidth-only content bridge;
+   the worker uses `chrome.tabs.captureVisibleTab`, crops to that exact
+   device here, and returns only the crop. Full page finds that exact
+   frame, scrolls it, stitches at Chrome's capture rate limit, restores
+   scroll, and supports progress/cancel. The whole device frame must
+   fit in the visible tab for full page.
 6. **Privacy pack — same-profile session controls** — session warning
    badge (known account sites + opt-in cookie-*presence* check, values
    never read), cookie-free preview frames, per-site allowlist,
@@ -169,7 +176,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.4.)
+   (Reloading Everywidth online also works — Auto detects v0.3.5.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.
@@ -184,7 +191,7 @@ Store installs update automatically (see packaging below).
 | `contextMenus`, commands | Right-click preview + `Alt+Shift+E/W`. |
 | `sidePanel` | Quick-check panel (Chrome 114+). |
 | `storage` | Settings (local) + current capture (session). |
-| `scripting` (optional) | Only when you enable sync scroll, Scroll together or full-page capture. |
+| `scripting` | Scroll together, sync scroll, and full-page capture scrolling the exact frame/tab. |
 | `cookies` (optional) | Privacy pack: cookie-presence badge only — values/names never read, shown or stored. |
 | `browsingData` (optional) | Privacy pack: clear site data for a host you approve (profile-wide). |
 | `privacy` (optional) | Privacy pack: profile-wide third-party-cookie toggle in Settings. |

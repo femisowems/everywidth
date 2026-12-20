@@ -231,7 +231,7 @@
     }, 40);
   });
 
-  /* ---- sync scroll (optional scripting permission, on click) ---- */
+  /* ---- sync scroll (scripting permission, on click) ---- */
   function injectSync() {
     chrome.tabs.getCurrent(function (tab) {
       if (!tab || !chrome.scripting) return;
@@ -270,7 +270,7 @@
     }
     chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
       if (!granted) {
-        say("Sync scroll needs the optional scripting permission to mirror scroll inside frames. Everything else works without it.");
+        say("Sync scroll needs the scripting permission to mirror scroll inside frames. Everything else works without it.");
         return;
       }
       state.sync = true;
@@ -291,7 +291,7 @@
      proportionally (percent of scrollable height), both ways, with
      a loop guard in the participant script. Supersets Sync scroll,
      so the two are mutually exclusive here. Persisted in settings;
-     needs the optional scripting permission (toggle click only).
+     needs the scripting permission (toggle click only).
      If the workspace was opened by pasting a URL, we look for an
      open tab showing that exact URL to pair with. */
   var scrollOwner = chrome.runtime.connect({ name: "ew-scroll-together-owner" });
@@ -389,7 +389,7 @@
     }
     chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
       if (!granted) {
-        say("Scroll together needs the optional scripting permission to mirror scroll inside frames and the real tab. Everything else works without it.");
+        say("Scroll together needs the scripting permission to mirror scroll inside frames and the real tab. Everything else works without it.");
         return;
       }
       ewSaveSettings({ scrollTogether: true });
@@ -573,13 +573,13 @@
       var d = dims(w);
       lines.push("- [ ] " + d.name + " (" + d.w + "×" + d.h + ") — layout, nav, tap targets, overflow");
     });
-    lines.push("", "Checked with Everywidth standalone v0.3.4 · " +
+    lines.push("", "Checked with Everywidth standalone v0.3.5 · " +
       new Date().toISOString().slice(0, 10));
     copyText(lines.join("\n"), "QA checklist copied as Markdown.");
   });
   document.getElementById("exportBtn").addEventListener("click", function () {
     var blob = new Blob([JSON.stringify({
-      app: "everywidth-standalone", version: "0.3.4",
+      app: "everywidth-standalone", version: "0.3.5",
       url: state.url, widths: state.widths, landscape: state.landscape,
       exportedAt: new Date().toISOString()
     }, null, 2)], { type: "application/json" });

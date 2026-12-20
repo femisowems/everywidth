@@ -28,7 +28,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.3.4");
+      expect(site.extensionNote).toContain("v0.3.5");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,9 +59,9 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
+describe("Everywidth standalone extension MV3 package (v0.3.5)", () => {
   it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
-    expect(EXTENSION_VERSION).toBe("0.3.4");
+    expect(EXTENSION_VERSION).toBe("0.3.5");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
@@ -87,13 +87,14 @@ describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
       "capture-core.js",
       "tests/fullpage-capture.test.js",
       "tests/other-preview-tools.test.js",
+      "tests/web-capture.test.js",
     ]);
     const manifest = JSON.parse(EXTENSION_FILES[0].content) as Record<
       string,
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.3.4");
+    expect(manifest.version).toBe("0.3.5");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
     expect(manifest.short_name).toBe("Everywidth — Preview & Unblock");
     expect(
@@ -107,10 +108,10 @@ describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
       "storage",
       "sidePanel",
       "activeTab",
-    ]);
-    // Privacy/sync/capture permissions are optional + click-requested only.
-    expect(manifest.optional_permissions).toEqual([
       "scripting",
+    ]);
+    // Privacy permissions remain optional + click-requested only.
+    expect(manifest.optional_permissions).toEqual([
       "cookies",
       "browsingData",
       "privacy",
@@ -166,7 +167,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
     expect(all).toContain("netflix.com");
     expect(all).toContain("mobile Chrome/Safari");
     expect(all).toContain("any http/https site");
-    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.4");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.5");
     expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
     expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
     // v0.3.1 other preview tools: opt-in origin list, rule 2002 scoped
@@ -200,6 +201,10 @@ describe("Everywidth standalone extension MV3 package (v0.3.4)", () => {
     // v0.3.3: Scroll together + bound full-page capture.
     expect(all).toContain("scroll-together");
     expect(all).toContain("Scroll together");
+    // v0.3.5 silent capture bridge, no debugger permission.
+    expect(all).toContain("everywidth-unblock:capture");
+    expect(all).toContain("captureVisibleTab");
+    expect(manifest.permissions).not.toContain("debugger");
   });
 
   it("zip entries include README + 4 PNG icons and form a valid zip", () => {
