@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { removeRecent } from "./palette";
+import { compareExtensionVersions } from "./capture";
 import { DEFAULT_PRESET_ID, isStaleDefaultLayout, presetById, PRESETS } from "./devices";
 import { clampCustomHeight, clampCustomWidth } from "./engine";
 import {
@@ -242,8 +243,17 @@ export const useEverywidthStore = create<EverywidthStore>()((set, get) => {
     setRouterVerdict: (routerVerdict) => set({ routerVerdict }),
     extensionDetected: false,
     extensionVersion: "",
+    // Never downgrade within a tab: duplicate installs / an orphaned
+    // old content script can announce after the new copy. An explicit
+    // probe that finds nothing live passes (false, "") and clears it.
     setExtensionDetected: (extensionDetected, version = "") =>
-      set({ extensionDetected, extensionVersion: version }),
+      set((state) =>
+        extensionDetected &&
+        state.extensionDetected &&
+        compareExtensionVersions(state.extensionVersion, version) > 0
+          ? state
+          : { extensionDetected, extensionVersion: version },
+      ),
     focusedUid: null,
     setFocusedUid: (focusedUid) => set({ focusedUid }),
     captureLabelled: DEFAULT_WORKSPACE_DATA.captureLabelled,

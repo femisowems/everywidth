@@ -6,6 +6,19 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Extension v0.3.6 — Capture never silently falls back to screen
+  sharing**: an open Everywidth tab could keep reporting v0.3.4 after
+  updating (Chrome only injects manifest content scripts on new
+  navigations), so Capture used the Chrome tab-share prompt. The
+  extension now re-injects its bridge into open Everywidth tabs on
+  install/update/startup, the page probes live and takes the highest
+  announced version, and the Capture sheet shows **Update Everywidth
+  extension** when the copy is old/absent. Chrome tab capture runs
+  only after an explicit "Use Chrome tab capture instead" choice.
+  GitHub Release v0.3.6 carries the zip.
+
 ### Added
 
 - **Extension v0.3.5 — silent device capture, no screen-share prompt**:

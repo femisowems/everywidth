@@ -1,3 +1,17 @@
+# Changelog
+
+## v0.3.6 — Dec 20, 2026 (capture gate + open-tab bridge)
+
+- Re-injects the Everywidth bridge into already-open Everywidth tabs on
+  install/update/startup. Chrome only runs manifest content scripts on
+  new navigations, so an open tab kept reporting the old version after
+  updating and Capture fell back to the Chrome tab-share prompt.
+- Content bridge is idempotent; orphaned old copies stand down and the
+  page takes the highest announced version.
+- Web Capture sheet now shows **Update Everywidth extension** when the
+  detected copy is older than v0.3.5 (or absent) and only uses Chrome
+  tab capture after an explicit "Use Chrome tab capture instead" choice.
+
 # Everywidth — Preview & Unblock extension changelog
 
 ## v0.3.5 — Dec 20, 2026 (silent Everywidth device capture)

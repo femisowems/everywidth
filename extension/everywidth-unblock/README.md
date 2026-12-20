@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.5)
+# Everywidth — Preview & Unblock (standalone v0.3.6)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -71,7 +71,7 @@ are handled, read or sent.
    popup or capture tab. Downloads are named
    `everywidth-<host>-<path>-full-page-<date>-<time>.png`.
    Mocked tests: `node --test tests/fullpage-capture.test.js`.
-   **In the Everywidth web app (v0.3.5):** pressing Capture on a device
+   **In the Everywidth web app (v0.3.6):** pressing Capture on a device
    is silent — no “Allow this site to see this tab?” prompt. The page
    sends one bound request through the Everywidth-only content bridge;
    the worker uses `chrome.tabs.captureVisibleTab`, crops to that exact
@@ -176,7 +176,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.5.)
+   (Reloading Everywidth online also works — Auto detects v0.3.6.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.
