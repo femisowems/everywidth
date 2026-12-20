@@ -152,10 +152,16 @@ too (`rules.json` documents its shape; no static ruleset is enabled);
 2. Side panel quick check beside the real tab, follows tab switches.
 3. Presets, custom widths (240–2560px), rotate, 320→1920 breakpoint
    sweep with play + pin.
-4. Sync scroll across frames (optional `scripting`, click-requested).
+4. Sync scroll across frames (`scripting`).
 5. Screenshots: visible area + full-page scroll-and-stitch
-   (60-segment / 30,000px caps, scroll restored, sticky repeats
-   labelled, DRM never appears), PNG download / copy.
+   (scroll restored, sticky handling labelled, DRM never appears),
+   PNG download / copy. In Everywidth v0.3.5+, device Capture is
+   silent: the Everywidth-only bridge sends one bound request, the
+   worker uses `captureVisibleTab`, crops in the extension, and
+   full page scrolls/stitches that exact frame — no
+   `getDisplayMedia` screen-share prompt. Web-only fallback remains
+   guided tab capture because a page cannot read cross-origin frame
+   pixels.
 6. **Privacy pack** (below).
 7. Share/export (web-app link, Markdown QA checklist, setup JSON) +
    settings/privacy centre (preset, theme, unblock toggle, opt-in
@@ -176,14 +182,15 @@ preview (allow in Incognito once) → **cookie-free preview frames**
 site data for a host (confirmed, profile-wide) → block third-party
 cookies profile-wide. Plus a per-site allowlist and an opt-in
 session badge reporting cookie **presence only** — values are never
-read, shown or stored. `cookies` / `browsingData` / `privacy` /
-`scripting` are optional, click-requested permissions.
+read, shown or stored. `cookies` / `browsingData` / `privacy`
+are optional, click-requested permissions; `scripting` is required
+in v0.3.5 for Scroll together and exact-frame full-page capture.
 
 ### Permissions, limits, store path
 
 Required: `declarativeNetRequest` + host `<all_urls>` (rule
 conditions narrow stripping to Everywidth frames), `activeTab`,
-`contextMenus`, `sidePanel`, `storage`. No analytics, no accounts,
+`contextMenus`, `sidePanel`, `storage`, `scripting`. No analytics, no accounts,
 no network calls of our own; full text in the package `PRIVACY.md`.
 Honest ceiling: CSP removal is wholesale (hence session/surface
 scope + pause toggle); login/cookies, bot checks, DRM, service

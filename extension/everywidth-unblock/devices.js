@@ -82,7 +82,7 @@ function ewDefaults() {
     sessionBadge: false,      /* optional cookies permission, presence only */
     scrollTogether: false     /* Scroll together: preview <-> real tab,
                                  proportional. Off by default; needs the
-                                 optional scripting permission on enable. */
+                                 scripting permission on enable. */
   };
 }
 function ewLoadSettings(cb) {

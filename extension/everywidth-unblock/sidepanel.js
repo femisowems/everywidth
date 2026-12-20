@@ -6,7 +6,7 @@
    paused. Reads only tab URLs; stores nothing.
    Scroll together (v0.3.2): optional toggle — scrolling the preview
    scrolls the real tab and vice versa, proportionally. Persisted in
-   settings; pauses with Following; needs the optional scripting
+   settings; pauses with Following; uses the scripting
    permission (asked on the toggle click only). */
 (function () {
   var WIDTHS = [360, 393, 768, 1024, 1280];
@@ -112,7 +112,7 @@
     chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
       if (!granted) {
         document.getElementById("status").textContent =
-          "Scroll together needs the optional scripting permission to mirror scroll inside the preview and the real tab. Everything else works without it.";
+          "Scroll together needs the scripting permission to mirror scroll inside the preview and the real tab. Everything else works without it.";
         return;
       }
       ewSaveSettings({ scrollTogether: true });

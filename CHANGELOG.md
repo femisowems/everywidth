@@ -8,6 +8,21 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Extension v0.3.5 — silent device capture, no screen-share prompt**:
+  when Everywidth — Preview & Unblock v0.3.5+ is detected, per-device
+  Capture no longer uses `getDisplayMedia`. The web app sends one bound
+  request through the Everywidth-only content bridge; the extension
+  photographs the sender tab with `chrome.tabs.captureVisibleTab`,
+  crops to the exact device in the service worker, and returns only
+  that crop. Full page identifies the exact frame, scrolls it inside
+  the extension at Chrome's capture rate limit, stitches segments,
+  restores scroll, and reports progress/cancel. The calm sheet stays
+  Visible / Full page with one line. Without the extension (or with an
+  older one), the existing one-line Chrome-asks-once tab-share fallback
+  remains. `scripting` moves from optional to required for full-page
+  frame scrolling and Scroll together; cookies/browsingData/privacy
+  stay optional. GitHub Release v0.3.5 carries the zip.
+
 - **Device mockup capture downloads**: the capture result now offers
   **Plain screenshot | Device mockup** — three templates (Phone with
   Dynamic Island, Laptop/browser with chrome + base, Tablet/desktop),

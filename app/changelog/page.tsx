@@ -11,6 +11,17 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 20, 2026 · Extension v0.3.5",
+    "Silent capture — no screen-share prompt",
+    <>
+      With Everywidth — Preview &amp; Unblock v0.3.5+, pressing Capture on a device
+      no longer asks “Allow this site to see this tab?” The extension photographs the
+      frame, crops it locally, and full page auto-scrolls and stitches. The sheet stays
+      calm: <b>Visible</b> or <b>Full page</b>, one line. Without the extension, Chrome
+      still asks once — that fallback is unchanged.
+    </>,
+  ],
+  [
     "Dec 20, 2026 · Web app",
     "Device mockup downloads",
     <>
@@ -127,11 +138,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.4"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.5"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.4 ↗
+          Latest release · v0.3.5 ↗
         </a>
         <a
           className="btn ghost small"

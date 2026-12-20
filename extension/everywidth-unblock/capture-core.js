@@ -195,6 +195,50 @@
       dataUrl.length <= SESSION_DATA_URL_BUDGET;
   }
 
+  /* Validate a capture request relayed from an Everywidth page.
+     The worker additionally binds it to the sender tab; this pure
+     check keeps geometry sane before any photograph is taken. */
+  function validateWebCapture(input) {
+    input = input || {};
+    var rect = input.rect || {}, viewport = input.viewport || {};
+    var nums = [rect.left, rect.top, rect.width, rect.height,
+      viewport.innerWidth, viewport.innerHeight];
+    for (var i = 0; i < nums.length; i++)
+      if (!isFinite(Number(nums[i])))
+        return { ok: false, message: "Capture geometry was invalid." };
+    if (rect.width < 8 || rect.height < 8 ||
+        viewport.innerWidth < 8 || viewport.innerHeight < 8)
+      return { ok: false, message: "That device frame is too small to capture." };
+    if (!/^https?:\/\//i.test(String(input.targetUrl || "")))
+      return { ok: false, message: "Only http/https previews can be captured." };
+    var truncated = rect.left < 0 || rect.top < 0 ||
+      rect.left + rect.width > viewport.innerWidth ||
+      rect.top + rect.height > viewport.innerHeight;
+    if (input.scope === "full" && truncated)
+      return { ok: false, truncated: true,
+        message: "Zoom out or focus this device so the whole frame fits, then capture full page again." };
+    return { ok: true, truncated: truncated };
+  }
+
+  /* Map a CSS rect in the Everywidth viewport to bitmap pixels. */
+  function webCropRect(rect, viewport, bitmapWidth, bitmapHeight) {
+    var scaleX = bitmapWidth / Math.max(1, viewport.innerWidth);
+    var scaleY = bitmapHeight / Math.max(1, viewport.innerHeight);
+    var left = Math.max(0, rect.left), top = Math.max(0, rect.top);
+    var right = Math.min(viewport.innerWidth, rect.left + rect.width);
+    var bottom = Math.min(viewport.innerHeight, rect.top + rect.height);
+    if (right - left < 2 || bottom - top < 2) return null;
+    return {
+      x: Math.round(left * scaleX), y: Math.round(top * scaleY),
+      w: Math.max(1, Math.round((right - left) * scaleX)),
+      h: Math.max(1, Math.round((bottom - top) * scaleY)),
+      scaleX: scaleX, scaleY: scaleY,
+      truncated: left !== rect.left || top !== rect.top ||
+        right !== rect.left + rect.width ||
+        bottom !== rect.top + rect.height
+    };
+  }
+
   var api = {
     MAX_SEGMENTS: MAX_SEGMENTS,
     MAX_CSS_HEIGHT: MAX_CSS_HEIGHT,
@@ -209,6 +253,8 @@
     filenameFor: filenameFor,
     encodeAttempts: encodeAttempts,
     fitsSessionBudget: fitsSessionBudget,
+    validateWebCapture: validateWebCapture,
+    webCropRect: webCropRect,
     slug: slug
   };
   root.EwCaptureCore = api;
