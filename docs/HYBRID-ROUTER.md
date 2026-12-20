@@ -155,7 +155,7 @@ too (`rules.json` documents its shape; no static ruleset is enabled);
 4. Sync scroll across frames (`scripting`).
 5. Screenshots: visible area + full-page scroll-and-stitch
    (scroll restored, sticky handling labelled, DRM never appears),
-   PNG download / copy. In Everywidth v0.3.5+, device Capture is
+   PNG download / copy. In Everywidth v0.3.6+, device Capture is
    silent: the Everywidth-only bridge sends one bound request, the
    worker uses `captureVisibleTab`, crops in the extension, and
    full page scrolls/stitches that exact frame — no

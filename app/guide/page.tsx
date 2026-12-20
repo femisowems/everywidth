@@ -41,11 +41,11 @@ const STEPS: [string, ReactNode][] = [
     <>
       Press <b>Capture</b> on any device and pick <b>visible</b> or <b>full page</b>{" "}
       for that screen — size, format and method are shown before anything is taken.
-      With <b>Everywidth — Preview &amp; Unblock v0.3.5+</b>, capture is silent:
+      With <b>Everywidth — Preview &amp; Unblock v0.3.6+</b>, capture is silent:
       the extension crops to the device and full page auto-scrolls, with no
-      screen-share prompt. Without it, Chrome asks “Allow this site to see this
-      tab?” once per capture because a web page alone cannot screenshot another
-      site. Or
+      screen-share prompt. Without it (or with an older copy), Capture asks you
+      to update the extension first and never starts Chrome tab sharing unless
+      you explicitly choose “Use Chrome tab capture instead” in the sheet. Or
       capture the whole canvas or a contact sheet from the toolbar. The result can
       download as a <b>plain screenshot</b>, a <b>device mockup</b> (phone,
       laptop/browser or tablet/desktop template on transparent, plum or light), or

@@ -434,8 +434,8 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         label: "Standalone extension — plan + 7 features (Help)",
         group: "Actions",
         icon: "puzzle",
-        description: "Unblock extension v0.3.5: what it does and how to install it",
-        keywords: "extension unblock install chrome help v0.3.5",
+        description: "Unblock extension v0.3.6: what it does and how to install it",
+        keywords: "extension unblock install chrome help v0.3.6",
         run: () => router.push("/help#standalone-extension"),
       },
       {

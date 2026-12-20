@@ -1,7 +1,11 @@
-import { CaptureCancelledError, type CaptureScope } from "./capture";
+import {
+  CaptureCancelledError,
+  highestExtensionVersion,
+  type CaptureScope,
+} from "./capture";
 
 /**
- * Bridge to Everywidth — Preview & Unblock v0.3.5+.
+ * Bridge to Everywidth — Preview & Unblock v0.3.5+ (v0.3.6 re-injects into open tabs).
  *
  * The page cannot call chrome.tabs.captureVisibleTab. It asks the
  * extension content script (Everywidth origins only) to relay one
@@ -42,6 +46,39 @@ interface BridgeMessage {
   totalSegments?: number;
   percent?: number;
   message?: string;
+}
+
+
+/**
+ * Live handshake probe. A dataset stamp alone can be stale: Chrome
+ * does not inject a new content script into tabs that were already
+ * open when an extension updates/reloads, and the orphaned old copy
+ * keeps its stamp in the DOM. Pinging collects answers from every
+ * copy in the tab (old orphan + re-injected new copy, or duplicate
+ * installs) and the highest version wins. No answer means no live
+ * bridge in this tab, whatever the dataset says.
+ */
+export function probeExtensionVersion(timeoutMs = 350): Promise<string> {
+  if (typeof window === "undefined") return Promise.resolve("");
+  return new Promise((resolve) => {
+    const versions: string[] = [];
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin)
+        return;
+      const data = event.data as { type?: string; version?: string } | null;
+      if (data?.type === "everywidth-unblock:ready" && data.version)
+        versions.push(String(data.version));
+    };
+    window.addEventListener("message", onMessage);
+    window.postMessage(
+      { type: "everywidth-unblock:ping" },
+      window.location.origin,
+    );
+    window.setTimeout(() => {
+      window.removeEventListener("message", onMessage);
+      resolve(highestExtensionVersion(versions));
+    }, timeoutMs);
+  });
 }
 
 function requestId(): string {
@@ -118,7 +155,7 @@ export async function captureWithExtension(input: {
         reject(
           new Error(
             "The Everywidth extension did not answer. Reload the extension " +
-              "(v0.3.5 or newer) and this tab, then try again.",
+              "(v0.3.6 or newer) and this tab, then try again.",
           ),
         );
       }, timeoutMs);
