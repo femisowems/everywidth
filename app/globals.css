@@ -690,6 +690,48 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
 .capture-details .capture-meta { margin-top: 4px; }
 .capture-export-details { margin: 4px 0 10px; }
 .capture-export-details .capture-export { margin-top: 2px; }
+/* Device mockup alternative in the capture result */
+.capture-view-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  background: var(--canvas); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px;
+}
+.capture-view-tabs button {
+  min-height: 44px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--muted); font-weight: 800;
+  font-size: 0.92rem; padding: 8px 10px;
+}
+.capture-view-tabs button.active { background: var(--violet); color: #fff; }
+.capture-scroll.checker img {
+  background:
+    repeating-conic-gradient(#d8d3ea 0% 25%, #f4f2fb 0% 50%) 0 0 / 22px 22px;
+}
+.capture-mockup-controls { display: grid; gap: 8px; min-width: 0; }
+.capture-chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.capture-chip-row .chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font-weight: 700; font-size: 0.88rem;
+}
+.capture-chip-row .chip.active {
+  background: var(--violet); border-color: var(--violet); color: #fff;
+}
+.mockup-swatch {
+  width: 16px; height: 16px; border-radius: 50%; flex: none;
+  border: 1px solid var(--line);
+}
+.mockup-swatch.transparent {
+  background: repeating-conic-gradient(#b9b2d6 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+}
+.mockup-swatch.plum { background: #241a3f; }
+.mockup-swatch.light { background: #f4f2fb; }
+.dc-why { margin-top: -4px; }
+.dc-why > summary {
+  cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--muted);
+  padding: 6px 2px; min-height: 36px; display: flex; align-items: center;
+}
+.dc-why p { margin: 2px 0 6px; color: var(--muted); font-size: 0.87rem; line-height: 1.5; }
 .frame-card.is-capturing { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 14px; }
 .frame-card.is-capturing .ft-capture {
   background: var(--violet); border-color: var(--violet); color: #fff;

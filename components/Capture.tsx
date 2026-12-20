@@ -53,6 +53,15 @@ import {
   type PdfMode,
 } from "@/lib/capture";
 import { frameDims } from "@/lib/devices";
+import {
+  autoMockupTemplate,
+  composeMockup,
+  mockupFilename,
+  MOCKUP_BACKGROUNDS,
+  MOCKUP_TEMPLATES,
+  type MockupBackground,
+  type MockupTemplate,
+} from "@/lib/mockup";
 import { computePopoverPosition } from "@/lib/popover";
 import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
@@ -893,8 +902,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
               ? "Chrome will ask to share a tab — pick the original site's tab. Sharing stops when you finish or cancel; cancelling the prompt captures nothing."
               : methodKind === "tab"
                 ? scope === "full"
-                  ? `Chrome will ask “Allow this site to see this tab?” — choose Allow. Sharing stays on while you scroll ${device.name} segment by segment, and stops when you finish or cancel.`
-                  : `Chrome will ask “Allow this site to see this tab?” — choose Allow and Everywidth crops exactly to ${device.name}, then stops sharing immediately. Cancelling captures nothing.`
+                  ? `Chrome asks once — Allow this tab, scroll ${device.name} segment by segment, sharing stops when you finish.`
+                  : `Chrome asks once — Allow this tab, Everywidth crops to ${device.name}, sharing stops.`
                 : scope === "full"
                   ? "Auto-scrolling and stitching…"
                   : "Rendering this frame…",
@@ -1207,7 +1216,6 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           exportSettings={exportSettings}
           onExportSettingsChange={updateExportSettings}
           labelled={labelled}
-          tabPromptSeen={tabPromptSeen}
           onLabelledChange={setLabelled}
           onScopeChange={setSheetScope}
           onFilenameChange={(filename) =>
@@ -1341,7 +1349,6 @@ function DeviceCaptureSheet({
   exportSettings,
   onExportSettingsChange,
   labelled,
-  tabPromptSeen,
   onLabelledChange,
   onScopeChange,
   onFilenameChange,
@@ -1355,7 +1362,6 @@ function DeviceCaptureSheet({
   exportSettings: CaptureExportSettings;
   onExportSettingsChange: (patch: Partial<CaptureExportSettings>) => void;
   labelled: boolean;
-  tabPromptSeen: boolean;
   onLabelledChange: (value: boolean) => void;
   onScopeChange: (scope: CaptureScope) => void;
   onFilenameChange: (filename: string) => void;
@@ -1631,100 +1637,37 @@ function DeviceCaptureSheet({
     }
   };
 
-  const note = (() => {
+  // One calm line up front; the technical why sits collapsed.
+  const note: { line: ReactNode; why?: ReactNode } = (() => {
     switch (plan.note) {
       case "paused":
-        return (
-          <>
-            <b>This frame is paused</b> (unloaded to save memory), so capturing now
-            saves a labelled placeholder, not the page. Resume it, let it load, then
-            capture.
-          </>
-        );
+        return { line: <><b>Paused frame</b> — resume it, let it load, then capture.</> };
       case "proxy":
-        return (
-          <>
-            <b>Proxy mode is gated and no proxy endpoint is run here</b>, so there is
-            no page in this frame to capture. Use Screenshot mode&apos;s guided
-            capture, or switch back to Live / Extension.
-          </>
-        );
+        return { line: <><b>Nothing to capture in proxy mode</b> — use Screenshot guided capture, or Live / Extension.</> };
       case "screenshot":
-        return (
-          <>
-            <b>Screenshot mode:</b> this frame is a placeholder, not the live site, so
-            the visible area is never captured as if it were the page. Open the
-            original, then guided full-page capture asks Chrome to share that tab
-            (permission is required — no web page can screenshot another site
-            silently) and stitches segment by segment — labelled guided, not an
-            exact device viewport.
-          </>
-        );
+        return {
+          line: <><b>Guided capture:</b> Chrome asks once — <b>Allow</b> this tab, scroll, Everywidth stitches, sharing stops.</>,
+          why: <>This frame is a placeholder, not the live site, so the visible area is never captured as if it were the page. Guided full page shares the original tab segment by segment and is labelled guided, not an exact device viewport. No web page can screenshot another site silently — that permission cannot be bypassed.</>,
+        };
       case "unsupported":
-        return (
-          <>
-            <b>Cross-origin site, and this browser has no tab-capture API</b> (common
-            on mobile browsers), so no web page can screenshot this frame here. Open
-            the original and use your device screenshot, try Chrome/Edge on desktop,
-            or capture the demo / a same-origin page, which renders directly.
-          </>
-        );
+        return {
+          line: <><b>Can&apos;t capture here</b> — this browser has no tab capture. Open the original, or try desktop Chrome/Edge.</>,
+          why: <>Cross-origin sites cannot be screenshotted silently by any web page, and this browser (common on mobile) offers no tab-capture API. Alternatives: your device screenshot on the original, desktop Chrome/Edge, or the demo / a same-origin page, which renders directly with no prompt.</>,
+        };
       case "render-full":
-        return (
-          <>
-            <b>Exact render.</b> The frame auto-scrolls, waits for lazy content, and
-            stitches one tall image — sticky headers once, your scroll position
-            restored. Web fonts may fall back.
-          </>
-        );
+        return { line: <><b>Exact render</b> — auto-scrolls and stitches one tall image, scroll restored.</> };
       case "render-visible":
-        return (
-          <>
-            <b>Exact render</b> at this device&apos;s CSS viewport size, from the
-            frame as it looks now. Web fonts may fall back.
-          </>
-        );
+        return { line: <><b>Exact render</b> at this device&apos;s size, as it looks now.</> };
       case "tab-full":
-        return tabPromptSeen ? (
-          <>
-            <b>Guided capture.</b> Chrome will ask to see this tab — choose{" "}
-            <b>Allow</b>, then scroll inside the frame one screen at a time and
-            capture each segment. Sharing stops when you finish or cancel; sticky
-            headers repeat cross-origin.
-          </>
-        ) : (
-          <>
-            <b>Guided capture — Chrome will ask permission.</b> No web page can
-            screenshot or scroll a cross-origin frame silently, and that prompt
-            cannot be bypassed: choose <b>Allow</b> on “Allow this site to see
-            this tab?”, scroll inside the frame one screen at a time, and capture
-            each segment. Everywidth crops to this device frame only, nothing is
-            uploaded, and sharing stops when you finish or cancel. Sticky headers
-            repeat — they cannot be hidden cross-origin. Alternatives: Open
-            original and screenshot there, or capture the demo / a same-origin
-            page, which renders with no prompt.
-          </>
-        );
+        return {
+          line: <><b>Chrome asks once</b> — <b>Allow</b> this tab, scroll screen by screen, Everywidth crops to this device and stops.</>,
+          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: Open original and screenshot there, or capture the demo / a same-origin page with no prompt.</>,
+        };
       default:
-        return tabPromptSeen ? (
-          <>
-            <b>One click, then Allow.</b> Chrome will ask to see this tab —
-            Everywidth crops exactly to this device frame and stops sharing
-            immediately. Only the part visible in the tab is captured, so focus
-            or zoom out if the frame is cut off.
-          </>
-        ) : (
-          <>
-            <b>Chrome will ask permission — once per capture.</b> No web page can
-            silently screenshot a cross-origin frame, and that prompt cannot be
-            bypassed: choose <b>Allow</b> on “Allow this site to see this tab?”
-            and Everywidth crops exactly to this device frame, discards the rest,
-            uploads nothing, and stops sharing immediately. Only the part visible
-            in the tab is captured — focus the frame or zoom out if it is cut off.
-            Alternatives: Open original and screenshot there, or capture the demo
-            / a same-origin page, which renders with no prompt.
-          </>
-        );
+        return {
+          line: <><b>Chrome asks once</b> — <b>Allow</b> this tab, Everywidth crops to this device, sharing stops.</>,
+          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: Open original and screenshot there, or capture the demo / a same-origin page with no prompt.</>,
+        };
     }
   })();
 
@@ -1842,8 +1785,14 @@ function DeviceCaptureSheet({
         className={`dc-note${plan.tone !== "ok" ? " warn" : ""}`}
         id="device-capture-note"
       >
-        {note}
+        {note.line}
       </p>
+      {note.why && (
+        <details className="dc-why">
+          <summary>Why permission?</summary>
+          <p>{note.why}</p>
+        </details>
+      )}
 
       <details
         className="dc-options"
@@ -2031,6 +1980,11 @@ function CapturePreview({
   const [copied, setCopied] = useState<number | null>(null);
   const [shared, setShared] = useState<number | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  // Device mockup alternative per item: Plain screenshot | Device mockup.
+  const [mockupView, setMockupView] = useState<Record<number, boolean>>({});
+  const [mockupTemplate, setMockupTemplate] = useState<Record<number, MockupTemplate>>({});
+  const [mockupBg, setMockupBg] = useState<Record<number, MockupBackground>>({});
+  const [mockupPreview, setMockupPreview] = useState<Record<number, string>>({});
   const { format, quality, scale, pdfMode, background } = exportSettings;
   const canCopy = imageClipboardSupported();
   const canWebp = webpSupported();
@@ -2039,6 +1993,44 @@ function CapturePreview({
 
   const exportName = (i: number) =>
     filenameForFormat(filenames[i] || result.items[i].filename, format);
+  const mockupName = (i: number) => mockupFilename(exportName(i));
+  const mockupEligible = (item: CaptureItem) =>
+    item.metadata.viewport !== null &&
+    (item.metadata.kind === "frame" ||
+      item.metadata.kind === "full-page" ||
+      item.metadata.kind === "individual");
+  const templateFor = (i: number): MockupTemplate =>
+    mockupTemplate[i] ??
+    autoMockupTemplate({
+      deviceName: result.items[i].metadata.device,
+      w: result.items[i].metadata.viewport?.w ?? result.items[i].canvas.width,
+      h: result.items[i].metadata.viewport?.h ?? result.items[i].canvas.height,
+    });
+  const bgFor = (i: number): MockupBackground => mockupBg[i] ?? "transparent";
+  const mockupCanvas = (i: number) => {
+    const item = result.items[i];
+    let urlLabel: string | undefined;
+    try { urlLabel = new URL(item.metadata.url).host; } catch { urlLabel = undefined; }
+    return composeMockup({
+      source: item.canvas,
+      viewport: item.metadata.viewport,
+      fullPage: item.metadata.kind === "full-page",
+      template: templateFor(i),
+      background: bgFor(i),
+      urlLabel,
+    });
+  };
+  // Live mockup preview whenever template/background changes.
+  useEffect(() => {
+    const next: Record<number, string> = {};
+    result.items.forEach((item, i) => {
+      if (mockupEligible(item)) {
+        try { next[i] = mockupCanvas(i).toDataURL("image/png"); } catch { /* preview optional */ }
+      }
+    });
+    setMockupPreview(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mockupTemplate, mockupBg, result]);
 
   /** Resize to the chosen scale (never upscale past the source). */
   const exportCanvas = (item: CaptureItem) => {
@@ -2058,6 +2050,31 @@ function CapturePreview({
       pdfMode,
     });
 
+  const mockupBlob = (i: number) =>
+    canvasToFormatBlob(mockupCanvas(i), format, {
+      quality: quality / 100,
+      background: bgFor(i) === "light" ? "#ffffff" : bgFor(i) === "plum" ? "#171225" : background,
+      pdfMode,
+    });
+
+  const downloadMockup = async (i: number, both = false) => {
+    setBusyAction(both ? `both-${i}` : `mockup-${i}`);
+    try {
+      downloadBlob(await mockupBlob(i), mockupName(i));
+      if (both) {
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        toast(`Downloading mockup + plain screenshot`);
+      } else {
+        toast(`Downloading ${mockupName(i)}`);
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Export failed — try PNG.");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const downloadItem = async (i: number) => {
     setBusyAction(`download-${i}`);
     try {
@@ -2073,12 +2090,14 @@ function CapturePreview({
   const shareItem = async (i: number) => {
     setBusyAction(`share-${i}`);
     try {
-      const blob = await exportBlob(result.items[i]);
-      const file = new File([blob], exportName(i), { type: blob.type });
+      const useMockup = mockupView[i] && mockupEligible(result.items[i]);
+      const blob = useMockup ? await mockupBlob(i) : await exportBlob(result.items[i]);
+      const name = useMockup ? mockupName(i) : exportName(i);
+      const file = new File([blob], name, { type: blob.type });
       if (navigator.canShare && !navigator.canShare({ files: [file] })) {
         throw new Error("This browser cannot share files — download or copy instead.");
       }
-      await navigator.share({ files: [file], title: exportName(i) });
+      await navigator.share({ files: [file], title: name });
       setShared(i);
     } catch (error) {
       if (!(error instanceof Error && error.name === "AbortError")) {
@@ -2212,12 +2231,62 @@ function CapturePreview({
         {result.items.map((item, i) => {
           const meta = item.metadata;
           const tall = meta.kind === "full-page";
+          const eligible = mockupEligible(item);
+          const showMockup = eligible && Boolean(mockupView[i]);
           return (
             <figure className="capture-item" key={`${item.filename}-${i}`}>
-              <div className={`capture-scroll${tall ? " tall" : ""}`}>
+              {eligible && (
+                <div className="capture-view-tabs" role="tablist" aria-label="Capture download style">
+                  <button type="button" role="tab" aria-selected={!showMockup}
+                    className={!showMockup ? "active" : ""}
+                    onClick={() => setMockupView((c) => ({ ...c, [i]: false }))}>
+                    Plain screenshot
+                  </button>
+                  <button type="button" role="tab" aria-selected={showMockup}
+                    className={showMockup ? "active" : ""}
+                    onClick={() => setMockupView((c) => ({ ...c, [i]: true }))}>
+                    Device mockup
+                  </button>
+                </div>
+              )}
+              <div className={`capture-scroll${tall && !showMockup ? " tall" : ""}${showMockup && bgFor(i) === "transparent" ? " checker" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.url} alt={`Capture preview: ${meta.device}`} />
+                <img
+                  src={showMockup && mockupPreview[i] ? mockupPreview[i] : item.url}
+                  alt={showMockup ? `Device mockup preview: ${meta.device}` : `Capture preview: ${meta.device}`}
+                />
               </div>
+              {showMockup && (
+                <div className="capture-mockup-controls">
+                  <div className="capture-chip-row" role="group" aria-label="Mockup template">
+                    {MOCKUP_TEMPLATES.map((t) => (
+                      <button key={t.id} type="button"
+                        className={templateFor(i) === t.id ? "chip active" : "chip"}
+                        aria-pressed={templateFor(i) === t.id}
+                        onClick={() => setMockupTemplate((c) => ({ ...c, [i]: t.id }))}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="capture-chip-row" role="group" aria-label="Mockup background">
+                    {MOCKUP_BACKGROUNDS.map((b) => (
+                      <button key={b.id} type="button"
+                        className={bgFor(i) === b.id ? "chip active" : "chip"}
+                        aria-pressed={bgFor(i) === b.id}
+                        onClick={() => setMockupBg((c) => ({ ...c, [i]: b.id }))}>
+                        <span className={`mockup-swatch ${b.id}`} aria-hidden="true" />
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                  {tall && (
+                    <p className="capture-export-note">
+                      Full-page capture: the mockup shows the top screen; the plain
+                      download keeps the whole page.
+                    </p>
+                  )}
+                </div>
+              )}
               <figcaption>
                 <div className="capture-actions">
                   <button
@@ -2225,12 +2294,24 @@ function CapturePreview({
                     className="btn small"
                     data-capture-download={i === 0 ? "" : undefined}
                     disabled={busyAction !== null}
-                    onClick={() => void downloadItem(i)}
+                    onClick={() => void (showMockup ? downloadMockup(i) : downloadItem(i))}
                   >
-                    {busyAction === `download-${i}`
+                    {busyAction === `download-${i}` || busyAction === `mockup-${i}`
                       ? "Preparing…"
-                      : `Download ${captureFormatLabel(format)}`}
+                      : showMockup
+                        ? `Download mockup ${captureFormatLabel(format)}`
+                        : `Download ${captureFormatLabel(format)}`}
                   </button>
+                  {eligible && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={busyAction !== null}
+                      onClick={() => void downloadMockup(i, true)}
+                    >
+                      {busyAction === `both-${i}` ? "Preparing…" : "Download both"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn ghost small"
@@ -2242,9 +2323,13 @@ function CapturePreview({
                     }
                     onClick={async () => {
                       try {
-                        await copyImageBlob(item.blob);
+                        await copyImageBlob(
+                          showMockup
+                            ? await canvasToBlob(mockupCanvas(i))
+                            : item.blob,
+                        );
                         setCopied(i);
-                        toast("Capture copied as PNG — paste it anywhere images go.");
+                        toast(showMockup ? "Mockup copied as PNG — paste it anywhere images go." : "Capture copied as PNG — paste it anywhere images go.");
                       } catch (error) {
                         toast(
                           error instanceof Error
@@ -2277,7 +2362,7 @@ function CapturePreview({
                 <input
                   id={`capture-name-${i}`}
                   type="text"
-                  value={exportName(i)}
+                  value={showMockup ? mockupName(i) : exportName(i)}
                   onChange={(event) =>
                     setFilenames((current) => ({ ...current, [i]: event.target.value }))
                   }

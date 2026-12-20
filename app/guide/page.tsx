@@ -44,7 +44,10 @@ const STEPS: [string, ReactNode][] = [
       Cross-origin sites need Chrome&apos;s “Allow this site to see this tab?”
       permission (no web page can bypass it); the sheet explains it first, then crops
       exactly to the device. Or
-      capture the whole canvas or a contact sheet from the toolbar. <b>Share</b> makes a
+      capture the whole canvas or a contact sheet from the toolbar. The result can
+      download as a <b>plain screenshot</b>, a <b>device mockup</b> (phone,
+      laptop/browser or tablet/desktop template on transparent, plum or light), or
+      both. <b>Share</b> makes a
       short readable link (only what differs from the defaults) plus a QR code — both
       made on your device, nothing uploaded.
     </>,
