@@ -327,7 +327,9 @@ export type CaptureSheetNote =
   | "extension-visible"
   | "extension-full"
   | "tab-visible"
-  | "tab-full";
+  | "tab-full"
+  | "extension-update"
+  | "extension-absent";
 
 export interface CaptureSheetPlan {
   status: string;
@@ -356,6 +358,14 @@ export function captureSheetPlan(input: {
   mode: "demo" | "url";
   tabSupported: boolean;
   scope: CaptureScope;
+  /** Live extension handshake result, when known. */
+  extensionDetected?: boolean;
+  extensionVersion?: string;
+  /**
+   * Screen-share is never the silent default. It is available only
+   * after the user explicitly chooses Chrome tab capture in the sheet.
+   */
+  allowTabFallback?: boolean;
 }): CaptureSheetPlan {
   if (input.paused) {
     return {
@@ -382,11 +392,25 @@ export function captureSheetPlan(input: {
     };
   }
   if (input.mode === "url" && input.effectiveMode === "screenshot") {
+    if (!input.allowTabFallback) {
+      return {
+        status: input.extensionDetected
+          ? "Update Everywidth extension"
+          : "Everywidth extension needed",
+        tone: "warn",
+        visibleLabel: "Visible unavailable",
+        fullLabel: "Full page",
+        visibleDisabled: true,
+        fullDisabled: true,
+        recommendedScope: "full",
+        note: input.extensionDetected ? "extension-update" : "extension-absent",
+      };
+    }
     return {
       status: "Placeholder frame — guided capture",
       tone: "warn",
       visibleLabel: "Visible unavailable",
-      fullLabel: "Full page",
+      fullLabel: "Full page · Chrome prompt",
       visibleDisabled: true,
       fullDisabled: !input.tabSupported,
       recommendedScope: "full",
@@ -417,6 +441,20 @@ export function captureSheetPlan(input: {
       note: input.scope === "full" ? "extension-full" : "extension-visible",
     };
   }
+  if (!input.allowTabFallback) {
+    return {
+      status: input.extensionDetected
+        ? "Update Everywidth extension"
+        : "Everywidth extension needed",
+      tone: "warn",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
+      visibleDisabled: true,
+      fullDisabled: true,
+      recommendedScope: input.scope,
+      note: input.extensionDetected ? "extension-update" : "extension-absent",
+    };
+  }
   if (!input.tabSupported) {
     return {
       status: "Tab capture unavailable in this browser",
@@ -430,10 +468,10 @@ export function captureSheetPlan(input: {
     };
   }
   return {
-    status: "Ready · needs tab permission",
-    tone: "ok",
-    visibleLabel: "Visible",
-    fullLabel: "Full page",
+    status: "Chrome tab capture chosen",
+    tone: "warn",
+    visibleLabel: "Visible · Chrome prompt",
+    fullLabel: "Full page · Chrome prompt",
     visibleDisabled: false,
     fullDisabled: false,
     recommendedScope: input.scope,
@@ -581,11 +619,40 @@ export function isSameOrigin(url: string, origin: string): boolean {
  * Demo (srcdoc) and same-origin pages are scriptable -> render.
  * Everything else (including localhost on another port) -> tab capture.
  */
+export const EXTENSION_CAPTURE_MIN_VERSION = "0.3.5";
+export const EXTENSION_LATEST_VERSION = "0.3.6";
+
+/** Numeric semver-ish compare; invalid versions sort below valid ones. */
+export function compareExtensionVersions(a: string, b: string): number {
+  const parse = (v: string) => {
+    const parts = String(v || "").split(".").map((part) => Number.parseInt(part, 10));
+    return parts.length && parts.every((part) => Number.isFinite(part) && part >= 0)
+      ? parts
+      : null;
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  if (!pa && !pb) return 0;
+  if (!pa) return -1;
+  if (!pb) return 1;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+
 export function extensionCaptureSupported(version: string): boolean {
-  const parts = version.split(".").map((part) => Number.parseInt(part, 10));
-  if (parts.some((part) => !Number.isFinite(part))) return false;
-  const [major = 0, minor = 0, patch = 0] = parts;
-  return major > 0 || minor > 3 || (minor === 3 && patch >= 5);
+  return compareExtensionVersions(version, EXTENSION_CAPTURE_MIN_VERSION) >= 0;
+}
+
+/** Highest version from a handshake burst (duplicate/orphaned copies). */
+export function highestExtensionVersion(versions: string[]): string {
+  return versions.reduce(
+    (best, version) =>
+      compareExtensionVersions(version, best) > 0 ? version : best,
+    "",
+  );
 }
 
 export function decideCaptureMethod(input: {

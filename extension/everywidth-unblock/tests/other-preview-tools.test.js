@@ -71,8 +71,8 @@ test("options UI: presets listed, explicit Add button, rows fit list", () => {
   assert.ok(!optionsHtml.includes("responsivedesignchecker.com"));
 });
 
-test("manifest: v0.3.5, no injection into preset sites, scripting required for capture", () => {
-  assert.strictEqual(manifest.version, "0.3.5");
+test("manifest: v0.3.6, no injection into preset sites, scripting required for capture", () => {
+  assert.strictEqual(manifest.version, "0.3.6");
   const matches = manifest.content_scripts.flatMap((c) => c.matches);
   for (const d of PRESETS)
     assert.ok(!matches.some((m) => m.includes(d)), d);

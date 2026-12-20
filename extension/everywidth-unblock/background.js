@@ -223,12 +223,41 @@ function activeTab(cb) {
 }
 
 /* ---- install / entry points ---- */
-chrome.runtime.onStartup.addListener(function () { refreshSessionRules(); });
+/* Chrome runs manifest content scripts only on new navigations, so a
+   tab that was already open during an update/reload keeps the old
+   (orphaned) bridge and reports the old version — Capture then
+   looked like silent capture "didn't work". Re-inject the bridge
+   into open Everywidth tabs on install/update/startup; content.js
+   is idempotent and the page takes the highest announced version. */
+var EW_BRIDGE_MATCHES = [
+  "https://everywidth.starterdev.com/*",
+  "https://everywidth-xi.vercel.app/*",
+  "http://localhost/*",
+  "http://127.0.0.1/*"
+];
+function reinjectBridgeIntoOpenTabs() {
+  if (!chrome.scripting || !chrome.scripting.executeScript) return;
+  chrome.tabs.query({ url: EW_BRIDGE_MATCHES }, function (tabs) {
+    void chrome.runtime.lastError;
+    (tabs || []).forEach(function (tab) {
+      if (!tab || typeof tab.id !== "number") return;
+      chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["content.js"]
+      }, function () { void chrome.runtime.lastError; });
+    });
+  });
+}
+chrome.runtime.onStartup.addListener(function () {
+  refreshSessionRules();
+  reinjectBridgeIntoOpenTabs();
+});
 chrome.storage.onChanged.addListener(function (changes, area) {
   if (area === "local" && changes.ewSettings) refreshSessionRules();
 });
 chrome.runtime.onInstalled.addListener(function () {
   refreshSessionRules();
+  reinjectBridgeIntoOpenTabs();
   chrome.contextMenus.removeAll(function () {
     chrome.contextMenus.create({
       id: "ew-preview-page", title: "Preview this page at every width",
@@ -1576,5 +1605,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     sendResponse(answer);
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.5" }); return true; }
+  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.6" }); return true; }
 });

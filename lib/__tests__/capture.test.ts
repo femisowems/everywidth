@@ -4,8 +4,10 @@ import {
   canvasFilename,
   contactSheetLayout,
   cropRectForElement,
+  compareExtensionVersions,
   decideCaptureMethod,
   extensionCaptureSupported,
+  highestExtensionVersion,
   formatTimestamp,
   frameFilename,
   isSameOrigin,
@@ -84,6 +86,11 @@ describe("capture method choice (browser security, honestly)", () => {
     expect(extensionCaptureSupported("0.4.0")).toBe(true);
     expect(extensionCaptureSupported("1.0.0")).toBe(true);
     expect(extensionCaptureSupported("bad")).toBe(false);
+    // Duplicate/orphaned copies: highest announced version wins.
+    expect(highestExtensionVersion(["0.3.4", "0.3.6", "0.3.5"])).toBe("0.3.6");
+    expect(highestExtensionVersion(["0.3.6", "0.3.4"])).toBe("0.3.6");
+    expect(compareExtensionVersions("0.3.4", "0.3.6")).toBeLessThan(0);
+    expect(compareExtensionVersions("bad", "0.3.6")).toBeLessThan(0);
   });
 
   it("labels methods honestly", () => {
@@ -419,6 +426,23 @@ describe("per-device capture sheet", () => {
       visibleLabel: "Capture placeholder",
       note: "paused",
     });
+    // Old extension: update first, choices disabled — never a silent
+    // fall-through to the screen-share prompt.
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "live",
+        extensionDetected: true,
+        extensionVersion: "0.3.4",
+      }),
+    ).toMatchObject({
+      status: "Update Everywidth extension",
+      visibleDisabled: true,
+      fullDisabled: true,
+      note: "extension-update",
+    });
     expect(
       captureSheetPlan({
         ...base,
@@ -427,9 +451,27 @@ describe("per-device capture sheet", () => {
         effectiveMode: "live",
       }),
     ).toMatchObject({
-      status: "Ready · needs tab permission",
-      visibleLabel: "Visible",
-      fullLabel: "Full page",
+      status: "Everywidth extension needed",
+      visibleDisabled: true,
+      fullDisabled: true,
+      note: "extension-absent",
+    });
+    // Only the explicit fallback choice enables Chrome tab capture.
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "live",
+        extensionDetected: true,
+        extensionVersion: "0.3.4",
+        allowTabFallback: true,
+      }),
+    ).toMatchObject({
+      status: "Chrome tab capture chosen",
+      visibleLabel: "Visible · Chrome prompt",
+      fullLabel: "Full page · Chrome prompt",
+      visibleDisabled: false,
       note: "tab-visible",
     });
     expect(
@@ -439,6 +481,7 @@ describe("per-device capture sheet", () => {
         mode: "url",
         effectiveMode: "live",
         tabSupported: false,
+        allowTabFallback: true,
       }),
     ).toMatchObject({ tone: "bad", visibleDisabled: true, fullDisabled: true, note: "unsupported" });
     // Screenshot placeholders are never captured as if they were the
@@ -449,6 +492,22 @@ describe("per-device capture sheet", () => {
         method: "tab",
         mode: "url",
         effectiveMode: "screenshot",
+        extensionDetected: true,
+        extensionVersion: "0.3.4",
+      }),
+    ).toMatchObject({
+      visibleDisabled: true,
+      fullDisabled: true,
+      recommendedScope: "full",
+      note: "extension-update",
+    });
+    expect(
+      captureSheetPlan({
+        ...base,
+        method: "tab",
+        mode: "url",
+        effectiveMode: "screenshot",
+        allowTabFallback: true,
       }),
     ).toMatchObject({
       visibleDisabled: true,

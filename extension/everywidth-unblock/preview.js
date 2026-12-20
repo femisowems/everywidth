@@ -573,13 +573,13 @@
       var d = dims(w);
       lines.push("- [ ] " + d.name + " (" + d.w + "×" + d.h + ") — layout, nav, tap targets, overflow");
     });
-    lines.push("", "Checked with Everywidth standalone v0.3.5 · " +
+    lines.push("", "Checked with Everywidth standalone v0.3.6 · " +
       new Date().toISOString().slice(0, 10));
     copyText(lines.join("\n"), "QA checklist copied as Markdown.");
   });
   document.getElementById("exportBtn").addEventListener("click", function () {
     var blob = new Blob([JSON.stringify({
-      app: "everywidth-standalone", version: "0.3.5",
+      app: "everywidth-standalone", version: "0.3.6",
       url: state.url, widths: state.widths, landscape: state.landscape,
       exportedAt: new Date().toISOString()
     }, null, 2)], { type: "application/json" });

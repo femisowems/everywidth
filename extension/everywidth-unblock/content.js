@@ -8,7 +8,16 @@
    the user enables: unblocking there is a declarativeNetRequest
    header rule only — no DOM, UI or handshake. */
 (function () {
-  var VERSION = "0.3.5";
+  var VERSION = "0.3.6";
+  /* Idempotent across re-injection into already-open tabs (v0.3.6
+     injects on install/update because Chrome only runs manifest
+     content scripts on new navigations). A second copy of this
+     version in the same isolated world must not double-relay
+     captures; an orphaned older copy has no live runtime id and
+     its handler below stands down. */
+  var guardKey = "__everywidthBridge_" + VERSION;
+  if (window[guardKey]) return;
+  window[guardKey] = true;
   var CAPABILITIES = ["capture-visible", "capture-fullpage"];
   function announce() {
     document.documentElement.dataset.everywidthUnblock = VERSION;
@@ -34,6 +43,7 @@
     });
   });
   window.addEventListener("message", function (e) {
+    if (!chrome.runtime || !chrome.runtime.id) return; /* orphaned */
     if (e.source !== window || e.origin !== window.location.origin) return;
     var data = e.data || {};
     if (data.type === "everywidth-unblock:ping") { announce(); return; }

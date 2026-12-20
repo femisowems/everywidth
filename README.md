@@ -14,7 +14,7 @@ viewport sizes. Add devices when you need more widths.
 [![No sign-up](https://img.shields.io/badge/No_sign--up-6d28d9)](https://everywidth.starterdev.com)
 [![Phones to desktops](https://img.shields.io/badge/Phones_%E2%86%92_desktops-6d28d9)](https://everywidth.starterdev.com)
 [![Live preview](https://img.shields.io/badge/Live_preview-6d28d9)](https://everywidth.starterdev.com)
-[![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.5)
+[![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.6)
 [![Open source](https://img.shields.io/badge/Open_source-171225)](https://github.com/femisowems/everywidth)
 
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
@@ -23,7 +23,7 @@ viewport sizes. Add devices when you need more widths.
 [Changelog](https://everywidth.starterdev.com/changelog) ·
 [Contact](https://everywidth.starterdev.com/contact) ·
 [Privacy](https://everywidth.starterdev.com/privacy) ·
-[Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.5)
+[Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.6)
 
 <p align="center">
   <img src="everywidth-what-is.gif" width="960"
@@ -90,21 +90,22 @@ Everywidth tab needed:
 - **Privacy pack**: cookie-free preview frames, per-site
   allowlist, session warning badge, Incognito preview.
 - Visible + full-page screenshots, share/export, settings.
-- **Silent device capture in Everywidth**: with v0.3.5+, Capture uses
+- **Silent device capture in Everywidth**: with v0.3.6+, Capture uses
   the extension and crops to the device — no “Allow this site to see
   this tab?” screen-share prompt. Full page auto-scrolls and stitches.
 
 ### Install (desktop Chrome / Edge / Brave)
 
 1. Download `everywidth-unblock.zip` from the
-   [latest release](https://github.com/femisowems/everywidth/releases/tag/v0.3.5)
+   [latest release](https://github.com/femisowems/everywidth/releases/tag/v0.3.6)
    and unzip it.
 2. Open `chrome://extensions`, enable **Developer mode**, choose
    **Load unpacked**, and pick the unzipped folder.
 3. Click the Everywidth toolbar icon on any page. Done.
 
 Updating: replace the folder contents and reload the extension —
-settings survive. Not available in mobile Chrome/Safari.
+settings survive, and v0.3.6 re-injects into already-open Everywidth
+tabs (reload the tab too if it still reports the old version). Not available in mobile Chrome/Safari.
 
 ## Privacy
 
@@ -132,9 +133,10 @@ settings survive. Not available in mobile Chrome/Safari.
   hardware, touch, or a real device GPU.
 - Scroll together mirrors main-page scroll; custom inner scroll
   containers stay put.
-- A web page alone cannot silently screenshot a cross-origin frame:
-  without the extension Chrome asks screen-share permission every
-  time. With Everywidth — Preview & Unblock v0.3.5+, the extension
+- A web page alone cannot silently screenshot a cross-origin frame.
+  Without a current extension, Capture asks you to update first and
+  only uses Chrome tab sharing after an explicit choice in the sheet.
+  With Everywidth — Preview & Unblock v0.3.6+, the extension
   captures and crops locally with no prompt. The device frame must
   fit in the visible tab for full-page stitching.
 

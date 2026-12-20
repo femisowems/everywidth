@@ -18,6 +18,7 @@ import { isAccountHost } from "@/lib/session";
 import type { RouterMode } from "@/lib/types";
 import { createZipBlob } from "@/lib/zip";
 import { useCapture } from "./Capture";
+import { probeExtensionVersion } from "@/lib/extension-capture";
 import { copyText, useToasts } from "./Toasts";
 
 /**
@@ -163,17 +164,28 @@ export function PreviewRouter() {
   // (version only) and answers pings.
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.source !== window) return;
+      if (event.source !== window || event.origin !== window.location.origin)
+        return;
       const data = event.data as { type?: string; version?: string } | null;
       if (data?.type === "everywidth-unblock:ready") {
         setExtensionDetected(true, String(data.version ?? ""));
       }
     };
     window.addEventListener("message", onMessage);
+    // Dataset is only a hint (it can be an orphaned pre-update stamp);
+    // the live ping probe is authoritative and highest version wins.
     const datasetVersion = document.documentElement.dataset.everywidthUnblock;
     if (datasetVersion) setExtensionDetected(true, datasetVersion);
-    window.postMessage({ type: "everywidth-unblock:ping" }, "*");
-    return () => window.removeEventListener("message", onMessage);
+    let live = true;
+    void probeExtensionVersion().then((version) => {
+      if (!live) return;
+      if (version) setExtensionDetected(true, version);
+      else if (!datasetVersion) setExtensionDetected(false, "");
+    });
+    return () => {
+      live = false;
+      window.removeEventListener("message", onMessage);
+    };
   }, [setExtensionDetected]);
 
   const pickMode = (next: RouterMode) => {
@@ -187,10 +199,11 @@ export function PreviewRouter() {
   };
 
   const checkExtension = () => {
-    const datasetVersion = document.documentElement.dataset.everywidthUnblock;
-    if (datasetVersion) setExtensionDetected(true, datasetVersion);
-    window.postMessage({ type: "everywidth-unblock:ping" }, "*");
-    // Silent: detection flips the pill to "● Unblock on" on its own.
+    void probeExtensionVersion().then((version) =>
+      version
+        ? setExtensionDetected(true, version)
+        : setExtensionDetected(false, ""),
+    );
   };
 
   const pill =

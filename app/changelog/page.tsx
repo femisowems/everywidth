@@ -11,6 +11,17 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 20, 2026 · Extension v0.3.6",
+    "Capture asks to update — never silently screen-shares",
+    <>
+      If the detected extension is older than v0.3.5 (or missing), Capture now
+      shows <b>Update Everywidth extension</b> first. Chrome tab sharing runs only
+      after you explicitly choose it in the sheet. v0.3.6 also re-injects into
+      Everywidth tabs that were already open during an update, so they stop
+      reporting the old version.
+    </>,
+  ],
+  [
     "Dec 20, 2026 · Extension v0.3.5",
     "Silent capture — no screen-share prompt",
     <>
@@ -138,11 +149,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.5"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.6"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.5 ↗
+          Latest release · v0.3.6 ↗
         </a>
         <a
           className="btn ghost small"
