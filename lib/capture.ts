@@ -1,8 +1,12 @@
 /**
  * Screencapture for the Everywidth workspace.
  *
- * Two honest methods, chosen by browser security rules — never faked:
+ * Three honest methods, chosen by browser security rules — never faked:
  *
+ * - "extension": Everywidth — Preview & Unblock v0.3.5+ captures the
+ *   visible Everywidth tab with chrome.tabs.captureVisibleTab and crops
+ *   to the device in the extension, so no screen-share prompt appears.
+ *   Full page scrolls the target frame inside the extension and stitches.
  * - "render": the built-in demo and same-origin pages can be read by
  *   script, so the frame's DOM is serialized (computed styles inlined,
  *   same-origin images embedded) and rasterized to PNG at the frame's
@@ -20,7 +24,7 @@
  * browser-only and guarded so importing this module is always safe.
  */
 
-export type CaptureMethod = "render" | "tab";
+export type CaptureMethod = "render" | "extension" | "tab";
 
 export type CaptureKind = "frame" | "canvas" | "contact-sheet" | "individual" | "full-page";
 
@@ -320,6 +324,8 @@ export type CaptureSheetNote =
   | "unsupported"
   | "render-visible"
   | "render-full"
+  | "extension-visible"
+  | "extension-full"
   | "tab-visible"
   | "tab-full";
 
@@ -367,8 +373,8 @@ export function captureSheetPlan(input: {
     return {
       status: "Proxy gated — no page to capture",
       tone: "bad",
-      visibleLabel: "Capture visible",
-      fullLabel: "Capture full page",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
       visibleDisabled: true,
       fullDisabled: true,
       recommendedScope: "full",
@@ -379,8 +385,8 @@ export function captureSheetPlan(input: {
     return {
       status: "Placeholder frame — guided capture",
       tone: "warn",
-      visibleLabel: "Visible area unavailable",
-      fullLabel: "Guided full page — share original tab",
+      visibleLabel: "Visible unavailable",
+      fullLabel: "Full page",
       visibleDisabled: true,
       fullDisabled: !input.tabSupported,
       recommendedScope: "full",
@@ -391,20 +397,32 @@ export function captureSheetPlan(input: {
     return {
       status: "Ready · exact render",
       tone: "ok",
-      visibleLabel: "Capture visible",
-      fullLabel: "Capture full page",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
       visibleDisabled: false,
       fullDisabled: false,
       recommendedScope: input.scope,
       note: input.scope === "full" ? "render-full" : "render-visible",
     };
   }
+  if (input.method === "extension") {
+    return {
+      status: "Ready · extension capture",
+      tone: "ok",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
+      visibleDisabled: false,
+      fullDisabled: false,
+      recommendedScope: input.scope,
+      note: input.scope === "full" ? "extension-full" : "extension-visible",
+    };
+  }
   if (!input.tabSupported) {
     return {
       status: "Tab capture unavailable in this browser",
       tone: "bad",
-      visibleLabel: "Share tab & capture visible",
-      fullLabel: "Guided full page",
+      visibleLabel: "Visible",
+      fullLabel: "Full page",
       visibleDisabled: true,
       fullDisabled: true,
       recommendedScope: input.scope,
@@ -414,8 +432,8 @@ export function captureSheetPlan(input: {
   return {
     status: "Ready · needs tab permission",
     tone: "ok",
-    visibleLabel: "Share tab & capture visible",
-    fullLabel: "Guided full page",
+    visibleLabel: "Visible",
+    fullLabel: "Full page",
     visibleDisabled: false,
     fullDisabled: false,
     recommendedScope: input.scope,
@@ -563,19 +581,33 @@ export function isSameOrigin(url: string, origin: string): boolean {
  * Demo (srcdoc) and same-origin pages are scriptable -> render.
  * Everything else (including localhost on another port) -> tab capture.
  */
+export function extensionCaptureSupported(version: string): boolean {
+  const parts = version.split(".").map((part) => Number.parseInt(part, 10));
+  if (parts.some((part) => !Number.isFinite(part))) return false;
+  const [major = 0, minor = 0, patch = 0] = parts;
+  return major > 0 || minor > 3 || (minor === 3 && patch >= 5);
+}
+
 export function decideCaptureMethod(input: {
   mode: "demo" | "url";
   url: string;
   pageOrigin: string;
+  extensionDetected?: boolean;
+  extensionVersion?: string;
 }): CaptureMethod {
   if (input.mode === "demo") return "render";
-  return isSameOrigin(input.url, input.pageOrigin) ? "render" : "tab";
+  if (isSameOrigin(input.url, input.pageOrigin)) return "render";
+  return input.extensionDetected &&
+    extensionCaptureSupported(input.extensionVersion ?? "")
+    ? "extension"
+    : "tab";
 }
 
 export function methodLabel(method: CaptureMethod): string {
-  return method === "render"
-    ? "Rendered from frame DOM (demo / same-origin)"
-    : "Browser tab capture (your permission, cropped)";
+  if (method === "render") return "Rendered from frame DOM (demo / same-origin)";
+  if (method === "extension")
+    return "Everywidth extension capture (no screen-share prompt, cropped)";
+  return "Browser tab capture (your permission, cropped)";
 }
 
 export interface SheetCell {

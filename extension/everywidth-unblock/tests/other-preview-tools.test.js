@@ -71,14 +71,14 @@ test("options UI: presets listed, explicit Add button, rows fit list", () => {
   assert.ok(!optionsHtml.includes("responsivedesignchecker.com"));
 });
 
-test("manifest: v0.3.4, no injection into preset sites, no new permissions", () => {
-  assert.strictEqual(manifest.version, "0.3.4");
+test("manifest: v0.3.5, no injection into preset sites, scripting required for capture", () => {
+  assert.strictEqual(manifest.version, "0.3.5");
   const matches = manifest.content_scripts.flatMap((c) => c.matches);
   for (const d of PRESETS)
     assert.ok(!matches.some((m) => m.includes(d)), d);
   assert.deepStrictEqual(manifest.permissions.sort(),
     ["activeTab", "contextMenus", "declarativeNetRequest",
-     "sidePanel", "storage"]);
+     "scripting", "sidePanel", "storage"]);
 });
 
 test("background: rule 2002 carries every preset as initiatorDomain", async () => {

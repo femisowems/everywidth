@@ -1189,11 +1189,270 @@ function activeCaptureSummary() {
   return null;
 }
 
+
+/* ---- web workspace capture (v0.3.5) ----
+   Everywidth page -> content bridge -> here. captureVisibleTab is an
+   extension API, so Chrome shows no screen-share prompt. The request
+   is bound to the sender tab (the Everywidth tab itself), the crop
+   happens here, and only the device frame returns to the page. */
+var webCaptureJobs = {}; /* requestId -> {cancelled, tabId} */
+var lastVisibleCaptureAt = 0;
+
+function ewAllowedWebOrigin(url) {
+  try {
+    var u = new URL(url || "");
+    return u.origin === "https://everywidth.starterdev.com" ||
+      u.origin === "https://everywidth-xi.vercel.app" ||
+      ((u.hostname === "localhost" || u.hostname === "127.0.0.1") &&
+        (u.protocol === "http:" || u.protocol === "https:"));
+  } catch (e) { return false; }
+}
+function webCaptureProgress(job, segment, total, message) {
+  chrome.tabs.sendMessage(job.tabId, {
+    type: "ew-web-capture-progress", requestId: job.requestId,
+    segment: segment, totalSegments: total,
+    percent: total ? Math.round(100 * segment / total) : 45,
+    message: message
+  }, { frameId: 0 }, function () { void chrome.runtime.lastError; });
+}
+function shootWindow(windowId) {
+  var waitMs = Math.max(0, 550 - (Date.now() - lastVisibleCaptureAt));
+  return wait(waitMs).then(function () {
+    lastVisibleCaptureAt = Date.now();
+    return new Promise(function (resolve, reject) {
+      chrome.tabs.captureVisibleTab(windowId, { format: "png" },
+        function (dataUrl) {
+          var err = chrome.runtime.lastError;
+          if (err || !dataUrl) reject(captureError(
+            "Extension capture failed: " + ((err || {}).message || "unknown error")));
+          else resolve(dataUrl);
+        });
+    });
+  });
+}
+function cropBitmap(bitmap, crop) {
+  var canvas = new OffscreenCanvas(crop.w, crop.h);
+  canvas.getContext("2d").drawImage(bitmap,
+    crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+  return canvas;
+}
+function verifyWebTab(job) {
+  if (job.cancelled) {
+    var e = captureError("Capture cancelled."); e.cancelled = true; throw e;
+  }
+  return getTab(job.tabId).then(function (tab) {
+    if (!tab || tab.active === false || tab.windowId !== job.windowId ||
+        tab.url !== job.pageUrl)
+      throw captureError("The Everywidth tab changed during capture, so nothing was saved. Switch back and try again.");
+    return tab;
+  });
+}
+function ewIdentifyFrame(frameName) {
+  return {
+    url: document.URL, name: window.name || "",
+    innerWidth: window.innerWidth, innerHeight: window.innerHeight,
+    isTop: window === window.top,
+    tokenMatch: !!frameName && window.name === frameName
+  };
+}
+function execInFrame(job, frameId, func, args) {
+  return chrome.scripting.executeScript({
+    target: { tabId: job.tabId, frameIds: [frameId] },
+    func: func, args: args || []
+  }).then(function (res) {
+    var out = res && res[0] && res[0].result;
+    if (!out) throw captureError("Could not run inside that device frame.");
+    return out;
+  });
+}
+function findWebFrame(job, msg) {
+  if (!chrome.scripting || !chrome.scripting.executeScript)
+    throw captureError("Full-page extension capture needs the updated Everywidth extension. Reload it, then try again.");
+  return chrome.scripting.executeScript({
+    target: { tabId: job.tabId, allFrames: true },
+    func: ewIdentifyFrame, args: [msg.frameName || ""]
+  }).then(function (results) {
+    var frames = (results || []).filter(function (r) {
+      return r && r.result && !r.result.isTop;
+    });
+    var exact = frames.filter(function (r) { return r.result.tokenMatch; });
+    if (exact.length === 1) return exact[0].frameId;
+    var matches = frames.filter(function (r) {
+      return r.result.url === msg.targetUrl &&
+        Math.abs(r.result.innerWidth - msg.deviceWidth) <= 2 &&
+        Math.abs(r.result.innerHeight - msg.deviceHeight) <= 2;
+    });
+    if (matches.length === 1) return matches[0].frameId;
+    if (matches.length > 1)
+      throw captureError("Several identical device frames are open, so full page could not tell them apart. Focus this device and try again.");
+    throw captureError("That device frame could not be found. Let it finish loading and try again.");
+  });
+}
+
+function captureWebWorkspace(msg, sender) {
+  var requestId = String(msg.requestId || "");
+  if (!requestId || webCaptureJobs[requestId])
+    return Promise.resolve({ ok: false, error: "A capture is already running." });
+  if (!sender.tab || sender.frameId !== 0 || !ewAllowedWebOrigin(sender.url))
+    return Promise.resolve({ ok: false, error: "Capture is only available from Everywidth." });
+  var verdict = EwCaptureCore.validateWebCapture(msg);
+  if (!verdict.ok) return Promise.resolve({ ok: false, error: verdict.message });
+
+  var job = {
+    requestId: requestId, tabId: sender.tab.id,
+    windowId: sender.tab.windowId, pageUrl: sender.tab.url,
+    cancelled: false
+  };
+  webCaptureJobs[requestId] = job;
+  var restore = null, frameId = null, measure = null;
+
+  var work = verifyWebTab(job).then(function () {
+    if (msg.scope !== "full") {
+      webCaptureProgress(job, 0, 1, "Capturing with the extension…");
+      return shootWindow(job.windowId).then(dataUrlToBitmap)
+        .then(function (bitmap) {
+          var crop = EwCaptureCore.webCropRect(
+            msg.rect, msg.viewport, bitmap.width, bitmap.height);
+          if (!crop) throw captureError("That device frame is not visible. Scroll it into view and try again.");
+          var canvas = cropBitmap(bitmap, crop);
+          return encodeCanvasForSession(canvas).then(function (enc) {
+            return {
+              ok: true, dataUrl: enc.dataUrl, width: canvas.width,
+              height: canvas.height, capturedHeight: msg.deviceHeight,
+              segments: 1, truncated: crop.truncated,
+              notes: [
+                "Captured by Everywidth — Preview & Unblock with captureVisibleTab and cropped to this device in the extension; no screen-share prompt was shown and the rest of the tab was not returned to the page."
+              ].concat(crop.truncated ? [
+                "Part of the device was outside the visible tab; zoom out or focus it and retake for the whole frame."
+              ] : []).concat(enc.reencoded ? [
+                "Re-encoded to keep the capture within browser message limits."
+              ] : [])
+            };
+          });
+        });
+    }
+
+    webCaptureProgress(job, 0, 0, "Measuring full page…");
+    return findWebFrame(job, msg).then(function (foundFrameId) {
+      frameId = foundFrameId;
+      return execInFrame(job, frameId, ewMeasurePage, [requestId]);
+    }).then(function (m) {
+      measure = m;
+      restore = { x: m.scrollX, y: m.scrollY,
+        windowX: m.windowScrollX, windowY: m.windowScrollY };
+      if (m.url !== msg.targetUrl)
+        throw captureError("That frame navigated before capture, so nothing was saved. Capture the new page explicitly.");
+      var cropCss = m.crop || { x: 0, y: 0, w: m.vw, h: m.vh };
+      var workspaceRect = {
+        left: msg.rect.left + cropCss.x * msg.rect.width / Math.max(1, msg.deviceWidth),
+        top: msg.rect.top + cropCss.y * msg.rect.height / Math.max(1, msg.deviceHeight),
+        width: cropCss.w * msg.rect.width / Math.max(1, msg.deviceWidth),
+        height: cropCss.h * msg.rect.height / Math.max(1, msg.deviceHeight)
+      };
+      var offsets = EwCaptureCore.segmentOffsets(
+        Math.min(m.pageHeight, EwCaptureCore.MAX_CSS_HEIGHT), cropCss.h);
+      var truncated = m.pageHeight > EwCaptureCore.MAX_CSS_HEIGHT;
+      if (offsets.length > EwCaptureCore.MAX_SEGMENTS) {
+        offsets = offsets.slice(0, EwCaptureCore.MAX_SEGMENTS);
+        truncated = true;
+      }
+      var covered = Math.min(m.pageHeight,
+        offsets[offsets.length - 1] + cropCss.h);
+      var canvas = null, plan = null, firstCrop = null;
+      var chain = Promise.resolve();
+      offsets.forEach(function (offset, idx) {
+        chain = chain.then(function () {
+          return verifyWebTab(job).then(function () {
+            return execInFrame(job, frameId, ewScrollPage,
+              [requestId, offset, idx > 0]);
+          }).then(function (scrolled) {
+            if (scrolled.url !== msg.targetUrl)
+              throw captureError("That frame navigated during capture, so nothing was saved.");
+            return wait(140);
+          }).then(function () {
+            webCaptureProgress(job, idx, offsets.length,
+              "Capturing full page · segment " + (idx + 1) + " of " + offsets.length + "…");
+            return shootWindow(job.windowId);
+          }).then(dataUrlToBitmap).then(function (bitmap) {
+            var crop = EwCaptureCore.webCropRect(
+              workspaceRect, msg.viewport, bitmap.width, bitmap.height);
+            if (!crop || crop.truncated)
+              throw captureError("Zoom out or focus this device so the whole frame fits, then capture full page again.");
+            if (!canvas) {
+              firstCrop = crop;
+              plan = EwCaptureCore.planCapture({
+                pageHeight: covered, viewportWidth: cropCss.w,
+                viewportHeight: cropCss.h,
+                crop: { x: 0, y: 0, w: cropCss.w, h: cropCss.h },
+                bitmapWidth: crop.w, bitmapHeight: crop.h
+              });
+              canvas = new OffscreenCanvas(plan.canvasWidth, plan.canvasHeight);
+            }
+            var dest = EwCaptureCore.segmentDest(plan, offset);
+            canvas.getContext("2d").drawImage(bitmap,
+              crop.x, crop.y, crop.w, crop.h,
+              dest.x, dest.y, dest.w, dest.h);
+            webCaptureProgress(job, idx + 1, offsets.length,
+              "Capturing full page · segment " + (idx + 1) + " of " + offsets.length + "…");
+          });
+        });
+      });
+      return chain.then(function () {
+        return verifyWebTab(job).then(function () {
+          return encodeCanvasForSession(canvas).then(function (enc) {
+            return {
+              ok: true, dataUrl: enc.dataUrl, width: canvas.width,
+              height: canvas.height, capturedHeight: covered,
+              segments: offsets.length, truncated: truncated,
+              notes: [
+                "Full page captured by Everywidth — Preview & Unblock: the extension scrolled this exact device frame, photographed each segment with captureVisibleTab, cropped in the extension and stitched locally. No screen-share prompt was shown; scroll position was restored."
+              ].concat(truncated ? [
+                "Stopped at the safety cap; captured " + covered + " of " + m.pageHeight + " CSS px."
+              ] : []).concat(plan && plan.downscaled ? [
+                "Downscaled to fit browser canvas limits; the whole covered page is included."
+              ] : []).concat(enc.reencoded ? [
+                "Re-encoded to keep the capture within browser message limits."
+              ] : [])
+            };
+          });
+        });
+      });
+    });
+  });
+
+  return work.catch(function (err) {
+    return {
+      ok: false, cancelled: !!(job.cancelled || (err && err.cancelled)),
+      error: err && err.message ? err.message : String(err)
+    };
+  }).then(function (result) {
+    var finish = function () {
+      delete webCaptureJobs[requestId];
+      return result;
+    };
+    if (frameId === null || !restore || !chrome.scripting) return finish();
+    return execInFrame(job, frameId, ewRestorePage,
+      [requestId, restore.x, restore.y, restore.windowX, restore.windowY])
+      .catch(function () {}).then(finish);
+  });
+}
+
 /* ---- messages from popup / preview / side panel / injected sync ---- */
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   if (!msg) return;
   if (msg.type === "ew-open-preview") { openPreview(msg.url, msg.sourceTabId); return; }
   if (msg.type === "ew-scope-refresh") { refreshSessionRules(); return; }
+  if (msg.type === "ew-web-capture") {
+    captureWebWorkspace(msg, sender).then(sendResponse);
+    return true;
+  }
+  if (msg.type === "ew-web-capture-cancel") {
+    var webJob = webCaptureJobs[String(msg.requestId || "")];
+    if (webJob && sender.tab && webJob.tabId === sender.tab.id)
+      webJob.cancelled = true;
+    sendResponse({ ok: !!webJob });
+    return true;
+  }
   if (msg.type === "ew-capture-visible") { captureVisibleBound(msg); return; }
   if (msg.type === "ew-capture-fullpage") { captureFullPageBound(msg); return; }
   if (msg.type === "ew-capture-cancel") {
@@ -1317,5 +1576,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     sendResponse(answer);
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.4" }); return true; }
+  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.5" }); return true; }
 });

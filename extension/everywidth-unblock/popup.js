@@ -191,7 +191,7 @@
          in the side panel / workspace and is persisted. */
       chrome.permissions.request({ permissions: ["scripting"] }, function (granted) {
         if (!granted) {
-          say("Scroll together needs the optional scripting permission to mirror scroll. Everything else works without it.");
+          say("Scroll together needs the scripting permission to mirror scroll. Everything else works without it.");
           return;
         }
         ewSaveSettings({ scrollTogether: true }, function () {

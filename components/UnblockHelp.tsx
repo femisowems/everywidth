@@ -45,37 +45,37 @@ const FEATURES: [string, string, string][] = [
   [
     "1 · Preview current tab at every width",
     "Popup, right-click page/link (“Preview this page/link at every width”) and Alt+Shift+E open the standalone workspace (preview.html) with exact-viewport frames for the current tab or any pasted URL. No Everywidth tab needed — this is the standalone core.",
-    "In zip v0.3.0, carried in v0.3.4",
+    "In zip v0.3.0, carried in v0.3.5",
   ],
   [
     "2 · Side panel quick check",
     "Alt+Shift+W opens a panel beside the real tab: 360/393/768/1024/1280 widths, follows tab switches (pausable), reload, screenshot, jump to the full workspace. Scope drops when the panel closes.",
-    "In zip v0.3.0, carried in v0.3.4",
+    "In zip v0.3.0, carried in v0.3.5",
   ],
   [
     "3 · Presets, custom widths & breakpoint sweep",
     "Core trio / Launch check / Mobile only / Tablet + desktop / Breakpoint edges, custom 240–2560px frames, rotate, remove — plus a 320→1920 sweep slider with play and pin-this-width, mirroring the web workspace.",
-    "In zip v0.3.0, carried in v0.3.4",
+    "In zip v0.3.0, carried in v0.3.5",
   ],
   [
     "4 · Sync scroll",
-    "Mirrors scroll position across frames via a relay in the background worker. It asks for the optional scripting permission on the click that enables it — decline and everything else still works. Best-effort: some sites refuse injection.",
+    "Mirrors scroll position across frames via a relay in the background worker. Scripting is included in v0.3.5 so Scroll together and full-page capture can scroll the exact frame. Best-effort: some sites refuse injection.",
     "In zip · optional permission",
   ],
   [
     "5 · Screenshots — visible + full-page",
-    "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch of the current tab (optional scripting, 60-segment / 30,000px caps, scroll restored, sticky elements may repeat, DRM never appears). Download PNG or copy image; captures live in session storage only.",
-    "In zip v0.3.0, carried in v0.3.4",
+    "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch. In Everywidth, v0.3.5 captures a device silently — no screen-share prompt — and crops in the extension; full page scrolls that exact frame and restores scroll. Download PNG or copy image.",
+    "In zip v0.3.0, carried in v0.3.5",
   ],
   [
     "6 · Privacy pack — same-profile session controls",
     "Session warning badge (known account sites + opt-in cookie-presence check, values never read), cookie-free preview frames, per-site allowlist, Incognito preview, clear site data (confirmed, profile-wide), and a profile-wide third-party-cookie toggle. Details below — this answers “why am I logged into Google in the MacBook frame?”",
-    "In zip v0.3.0, carried in v0.3.4",
+    "In zip v0.3.0, carried in v0.3.5",
   ],
   [
     "7 · Share/export + settings & privacy centre",
     "Copy a web-app link with the same URL/widths, copy a Markdown QA checklist, export setup/settings JSON. Options page: default preset, theme, unblock on/off, opt-in recents (off by default, local only), clear stored data, permissions justified in plain language.",
-    "In zip v0.3.0, carried in v0.3.4",
+    "In zip v0.3.0, carried in v0.3.5",
   ],
 ];
 
@@ -126,7 +126,7 @@ export function UnblockHelp() {
     <>
       <section className="unblock-install" id="install" aria-labelledby="unblock-help-title">
         <h2 id="unblock-help-title">
-          Everywidth — Preview &amp; Unblock v0.3.4 (standalone) — install once, then it
+          Everywidth — Preview &amp; Unblock v0.3.5 (standalone) — install once, then it
           just works
         </h2>
         <p role="status">
@@ -137,7 +137,9 @@ export function UnblockHelp() {
                 done.
               </b>{" "}
               Blocked sites load live automatically; the workspace just shows a small
-              “Unblock on” pill.
+              “Unblock on” pill. With v0.3.5+, device Capture is silent too — no
+              screen-share prompt. Older versions still unblock, but Capture asks
+              Chrome to share the tab until you update.
             </>
           ) : (
             <>
@@ -170,15 +172,15 @@ export function UnblockHelp() {
         </ol>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.5 (.zip)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.4"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.5"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.4 ↗
+            GitHub Release v0.3.5 ↗
           </a>
           <button type="button" className="btn ghost small" onClick={checkAgain}>
             Check again
@@ -198,8 +200,10 @@ export function UnblockHelp() {
           checks, DRM, mobile browsers). None of that needs to be on screen every time:
           the handshake now proves it silently, and the explanations live here in Help.
           The only confirmations left are the ones Chrome itself requires — installing
-          the extension and granting its permission — plus the tab-share prompt if you
-          choose guided capture. Without the extension, a small <b>Why?</b> button
+          the extension and granting its permission. Capture used the tab-share
+          prompt because a web page cannot screenshot a cross-origin frame; v0.3.5
+          moves that job into the extension, so the prompt is gone when it is
+          detected. Guided capture remains the no-extension fallback. Without the extension, a small <b>Why?</b> button
           explains a blocked site instead of a popup interrupting you.
         </p>
         <p>
@@ -231,10 +235,10 @@ export function UnblockHelp() {
       </section>
 
       <article className="standalone" id="standalone-extension">
-        <span className="pill ok">Standalone v0.3.4 · in the zip now</span>
+        <span className="pill ok">Standalone v0.3.5 · in the zip now</span>
         <h3>Making the plugin standalone — what it took, and 7 new features</h3>
         <p className="sub">
-          <b>Short answer: yes, and v0.3.4 in the download above already is
+          <b>Short answer: yes, and v0.3.5 in the download above already is
           standalone.</b> v0.2.0 was a companion: it only stripped framing headers for
           frames this web page created, so without an Everywidth tab it did nothing.
           Standalone needed three things the companion never had: <b>its own surfaces</b>{" "}
@@ -330,7 +334,7 @@ export function UnblockHelp() {
         </p>
 
         <h4 className="standalone-subhead">
-          The 7 new features — implemented in v0.3.0, carried in the v0.3.4 zip
+          The 7 new features — implemented in v0.3.0, carried in the v0.3.5 zip
         </h4>
         <ol className="fix-list">
           {FEATURES.map(([title, body, status]) => (
@@ -432,8 +436,8 @@ export function UnblockHelp() {
                   <td>Quick-check panel; settings (local) + capture (session).</td>
                 </tr>
                 <tr>
-                  <td><span className="mono">scripting</span> (optional)</td>
-                  <td>Only on request: sync scroll + full-page capture scrolling.</td>
+                  <td><span className="mono">scripting</span></td>
+                  <td>Scroll together, sync scroll, and full-page capture scrolling the exact frame/tab.</td>
                 </tr>
                 <tr>
                   <td><span className="mono">cookies</span> · <span className="mono">browsingData</span> · <span className="mono">privacy</span> (optional)</td>
@@ -492,7 +496,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.5 (.zip)
           </button>
           {docButtons}
         </div>
@@ -507,7 +511,7 @@ export function UnblockHelp() {
       </article>
 
       <article className="standalone" id="other-preview-tools">
-        <span className="pill ok">Top presets in v0.3.4 · opt-in · quiet, not hidden</span>
+        <span className="pill ok">Top presets since v0.3.4 · opt-in · quiet, not hidden</span>
         <h3>Use Unblock with Screenfly, responsivetesttool.com — or any preview tool — quietly</h3>
         <p className="sub">
           <b>Yes — generically, and only when you enable it.</b> Extension Settings
@@ -532,7 +536,7 @@ export function UnblockHelp() {
         </p>
         <ol>
           <li>
-            Install/update the v0.3.4 zip above (replace the unpacked folder, then
+            Install/update the v0.3.5 zip above (replace the unpacked folder, then
             reload it at <span className="mono">chrome://extensions</span> — settings
             survive).
           </li>
@@ -621,15 +625,15 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.5 (.zip)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.4"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.5"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.4 ↗
+            GitHub Release v0.3.5 ↗
           </a>
           {docButtons}
         </div>

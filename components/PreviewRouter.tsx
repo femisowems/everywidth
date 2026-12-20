@@ -414,7 +414,7 @@ export function PreviewRouter() {
               <>
                 <p>
                   <b>Extension unblock.</b> A standalone install — no Everywidth tab
-                  needed. <b>Everywidth — Preview &amp; Unblock</b> (MV3, v0.3.4) previews
+                  needed. <b>Everywidth — Preview &amp; Unblock</b> (MV3, v0.3.5) previews
                   any tab at every width (toolbar / right-click / Alt+Shift+E) and removes{" "}
                   <span className="mono">X-Frame-Options</span> / CSP framing rules locally
                   for <b>any http/https site</b> framed by Everywidth (its own workspace/side panel or this web app) —
@@ -429,7 +429,7 @@ export function PreviewRouter() {
                     className="btn small"
                     onClick={() => downloadExtensionZip()}
                   >
-                    ⬇ Download Everywidth — Preview &amp; Unblock v0.3.4 (.zip)
+                    ⬇ Download Everywidth — Preview &amp; Unblock v0.3.5 (.zip)
                   </button>
                   <button type="button" className="btn ghost small" onClick={checkExtension}>
                     Check again

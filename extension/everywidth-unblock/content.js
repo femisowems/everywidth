@@ -1,18 +1,76 @@
-/* Everywidth — presence handshake for the Everywidth web app.
+/* Everywidth — presence + capture bridge for the Everywidth web app.
    Runs only on Everywidth pages (see manifest matches). Announces the
-   version only; reads no page content. Standalone surfaces (popup,
-   side panel, preview workspace) do not need this script. This script
-   is deliberately NOT injected into other preview tools the user
-   enables (top presets prefilled): unblocking there is a
-   declarativeNetRequest header rule only — no DOM, UI or handshake. */
+   version/capabilities and relays bound capture requests from that
+   page to the service worker. The worker crops in the extension, so
+   only the requested device frame returns to the page. Standalone
+   surfaces (popup, side panel, preview workspace) do not need this
+   script. It is deliberately NOT injected into other preview tools
+   the user enables: unblocking there is a declarativeNetRequest
+   header rule only — no DOM, UI or handshake. */
 (function () {
-  var VERSION = "0.3.4";
+  var VERSION = "0.3.5";
+  var CAPABILITIES = ["capture-visible", "capture-fullpage"];
   function announce() {
     document.documentElement.dataset.everywidthUnblock = VERSION;
-    window.postMessage({ type: "everywidth-unblock:ready", version: VERSION }, "*");
+    window.postMessage({
+      type: "everywidth-unblock:ready",
+      version: VERSION,
+      capabilities: CAPABILITIES
+    }, window.location.origin);
   }
+  function post(type, payload) {
+    var msg = { type: type };
+    Object.keys(payload || {}).forEach(function (key) { msg[key] = payload[key]; });
+    window.postMessage(msg, window.location.origin);
+  }
+  chrome.runtime.onMessage.addListener(function (msg) {
+    if (!msg || msg.type !== "ew-web-capture-progress") return;
+    post("everywidth-unblock:capture-progress", {
+      requestId: msg.requestId,
+      segment: msg.segment,
+      totalSegments: msg.totalSegments,
+      percent: msg.percent,
+      message: msg.message
+    });
+  });
   window.addEventListener("message", function (e) {
-    if (e.source === window && e.data && e.data.type === "everywidth-unblock:ping") announce();
+    if (e.source !== window || e.origin !== window.location.origin) return;
+    var data = e.data || {};
+    if (data.type === "everywidth-unblock:ping") { announce(); return; }
+    if (data.type === "everywidth-unblock:capture-cancel") {
+      chrome.runtime.sendMessage({
+        type: "ew-web-capture-cancel",
+        requestId: String(data.requestId || "")
+      }, function () { void chrome.runtime.lastError; });
+      return;
+    }
+    if (data.type !== "everywidth-unblock:capture") return;
+    var requestId = String(data.requestId || "");
+    chrome.runtime.sendMessage({
+      type: "ew-web-capture",
+      requestId: requestId,
+      scope: data.scope === "full" ? "full" : "visible",
+      rect: data.rect,
+      viewport: data.viewport,
+      targetUrl: String(data.targetUrl || ""),
+      deviceWidth: Number(data.deviceWidth) || 0,
+      deviceHeight: Number(data.deviceHeight) || 0,
+      frameName: String(data.frameName || "")
+    }, function (response) {
+      var err = chrome.runtime.lastError;
+      if (err || !response) {
+        post("everywidth-unblock:capture-result", {
+          requestId: requestId,
+          ok: false,
+          error: "The Everywidth extension did not answer. Reload the " +
+            "extension and this tab, then try again."
+        });
+        return;
+      }
+      response.type = "everywidth-unblock:capture-result";
+      response.requestId = requestId;
+      post(response.type, response);
+    });
   });
   announce();
 })();

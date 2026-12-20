@@ -1,5 +1,22 @@
 # Everywidth — Preview & Unblock extension changelog
 
+## v0.3.5 — Dec 20, 2026 (silent Everywidth device capture)
+
+- **No screen-share prompt in Everywidth.** The content bridge on
+  Everywidth origins relays one bound Capture request to the worker.
+  Visible capture uses `chrome.tabs.captureVisibleTab`, crops to the
+  exact device in the worker, and returns only that crop to the page.
+- **Full page auto-scrolls the exact frame.** The worker identifies the
+  frame, measures/scrolls it (inner scrollers included), captures at
+  Chrome's rate limit, hides sticky/fixed chrome after segment 1,
+  stitches/downscales rather than crops, restores scroll, and reports
+  progress/cancel. Tab/frame navigation aborts instead of capturing
+  the wrong site. The whole device must fit in the visible tab.
+- **Permission change:** `scripting` moves from optional to required
+  for full-page frame scrolling and Scroll together. `cookies`,
+  `browsingData` and `privacy` remain optional/click-only. No debugger
+  permission, no screen-share API, no analytics or network calls.
+
 ## v0.3.4 — Dec 17, 2026 (top preview-tool presets)
 
 - **Other preview tools gets top presets, still opt-in and off by

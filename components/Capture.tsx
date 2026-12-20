@@ -14,7 +14,6 @@ import {
 } from "react";
 import {
   CaptureCancelledError,
-  accessibleFrameElementCount,
   accessibleFramePageHeight,
   appendSegmentCanvas,
   canvasFilename,
@@ -50,8 +49,10 @@ import {
   type CaptureFormat,
   type CaptureMetadata,
   type CaptureScope,
+  type CaptureMethod,
   type PdfMode,
 } from "@/lib/capture";
+import { captureWithExtension } from "@/lib/extension-capture";
 import { frameDims } from "@/lib/devices";
 import {
   autoMockupTemplate,
@@ -82,9 +83,9 @@ import { useToasts } from "./Toasts";
  * with the result preview, so both surfaces always agree.
  *
  * Method honesty (see lib/capture.ts): demo/same-origin frames render
- * directly; cross-origin sites go through the browser's tab-capture
- * permission picker and are cropped — a web page cannot silently
- * screenshot another site, and this UI never claims otherwise.
+ * directly; with Everywidth — Preview & Unblock v0.3.5+ the extension
+ * captures silently and crops in the worker; otherwise cross-origin
+ * sites use the browser's tab-capture permission picker.
  */
 
 export interface CaptureTarget {
@@ -340,6 +341,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       mode: store.mode,
       url: store.url,
       pageOrigin: window.location.origin,
+      extensionDetected: store.extensionDetected,
+      extensionVersion: store.extensionVersion,
     });
   };
 
@@ -362,7 +365,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     };
   };
 
-  const subtitle = (date: Date, methodKind: "render" | "tab") => {
+  const subtitle = (date: Date, methodKind: CaptureMethod) => {
     const store = useEverywidthStore.getState();
     return `${previewLabel(store.mode, store.url)} · ${date.toLocaleString()} · ${methodLabel(methodKind)}`;
   };
@@ -405,6 +408,28 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       const rendered = await renderIframeToCanvas(input.target.iframe, input.w, input.h);
       canvas = rendered.canvas;
       notes = rendered.notes;
+    } else if (methodKind === "extension") {
+      const element = input.target?.viewportEl;
+      if (!element) throw new Error("That frame is not on the canvas.");
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+      await nextPaint();
+      await new Promise((resolve) => window.setTimeout(resolve, 90));
+      document.body.classList.add("grabbing");
+      try {
+        const captured = await captureWithExtension({
+          scope: "visible",
+          element,
+          iframe: input.target?.iframe ?? null,
+          targetUrl: store.url,
+          deviceWidth: input.w,
+          deviceHeight: input.h,
+          shouldCancel: () => cancelRef.current.cancelled,
+        });
+        canvas = captured.canvas;
+        notes = captured.notes;
+      } finally {
+        document.body.classList.remove("grabbing");
+      }
     } else {
       const element = input.target?.viewportEl;
       if (!element) throw new Error("That frame is not on the canvas.");
@@ -719,11 +744,48 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       canvas = result.canvas;
       notes = result.notes;
       capturedHeight = result.capturedHeight;
+    } else if (
+      methodKind === "extension" &&
+      !(store.mode === "url" && effectiveRouterMode(
+        store.routerMode, store.mode, store.routerVerdict.status,
+        store.extensionDetected) === "screenshot")
+    ) {
+      const element = input.target?.viewportEl;
+      if (!element) throw new Error("That frame is not on the canvas.");
+      element.scrollIntoView({ block: "center", behavior: "instant" });
+      await nextPaint();
+      await new Promise((resolve) => window.setTimeout(resolve, 90));
+      document.body.classList.add("grabbing");
+      try {
+        const captured = await captureWithExtension({
+          scope: "full",
+          element,
+          iframe: input.target?.iframe ?? null,
+          targetUrl: store.url,
+          deviceWidth: input.w,
+          deviceHeight: input.h,
+          shouldCancel: () => cancelRef.current.cancelled,
+          onProgress: (p) => setProgress({
+            title: `Full page — ${input.name}`,
+            segment: p.segment,
+            totalSegments: p.totalSegments,
+            percent: p.percent,
+            message: p.message,
+            guided: false,
+          }),
+        });
+        canvas = captured.canvas;
+        notes = captured.notes;
+        capturedHeight = captured.capturedHeight;
+      } finally {
+        document.body.classList.remove("grabbing");
+      }
     } else {
       const effectiveMode = effectiveRouterMode(
         store.routerMode,
         store.mode,
         store.routerVerdict.status,
+        store.extensionDetected,
       );
       if (store.mode === "url" && effectiveMode === "proxy") {
         throw new Error(
@@ -900,8 +962,12 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
             ? "Saving the labelled paused placeholder…"
             : effectiveMode === "screenshot" && store.mode === "url"
               ? "Chrome will ask to share a tab — pick the original site's tab. Sharing stops when you finish or cancel; cancelling the prompt captures nothing."
-              : methodKind === "tab"
+              : methodKind === "extension"
                 ? scope === "full"
+                  ? `Extension is scrolling ${device.name} and stitching — no screen-share prompt.`
+                  : `Capturing ${device.name} with the extension — no screen-share prompt.`
+                : methodKind === "tab"
+                  ? scope === "full"
                   ? `Chrome asks once — Allow this tab, scroll ${device.name} segment by segment, sharing stops when you finish.`
                   : `Chrome asks once — Allow this tab, Everywidth crops to ${device.name}, sharing stops.`
                 : scope === "full"
@@ -956,7 +1022,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
             scope,
             anchor,
             methodKind === "tab"
-              ? "Cancelled — nothing was captured or downloaded. Chrome asks permission every time for cross-origin sites (no web page can bypass it); choose again to retry, or Open original and screenshot there."
+              ? "Cancelled — nothing was captured or downloaded. Chrome asks permission every time without the Everywidth extension; choose again to retry, or update Everywidth — Preview & Unblock for silent capture."
               : "Cancelled — nothing was captured or downloaded. Choose again to retry.",
           ),
       },
@@ -990,7 +1056,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Full-page capture for every frame needs rendered frames (demo / same-origin). For a cross-origin site, use guided full-page capture one frame at a time.",
+        "Full-page capture for every frame needs rendered frames or Everywidth — Preview & Unblock v0.3.5+. Without it, use guided full-page capture one frame at a time.",
       );
       setStatus("Full-page all-frames unavailable for cross-origin sites; guided per-frame capture is available.");
       return;
@@ -1065,11 +1131,21 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           shell.scrollIntoView({ block: "start", behavior: "auto" });
           await nextPaint();
           await new Promise((resolve) => window.setTimeout(resolve, 90));
-          const captured = await captureTabRegion(shell);
+          document.body.classList.add("grabbing");
+          const captured = methodKind === "extension"
+            ? await captureWithExtension({
+                scope: "visible", element: shell, iframe: null,
+                targetUrl: store.url, deviceWidth: shell.clientWidth,
+                deviceHeight: shell.clientHeight,
+                shouldCancel: () => cancelRef.current.cancelled,
+              }).finally(() => document.body.classList.remove("grabbing"))
+            : await captureTabRegion(shell);
           canvas = captured.canvas;
           notes = [
             ...captured.notes,
-            "Cross-origin canvas capture is the visible tab area cropped to the canvas — frames below the fold are not in the image. Zoom out, or capture frames individually.",
+            methodKind === "extension"
+              ? "Extension canvas capture is the visible workspace cropped in the extension — frames below the fold are not in the image. Zoom out, or capture frames individually."
+              : "Cross-origin canvas capture is the visible tab area cropped to the canvas — frames below the fold are not in the image. Zoom out, or capture frames individually.",
           ];
         }
         if (labelled) {
@@ -1103,7 +1179,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "A contact sheet needs each frame rendered, which browsers only allow for the demo / same-origin pages. Capturing the visible canvas instead — or capture cross-origin frames one by one.",
+        "A contact sheet needs rendered frames or Everywidth — Preview & Unblock v0.3.5+. Capturing the visible canvas instead — or capture cross-origin frames one by one.",
       );
       captureCanvas();
       return;
@@ -1112,7 +1188,23 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       "contact sheet",
       async () => {
         const date = new Date();
-        const rendered = await renderAllFrames(date);
+        const methodKind = method();
+        const rendered = methodKind === "extension"
+          ? await Promise.all([]).then(async () => {
+              const entries = [];
+              for (const frame of store.frames) {
+                const { w, h, device } = frameDims(frame, store.landscape);
+                const item = await produceFrameItem({
+                  name: device.name, w, h, paused: Boolean(frame.paused),
+                  target: targetsRef.current.get(frame.uid), date,
+                });
+                entries.push({ name: device.name, w, h, canvas: item.canvas,
+                  notes: item.metadata.notes,
+                  target: targetsRef.current.get(frame.uid) });
+              }
+              return entries;
+            })
+          : await renderAllFrames(date);
         let canvas = composeContactSheet(
           rendered.map((item) => ({
             canvas: item.canvas,
@@ -1124,7 +1216,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         if (labelled) {
           canvas = composeLabelled(canvas, {
             title: `Everywidth — all ${rendered.length} frames`,
-            subtitle: subtitle(date, "render"),
+            subtitle: subtitle(date, methodKind),
             viewportW: null,
           });
         }
@@ -1134,7 +1226,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           viewport: null,
           url: previewLabel(store.mode, store.url),
           timestamp: date.toISOString(),
-          method: "render",
+          method: methodKind,
           labelled,
           notes: rendered.flatMap((entry) => entry.notes),
         });
@@ -1152,7 +1244,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Individual images for a cross-origin site need one tab-capture permission per frame — use each frame's Capture button. The demo / same-origin pages capture all at once.",
+        "Individual images for a cross-origin site need Everywidth — Preview & Unblock v0.3.5+ for silent capture, or one tab-capture permission per frame. Use each frame's Capture button.",
       );
       setStatus("Individual capture unavailable for cross-origin sites without per-frame permission.");
       return;
@@ -1377,6 +1469,7 @@ function DeviceCaptureSheet({
   const routerMode = useEverywidthStore((s) => s.routerMode);
   const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
   const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const extensionVersion = useEverywidthStore((s) => s.extensionVersion);
   const frame = frames.find((f) => f.uid === sheet.uid);
   const dims = frame
     ? frameDims(frame, landscape)
@@ -1385,7 +1478,8 @@ function DeviceCaptureSheet({
   const methodKind =
     typeof window === "undefined"
       ? "render"
-      : decideCaptureMethod({ mode, url, pageOrigin: window.location.origin });
+      : decideCaptureMethod({ mode, url, pageOrigin: window.location.origin,
+          extensionDetected, extensionVersion });
   const effectiveMode = effectiveRouterMode(
     routerMode,
     mode,
@@ -1429,74 +1523,6 @@ function DeviceCaptureSheet({
   const closeRef = useRef<HTMLButtonElement>(null);
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [thumb, setThumb] = useState<{ src: string | null; message: string }>({
-    src: null,
-    message: "Preparing preview…",
-  });
-
-  useEffect(() => {
-    setOptionsOpen(false);
-    openedAtRef.current = Date.now();
-  }, [sheet.focusToken]);
-
-  useEffect(() => {
-    if (!frame) onClose(false);
-  }, [frame, onClose]);
-
-  // Preview thumbnail: rendered frames only. Cross-origin, paused,
-  // placeholder and very large pages get an honest schematic instead
-  // of a fake peek — and opening the sheet never waits on a render.
-  useEffect(() => {
-    let cancelled = false;
-    const schematic = (message: string) => {
-      if (!cancelled) setThumb({ src: null, message });
-    };
-    if (!frame) return;
-    if (frame.paused) {
-      schematic("Paused — resume to preview and capture the page itself.");
-      return;
-    }
-    if (mode === "url" && effectiveMode === "proxy") {
-      schematic("Proxy is gated off — there is no live page in this frame to preview.");
-      return;
-    }
-    if (mode === "url" && effectiveMode === "screenshot") {
-      schematic("Placeholder frame — the image comes from the original tab you share.");
-      return;
-    }
-    if (methodKind !== "render" || !target?.iframe) {
-      schematic(
-        tabCaptureSupported()
-          ? "No preview peek cross-origin — the image appears after you share this tab."
-          : "No preview available in this browser for a cross-origin site.",
-      );
-      return;
-    }
-    const elementCount = accessibleFrameElementCount(target.iframe);
-    if (elementCount !== null && elementCount > 2500) {
-      schematic("Large page — preview skipped so the sheet stays fast. Capture still works.");
-      return;
-    }
-    schematic("Preparing preview…");
-    renderIframeToCanvas(target.iframe, w, h, {
-      scale: Math.min(1, 380 / Math.max(1, w)),
-    })
-      .then((result) => {
-        if (!cancelled) {
-          setThumb({ src: result.canvas.toDataURL("image/jpeg", 0.85), message: "" });
-        }
-      })
-      .catch(() => {
-        schematic(
-          "Preview could not be rendered — capture will report why if it fails too.",
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sheet.uid, frame?.paused, frame?.reloadKey, methodKind, effectiveMode, mode, w, h]);
-
   const position = useCallback(() => {
     const el = sheetRef.current;
     if (!el) return;
@@ -1532,7 +1558,7 @@ function DeviceCaptureSheet({
     position();
     const raf = requestAnimationFrame(position);
     return () => cancelAnimationFrame(raf);
-  }, [position, sheet.scope, optionsOpen, thumb.src]);
+  }, [position, sheet.scope, optionsOpen]);
 
   // Focus the recommended choice on open/reopen (not on hover scope
   // changes, which would fight the pointer).
@@ -1654,34 +1680,29 @@ function DeviceCaptureSheet({
           line: <><b>Can&apos;t capture here</b> — this browser has no tab capture. Open the original, or try desktop Chrome/Edge.</>,
           why: <>Cross-origin sites cannot be screenshotted silently by any web page, and this browser (common on mobile) offers no tab-capture API. Alternatives: your device screenshot on the original, desktop Chrome/Edge, or the demo / a same-origin page, which renders directly with no prompt.</>,
         };
+      case "extension-full":
+        return { line: <><b>Extension capture</b> — silent, no screen-share prompt.</> };
+      case "extension-visible":
+        return { line: <><b>Extension capture</b> — silent, no screen-share prompt.</> };
       case "render-full":
-        return { line: <><b>Exact render</b> — auto-scrolls and stitches one tall image, scroll restored.</> };
+        return { line: <><b>Exact render</b> — no permission prompt.</> };
       case "render-visible":
-        return { line: <><b>Exact render</b> at this device&apos;s size, as it looks now.</> };
+        return { line: <><b>Exact render</b> — no permission prompt.</> };
       case "tab-full":
         return {
           line: <><b>Chrome asks once</b> — <b>Allow</b> this tab, scroll screen by screen, Everywidth crops to this device and stops.</>,
-          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: Open original and screenshot there, or capture the demo / a same-origin page with no prompt.</>,
+          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: update Everywidth — Preview & Unblock to v0.3.5+ for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
         };
       default:
         return {
           line: <><b>Chrome asks once</b> — <b>Allow</b> this tab, Everywidth crops to this device, sharing stops.</>,
-          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: Open original and screenshot there, or capture the demo / a same-origin page with no prompt.</>,
+          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: update Everywidth — Preview & Unblock to v0.3.5+ for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
         };
     }
   })();
 
-  const visibleHint =
-    plan.note === "screenshot"
-      ? "Placeholder — not the live site\nGuided full page instead"
-      : frame.paused
-        ? `Placeholder while paused\n${visibleEstimate.label}`
-        : `${w} × ${h} now\n${visibleEstimate.label}`;
-  const fullHint = frame.paused
-    ? `Placeholder while paused\n${fullEstimate.label}`
-    : methodKind === "render"
-      ? `${fullHeight ? `≈ ${w} × ${fullHeight} CSS px, auto-stitched` : "Auto-scroll + stitch"}\n${fullEstimate.label}`
-      : `${plan.note === "screenshot" ? "You scroll the original tab, Everywidth stitches" : "You scroll, Everywidth stitches"}\n${fullEstimate.label}`;
+  const visibleHint = plan.note === "screenshot" ? "Placeholder — not the live site" : "What you see now";
+  const fullHint = methodKind === "render" || methodKind === "extension" ? "Auto-scroll + stitch" : "Guided scroll + stitch";
 
   const choiceClass = (scope: CaptureScope) =>
     `dc-choice${sheet.scope === scope ? " primary" : ""}${
@@ -1703,13 +1724,8 @@ function DeviceCaptureSheet({
     >
       <div className="dc-head">
         <div>
-          <h2 id="device-capture-title">Capture — {device.name}</h2>
-          <p>
-            {w} × {h} CSS px · DPR {device.dpr}
-          </p>
-          <span className={`pill ${plan.tone}`} role="status">
-            {plan.status}
-          </span>
+          <h2 id="device-capture-title">{device.name}</h2>
+          <p>{w} × {h}</p>
         </div>
         <button
           type="button"
@@ -1720,29 +1736,6 @@ function DeviceCaptureSheet({
         >
           ✕
         </button>
-      </div>
-
-      <div className="dc-thumb" aria-live="polite">
-        {thumb.src ? (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={thumb.src}
-              alt={`Preview of ${device.name} frame as it looks now`}
-            />
-            <span className="dc-thumb-chip">
-              {w} × {h} CSS px
-            </span>
-          </>
-        ) : (
-          <div className="dc-schematic">
-            <b>{device.name}</b>
-            <span className="dc-dims">
-              {w} × {h} CSS px
-            </span>
-            <span>{thumb.message}</span>
-          </div>
-        )}
       </div>
 
       {sheet.error && (
@@ -1922,40 +1915,13 @@ function DeviceCaptureSheet({
         </div>
       </details>
 
-      <div className="dc-secondary">
-        {frame.paused && (
-          <button type="button" className="btn" onClick={onResume}>
-            Resume frame
-          </button>
-        )}
-        {plan.note === "proxy" && (
-          <button type="button" className="btn" onClick={onUseScreenshot}>
-            Use Screenshot instead
-          </button>
-        )}
-        {mode === "url" && url && (
-          <a
-            className={
-              plan.tone === "bad" || plan.note === "screenshot"
-                ? "btn"
-                : "btn ghost"
-            }
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open original ↗
-          </a>
-        )}
-        <span className="dc-spacer" />
-        <button type="button" className="btn ghost" onClick={() => onClose(true)}>
-          Cancel
-        </button>
-      </div>
-      <p className="dc-keys">
-        <kbd>V</kbd> capture visible · <kbd>F</kbd> capture full page ·{" "}
-        <kbd>Esc</kbd> close
-      </p>
+      {(frame.paused || plan.note === "proxy" || plan.tone === "bad") && (
+        <div className="dc-secondary">
+          {frame.paused && <button type="button" className="btn" onClick={onResume}>Resume frame</button>}
+          {plan.note === "proxy" && <button type="button" className="btn" onClick={onUseScreenshot}>Use Screenshot instead</button>}
+          {plan.tone === "bad" && mode === "url" && url && <a className="btn" href={url} target="_blank" rel="noreferrer">Open original ↗</a>}
+        </div>
+      )}
     </section>
   );
 }
@@ -2438,6 +2404,7 @@ export function CaptureMenu() {
   const routerMode = useEverywidthStore((s) => s.routerMode);
   const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
   const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const extensionVersion = useEverywidthStore((s) => s.extensionVersion);
   const frameCount = frames.length;
   const focusedFrame =
     frames.find((f) => f.uid === capture.focusedUid) ?? frames[0];
@@ -2459,7 +2426,8 @@ export function CaptureMenu() {
   const methodKind =
     typeof window === "undefined"
       ? "render"
-      : decideCaptureMethod({ mode, url, pageOrigin: window.location.origin });
+      : decideCaptureMethod({ mode, url, pageOrigin: window.location.origin,
+          extensionDetected, extensionVersion });
 
   const positionMenu = useCallback(() => {
     const button = buttonRef.current;
@@ -2635,7 +2603,7 @@ export function CaptureMenu() {
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureFullPageAll)}>
             Capture full page — all frames
-            <small>One tall image per device (demo / same-origin)</small>
+            <small>One tall image per device</small>
           </button>
           <button type="button" role="menuitem" onClick={() => choose(capture.captureContactSheet)}>
             Capture all frames — contact sheet
@@ -2652,7 +2620,9 @@ export function CaptureMenu() {
                 ? "Proxy mode is gated and no proxy endpoint is run here, so there is no page to capture. Switch to Screenshot mode for guided capture, or Live / Extension for a live frame."
                 : methodKind === "render"
                   ? "Demo / same-origin page: frames render directly at exact CSS viewport size, and full-page capture auto-scrolls, waits for lazy content, and stitches one tall image (sticky headers once, scroll restored). Web fonts may fall back in rendered captures. Downloads: PNG, JPG, WebP or PDF."
-                  : tabCaptureSupported()
+                  : methodKind === "extension"
+                    ? "Extension capture: Everywidth — Preview & Unblock photographs the device frame and crops it in the extension — no screen-share prompt. Full page auto-scrolls the frame and stitches. Downloads: PNG, JPG, WebP or PDF."
+                    : tabCaptureSupported()
                     ? "Cross-origin site: browsers cannot silently screenshot or scroll another site. Your browser will ask permission — choose “This tab” — and Everywidth crops the capture to the frame or canvas. Full page is guided: you scroll the frame one screen at a time and Everywidth stitches each segment. Cancelling the picker cancels the capture."
                     : "Cross-origin site, and this browser has no tab-capture API. Try Chrome/Edge on desktop, or capture the demo / a same-origin page, which renders directly."}
           </p>
