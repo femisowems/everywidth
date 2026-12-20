@@ -11,6 +11,18 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 20, 2026 · Web app",
+    "Device mockup downloads",
+    <>
+      The capture result now offers <b>Plain screenshot | Device mockup</b>: three
+      templates — Phone, Laptop/browser, Tablet/desktop — auto-matched to the captured
+      device, on transparent, deep-plum or light backgrounds. Download the mockup, the
+      plain screenshot, or both as PNG, JPG, WebP or PDF; copy and share follow the tab
+      you are on. Full-page captures show the top screen in the mockup while the plain
+      download keeps the whole page.
+    </>,
+  ],
+  [
     "Dec 18, 2026 · Web app",
     "Per-device capture, one decision",
     <>

@@ -8,6 +8,15 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Device mockup capture downloads**: the capture result now offers
+  **Plain screenshot | Device mockup** — three templates (Phone with
+  Dynamic Island, Laptop/browser with chrome + base, Tablet/desktop),
+  auto-matched to the captured device and switchable, on transparent,
+  deep-plum or light backgrounds. Download the mockup, the plain
+  screenshot, or both (PNG/JPG/WebP/PDF), copy or share either.
+  Full-page captures show the top screen in the mockup; the plain
+  download keeps the whole page.
+
 - **Guided capture, explained before the prompt**: cross-origin
   capture now asks Chrome for this tab only
   (`preferCurrentTab`, `selfBrowserSurface: "include"`,
