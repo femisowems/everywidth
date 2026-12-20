@@ -726,6 +726,12 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
 }
 .mockup-swatch.plum { background: #241a3f; }
 .mockup-swatch.light { background: #f4f2fb; }
+.dc-why { margin-top: -4px; }
+.dc-why > summary {
+  cursor: pointer; font-weight: 700; font-size: 0.85rem; color: var(--muted);
+  padding: 6px 2px; min-height: 36px; display: flex; align-items: center;
+}
+.dc-why p { margin: 2px 0 6px; color: var(--muted); font-size: 0.87rem; line-height: 1.5; }
 .frame-card.is-capturing { outline: 2px solid var(--violet); outline-offset: 2px; border-radius: 14px; }
 .frame-card.is-capturing .ft-capture {
   background: var(--violet); border-color: var(--violet); color: #fff;

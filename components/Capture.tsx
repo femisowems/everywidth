@@ -902,8 +902,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
               ? "Chrome will ask to share a tab — pick the original site's tab. Sharing stops when you finish or cancel; cancelling the prompt captures nothing."
               : methodKind === "tab"
                 ? scope === "full"
-                  ? `Chrome will ask “Allow this site to see this tab?” — choose Allow. Sharing stays on while you scroll ${device.name} segment by segment, and stops when you finish or cancel.`
-                  : `Chrome will ask “Allow this site to see this tab?” — choose Allow and Everywidth crops exactly to ${device.name}, then stops sharing immediately. Cancelling captures nothing.`
+                  ? `Chrome asks once — Allow this tab, scroll ${device.name} segment by segment, sharing stops when you finish.`
+                  : `Chrome asks once — Allow this tab, Everywidth crops to ${device.name}, sharing stops.`
                 : scope === "full"
                   ? "Auto-scrolling and stitching…"
                   : "Rendering this frame…",
@@ -1216,7 +1216,6 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           exportSettings={exportSettings}
           onExportSettingsChange={updateExportSettings}
           labelled={labelled}
-          tabPromptSeen={tabPromptSeen}
           onLabelledChange={setLabelled}
           onScopeChange={setSheetScope}
           onFilenameChange={(filename) =>
@@ -1350,7 +1349,6 @@ function DeviceCaptureSheet({
   exportSettings,
   onExportSettingsChange,
   labelled,
-  tabPromptSeen,
   onLabelledChange,
   onScopeChange,
   onFilenameChange,
@@ -1364,7 +1362,6 @@ function DeviceCaptureSheet({
   exportSettings: CaptureExportSettings;
   onExportSettingsChange: (patch: Partial<CaptureExportSettings>) => void;
   labelled: boolean;
-  tabPromptSeen: boolean;
   onLabelledChange: (value: boolean) => void;
   onScopeChange: (scope: CaptureScope) => void;
   onFilenameChange: (filename: string) => void;
@@ -1640,100 +1637,37 @@ function DeviceCaptureSheet({
     }
   };
 
-  const note = (() => {
+  // One calm line up front; the technical why sits collapsed.
+  const note: { line: ReactNode; why?: ReactNode } = (() => {
     switch (plan.note) {
       case "paused":
-        return (
-          <>
-            <b>This frame is paused</b> (unloaded to save memory), so capturing now
-            saves a labelled placeholder, not the page. Resume it, let it load, then
-            capture.
-          </>
-        );
+        return { line: <><b>Paused frame</b> — resume it, let it load, then capture.</> };
       case "proxy":
-        return (
-          <>
-            <b>Proxy mode is gated and no proxy endpoint is run here</b>, so there is
-            no page in this frame to capture. Use Screenshot mode&apos;s guided
-            capture, or switch back to Live / Extension.
-          </>
-        );
+        return { line: <><b>Nothing to capture in proxy mode</b> — use Screenshot guided capture, or Live / Extension.</> };
       case "screenshot":
-        return (
-          <>
-            <b>Screenshot mode:</b> this frame is a placeholder, not the live site, so
-            the visible area is never captured as if it were the page. Open the
-            original, then guided full-page capture asks Chrome to share that tab
-            (permission is required — no web page can screenshot another site
-            silently) and stitches segment by segment — labelled guided, not an
-            exact device viewport.
-          </>
-        );
+        return {
+          line: <><b>Guided capture:</b> Chrome asks once — <b>Allow</b> this tab, scroll, Everywidth stitches, sharing stops.</>,
+          why: <>This frame is a placeholder, not the live site, so the visible area is never captured as if it were the page. Guided full page shares the original tab segment by segment and is labelled guided, not an exact device viewport. No web page can screenshot another site silently — that permission cannot be bypassed.</>,
+        };
       case "unsupported":
-        return (
-          <>
-            <b>Cross-origin site, and this browser has no tab-capture API</b> (common
-            on mobile browsers), so no web page can screenshot this frame here. Open
-            the original and use your device screenshot, try Chrome/Edge on desktop,
-            or capture the demo / a same-origin page, which renders directly.
-          </>
-        );
+        return {
+          line: <><b>Can&apos;t capture here</b> — this browser has no tab capture. Open the original, or try desktop Chrome/Edge.</>,
+          why: <>Cross-origin sites cannot be screenshotted silently by any web page, and this browser (common on mobile) offers no tab-capture API. Alternatives: your device screenshot on the original, desktop Chrome/Edge, or the demo / a same-origin page, which renders directly with no prompt.</>,
+        };
       case "render-full":
-        return (
-          <>
-            <b>Exact render.</b> The frame auto-scrolls, waits for lazy content, and
-            stitches one tall image — sticky headers once, your scroll position
-            restored. Web fonts may fall back.
-          </>
-        );
+        return { line: <><b>Exact render</b> — auto-scrolls and stitches one tall image, scroll restored.</> };
       case "render-visible":
-        return (
-          <>
-            <b>Exact render</b> at this device&apos;s CSS viewport size, from the
-            frame as it looks now. Web fonts may fall back.
-          </>
-        );
+        return { line: <><b>Exact render</b> at this device&apos;s size, as it looks now.</> };
       case "tab-full":
-        return tabPromptSeen ? (
-          <>
-            <b>Guided capture.</b> Chrome will ask to see this tab — choose{" "}
-            <b>Allow</b>, then scroll inside the frame one screen at a time and
-            capture each segment. Sharing stops when you finish or cancel; sticky
-            headers repeat cross-origin.
-          </>
-        ) : (
-          <>
-            <b>Guided capture — Chrome will ask permission.</b> No web page can
-            screenshot or scroll a cross-origin frame silently, and that prompt
-            cannot be bypassed: choose <b>Allow</b> on “Allow this site to see
-            this tab?”, scroll inside the frame one screen at a time, and capture
-            each segment. Everywidth crops to this device frame only, nothing is
-            uploaded, and sharing stops when you finish or cancel. Sticky headers
-            repeat — they cannot be hidden cross-origin. Alternatives: Open
-            original and screenshot there, or capture the demo / a same-origin
-            page, which renders with no prompt.
-          </>
-        );
+        return {
+          line: <><b>Chrome asks once</b> — <b>Allow</b> this tab, scroll screen by screen, Everywidth crops to this device and stops.</>,
+          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: Open original and screenshot there, or capture the demo / a same-origin page with no prompt.</>,
+        };
       default:
-        return tabPromptSeen ? (
-          <>
-            <b>One click, then Allow.</b> Chrome will ask to see this tab —
-            Everywidth crops exactly to this device frame and stops sharing
-            immediately. Only the part visible in the tab is captured, so focus
-            or zoom out if the frame is cut off.
-          </>
-        ) : (
-          <>
-            <b>Chrome will ask permission — once per capture.</b> No web page can
-            silently screenshot a cross-origin frame, and that prompt cannot be
-            bypassed: choose <b>Allow</b> on “Allow this site to see this tab?”
-            and Everywidth crops exactly to this device frame, discards the rest,
-            uploads nothing, and stops sharing immediately. Only the part visible
-            in the tab is captured — focus the frame or zoom out if it is cut off.
-            Alternatives: Open original and screenshot there, or capture the demo
-            / a same-origin page, which renders with no prompt.
-          </>
-        );
+        return {
+          line: <><b>Chrome asks once</b> — <b>Allow</b> this tab, Everywidth crops to this device, sharing stops.</>,
+          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: Open original and screenshot there, or capture the demo / a same-origin page with no prompt.</>,
+        };
     }
   })();
 
@@ -1851,8 +1785,14 @@ function DeviceCaptureSheet({
         className={`dc-note${plan.tone !== "ok" ? " warn" : ""}`}
         id="device-capture-note"
       >
-        {note}
+        {note.line}
       </p>
+      {note.why && (
+        <details className="dc-why">
+          <summary>Why permission?</summary>
+          <p>{note.why}</p>
+        </details>
+      )}
 
       <details
         className="dc-options"
