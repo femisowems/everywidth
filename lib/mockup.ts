@@ -1,8 +1,11 @@
 /**
- * Device mockup templates for Capture results: the captured screen
- * placed inside a phone, laptop/browser, or tablet/desktop frame,
- * downloadable alongside the plain screenshot. Pure planning helpers
- * are unit-tested; drawing is canvas-only and browser-guarded.
+ * Device mockup templates for visible Capture results: the captured
+ * screen placed inside a phone, laptop/browser, or tablet/desktop
+ * frame, downloadable alongside the plain screenshot. Full-page
+ * captures stay plain — the tall stitch is the result, with no
+ * mockup tabs, templates, backgrounds or Download both. Pure
+ * planning helpers are unit-tested; drawing is canvas-only and
+ * browser-guarded.
  */
 
 export type MockupTemplate = "phone" | "laptop" | "tablet-desktop";
@@ -19,6 +22,21 @@ export const MOCKUP_BACKGROUNDS: { id: MockupBackground; label: string }[] = [
   { id: "plum", label: "Deep plum" },
   { id: "light", label: "Light" },
 ];
+
+/**
+ * Which capture results may offer a device mockup. Visible frame
+ * captures only (including each frame of an individual-images set):
+ * full-page, canvas and contact-sheet results are plain-only.
+ */
+export function isMockupEligible(input: {
+  kind: string;
+  viewport: { w: number; h: number } | null;
+}): boolean {
+  return (
+    input.viewport !== null &&
+    (input.kind === "frame" || input.kind === "individual")
+  );
+}
 
 /** Pick the template that matches the captured device. */
 export function autoMockupTemplate(input: {
@@ -38,22 +56,14 @@ export function autoMockupTemplate(input: {
 }
 
 /**
- * Source crop for the mockup screen. A full-page capture is taller
- * than one screen, so the mockup shows the top screen (the first
- * viewport-height slice) rather than squashing the whole page.
+ * Source crop for the mockup screen: the whole visible capture.
+ * (Full-page captures never reach the mockup — see isMockupEligible.)
  */
 export function mockupSourceCrop(input: {
   canvasW: number;
   canvasH: number;
-  viewport: { w: number; h: number } | null;
-  fullPage: boolean;
-}): { sx: number; sy: number; sw: number; sh: number; topScreen: boolean } {
-  const { canvasW, canvasH, viewport, fullPage } = input;
-  if (fullPage && viewport && viewport.w > 0) {
-    const sh = Math.min(canvasH, Math.round((canvasW / viewport.w) * viewport.h));
-    if (sh < canvasH) return { sx: 0, sy: 0, sw: canvasW, sh, topScreen: true };
-  }
-  return { sx: 0, sy: 0, sw: canvasW, sh: canvasH, topScreen: false };
+}): { sx: number; sy: number; sw: number; sh: number } {
+  return { sx: 0, sy: 0, sw: input.canvasW, sh: input.canvasH };
 }
 
 export interface MockupPlan {
@@ -143,8 +153,6 @@ function roundRect(
 /** Draw the captured screen inside the chosen device template. */
 export function composeMockup(input: {
   source: HTMLCanvasElement;
-  viewport: { w: number; h: number } | null;
-  fullPage: boolean;
   template: MockupTemplate;
   background: MockupBackground;
   urlLabel?: string;
@@ -152,8 +160,6 @@ export function composeMockup(input: {
   const crop = mockupSourceCrop({
     canvasW: input.source.width,
     canvasH: input.source.height,
-    viewport: input.viewport,
-    fullPage: input.fullPage,
   });
   const plan = mockupPlan({
     template: input.template,
