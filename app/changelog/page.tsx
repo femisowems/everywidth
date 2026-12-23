@@ -11,6 +11,17 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 23, 2026 · Web app",
+    "Full-page captures stay plain",
+    <>
+      The <b>Device mockup</b> option now belongs to <b>visible</b> captures only.
+      A full-page result shows just the plain tall screenshot — Download, Copy,
+      Share and Retake, with download-format options collapsed below — no
+      Plain/Device mockup tabs, templates, backgrounds or Download both. Visible
+      captures keep the mockup exactly as before.
+    </>,
+  ],
+  [
     "Dec 20, 2026 · Extension v0.3.6",
     "Capture asks to update — never silently screen-shares",
     <>
@@ -40,8 +51,8 @@ const ENTRIES: [string, string, ReactNode][] = [
       templates — Phone, Laptop/browser, Tablet/desktop — auto-matched to the captured
       device, on transparent, deep-plum or light backgrounds. Download the mockup, the
       plain screenshot, or both as PNG, JPG, WebP or PDF; copy and share follow the tab
-      you are on. Full-page captures show the top screen in the mockup while the plain
-      download keeps the whole page.
+      you are on. (Full-page captures were included at first; since Dec 23 they stay
+      plain — see above.)
     </>,
   ],
   [

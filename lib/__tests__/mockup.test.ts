@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   autoMockupTemplate,
+  isMockupEligible,
   mockupFilename,
   mockupPlan,
   mockupSourceCrop,
@@ -18,25 +19,33 @@ describe("autoMockupTemplate", () => {
   });
 });
 
-describe("mockupSourceCrop", () => {
-  it("uses the top screen for full-page captures", () => {
-    const crop = mockupSourceCrop({
-      canvasW: 804,
-      canvasH: 5065,
-      viewport: { w: 402, h: 874 },
-      fullPage: true,
-    });
-    expect(crop).toEqual({ sx: 0, sy: 0, sw: 804, sh: 1748, topScreen: true });
+describe("isMockupEligible", () => {
+  const viewport = { w: 402, h: 874 };
+  it("offers mockups for visible frame captures only", () => {
+    expect(isMockupEligible({ kind: "frame", viewport })).toBe(true);
+    expect(isMockupEligible({ kind: "individual", viewport })).toBe(true);
   });
-  it("keeps visible captures whole", () => {
-    const crop = mockupSourceCrop({
-      canvasW: 804,
-      canvasH: 1748,
-      viewport: { w: 402, h: 874 },
-      fullPage: false,
+  it("keeps full-page captures plain", () => {
+    expect(isMockupEligible({ kind: "full-page", viewport })).toBe(false);
+    expect(
+      isMockupEligible({ kind: "full-page", viewport: { w: 1920, h: 2780 } }),
+    ).toBe(false);
+  });
+  it("keeps canvas and contact-sheet captures plain", () => {
+    expect(isMockupEligible({ kind: "canvas", viewport })).toBe(false);
+    expect(isMockupEligible({ kind: "contact-sheet", viewport })).toBe(false);
+    expect(isMockupEligible({ kind: "frame", viewport: null })).toBe(false);
+  });
+});
+
+describe("mockupSourceCrop", () => {
+  it("keeps the whole visible capture", () => {
+    expect(mockupSourceCrop({ canvasW: 804, canvasH: 1748 })).toEqual({
+      sx: 0,
+      sy: 0,
+      sw: 804,
+      sh: 1748,
     });
-    expect(crop.sh).toBe(1748);
-    expect(crop.topScreen).toBe(false);
   });
 });
 

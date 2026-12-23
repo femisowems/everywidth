@@ -57,6 +57,7 @@ import { frameDims } from "@/lib/devices";
 import {
   autoMockupTemplate,
   composeMockup,
+  isMockupEligible,
   mockupFilename,
   MOCKUP_BACKGROUNDS,
   MOCKUP_TEMPLATES,
@@ -2021,7 +2022,9 @@ function CapturePreview({
   const [copied, setCopied] = useState<number | null>(null);
   const [shared, setShared] = useState<number | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  // Device mockup alternative per item: Plain screenshot | Device mockup.
+  // Device mockup alternative per visible item: Plain screenshot |
+  // Device mockup. Full-page results stay plain (no tabs, templates,
+  // backgrounds or Download both).
   const [mockupView, setMockupView] = useState<Record<number, boolean>>({});
   const [mockupTemplate, setMockupTemplate] = useState<Record<number, MockupTemplate>>({});
   const [mockupBg, setMockupBg] = useState<Record<number, MockupBackground>>({});
@@ -2036,10 +2039,10 @@ function CapturePreview({
     filenameForFormat(filenames[i] || result.items[i].filename, format);
   const mockupName = (i: number) => mockupFilename(exportName(i));
   const mockupEligible = (item: CaptureItem) =>
-    item.metadata.viewport !== null &&
-    (item.metadata.kind === "frame" ||
-      item.metadata.kind === "full-page" ||
-      item.metadata.kind === "individual");
+    isMockupEligible({
+      kind: item.metadata.kind,
+      viewport: item.metadata.viewport,
+    });
   const templateFor = (i: number): MockupTemplate =>
     mockupTemplate[i] ??
     autoMockupTemplate({
@@ -2054,8 +2057,6 @@ function CapturePreview({
     try { urlLabel = new URL(item.metadata.url).host; } catch { urlLabel = undefined; }
     return composeMockup({
       source: item.canvas,
-      viewport: item.metadata.viewport,
-      fullPage: item.metadata.kind === "full-page",
       template: templateFor(i),
       background: bgFor(i),
       urlLabel,
@@ -2320,12 +2321,6 @@ function CapturePreview({
                       </button>
                     ))}
                   </div>
-                  {tall && (
-                    <p className="capture-export-note">
-                      Full-page capture: the mockup shows the top screen; the plain
-                      download keeps the whole page.
-                    </p>
-                  )}
                 </div>
               )}
               <figcaption>
