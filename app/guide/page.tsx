@@ -46,10 +46,11 @@ const STEPS: [string, ReactNode][] = [
       screen-share prompt. Without it (or with an older copy), Capture asks you
       to update the extension first and never starts Chrome tab sharing unless
       you explicitly choose “Use Chrome tab capture instead” in the sheet. Or
-      capture the whole canvas or a contact sheet from the toolbar. The result can
-      download as a <b>plain screenshot</b>, a <b>device mockup</b> (phone,
-      laptop/browser or tablet/desktop template on transparent, plum or light), or
-      both. <b>Share</b> makes a
+      capture the whole canvas or a contact sheet from the toolbar. A{" "}
+      <b>visible</b> result can download as a <b>plain screenshot</b>, a{" "}
+      <b>device mockup</b> (phone, laptop/browser or tablet/desktop template on
+      transparent, plum or light), or both. A <b>full-page</b> result stays plain:
+      the full tall screenshot, ready to download, copy or share. <b>Share</b> makes a
       short readable link (only what differs from the defaults) plus a QR code — both
       made on your device, nothing uploaded.
     </>,

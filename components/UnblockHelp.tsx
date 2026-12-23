@@ -66,7 +66,7 @@ const FEATURES: [string, string, string][] = [
   ],
   [
     "5 · Screenshots — visible + full-page",
-    "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch. In Everywidth, v0.3.6 captures a device silently — no screen-share prompt — and crops in the extension; full page scrolls that exact frame and restores scroll. Download PNG or copy image.",
+    "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch. In Everywidth, v0.3.6 captures a device silently — no screen-share prompt — and crops in the extension; full page scrolls that exact frame and restores scroll. A visible result can download as a plain screenshot or a device mockup; a full-page result stays plain. Download PNG or copy image.",
     "In zip v0.3.0, carried in v0.3.6",
   ],
   [

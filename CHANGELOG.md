@@ -6,6 +6,15 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Full-page captures stay plain**: the **Device mockup** option now
+  belongs to **visible** captures only. A full-page result shows just
+  the plain tall screenshot — Download, Copy, Share and Retake, with
+  download-format options collapsed below — no Plain/Device mockup
+  tabs, templates, backgrounds or Download both. Visible captures
+  keep the mockup exactly as before.
+
 ### Fixed
 
 - **Extension v0.3.6 — Capture never silently falls back to screen
@@ -42,8 +51,8 @@ All notable changes to Everywidth are documented here. The format follows
   auto-matched to the captured device and switchable, on transparent,
   deep-plum or light backgrounds. Download the mockup, the plain
   screenshot, or both (PNG/JPG/WebP/PDF), copy or share either.
-  Full-page captures show the top screen in the mockup; the plain
-  download keeps the whole page.
+  (Full-page captures were included at first; they now stay plain —
+  see Changed above.)
 
 - **Guided capture, explained before the prompt**: cross-origin
   capture now asks Chrome for this tab only
