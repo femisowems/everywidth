@@ -58,8 +58,16 @@
   border-bottom-width:2px;border-radius:5px;padding:0 5px;
   font-family:ui-monospace,Menlo,monospace;font-size:.82em}
 .ed-help{padding:0 14px 14px;color:var(--muted);font-size:.88rem}
-.ed-help summary{cursor:pointer;min-height:44px;display:flex;
-  align-items:center;font-weight:700;color:var(--ink)}
+.ed-help summary{cursor:pointer;min-height:44px;display:flex;gap:10px;
+  align-items:center;font-weight:700;color:var(--ink);list-style:none;
+  padding:8px 10px;margin:0 -10px;border:1px solid transparent;border-radius:10px}
+.ed-help summary::-webkit-details-marker{display:none}
+.ed-help summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;
+  border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;
+  transform:rotate(45deg);transition:transform .18s ease}
+.ed-help[open] summary::after{transform:rotate(225deg)}
+.ed-help summary:hover{border-color:var(--line);background:var(--surface2,var(--surface))}
+.ed-help summary:focus-visible{outline:3px solid var(--blue,#1d4ed8);outline-offset:2px}
 @media (max-width:640px){
   .ed-stage{height:62vh;min-height:280px}
   .ed-mini{width:40px}

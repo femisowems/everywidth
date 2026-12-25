@@ -125,6 +125,7 @@ export function FrameToolbar(props: FrameToolbarProps) {
           className="mini-btn ft-btn"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
+          aria-controls={`frame-menu-${frame.uid}`}
           aria-label={`More actions for ${deviceName}`}
           title="More actions"
           onClick={() => setMenuOpen((open) => !open)}
@@ -133,7 +134,7 @@ export function FrameToolbar(props: FrameToolbarProps) {
           <span className="ft-txt">More</span>
         </button>
         {menuOpen && (
-          <div className="ft-menu" role="menu" aria-label={`More actions for ${deviceName}`}>
+          <div className="ft-menu" id={`frame-menu-${frame.uid}`} role="menu" aria-label={`More actions for ${deviceName}`}>
             <button
               type="button"
               role="menuitem"

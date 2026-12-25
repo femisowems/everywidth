@@ -11,6 +11,19 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 25, 2026 · Web app",
+    "Dropdowns look like dropdowns",
+    <>
+      The collapsed <b>Device library</b> banner on phones read as plain
+      text. It is now a proper button — plus icon,{" "}
+      <b>23 devices · how many are open · tap to add</b>, and a chevron
+      that rotates when open. The same chevron and full-size tap target
+      now apply to <b>Preview options</b>, <b>Export options</b>,{" "}
+      <b>Why permission?</b>, download-format and capture details, editor
+      marks and the Share dialog — every collapsible row, light and dark.
+    </>,
+  ],
+  [
     "Dec 25, 2026 · Web app + Extension v0.3.8",
     "Capture image editor — annotate before you share",
     <>
