@@ -565,7 +565,9 @@ kbd {
 
 /* ---------- screencapture ---------- */
 .capture-menu { position: relative; }
-.capture-button { display: inline-flex; align-items: center; gap: 7px; }
+.capture-button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; }
+.capture-chevron { display: inline-flex; transition: transform 0.18s ease; }
+.capture-button[aria-expanded="true"] .capture-chevron { transform: rotate(180deg); }
 .capture-button[aria-expanded="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
 /* Fixed + JS-clamped (lib/popover.ts): anchoring this menu to its
    narrow toolbar group clipped it off the left edge on phones, where
@@ -932,10 +934,11 @@ dialog.app-dialog.blocked-dialog {
 .blocked-actions .btn.dismiss { flex-basis: 110px; }
 .why-btn {
   border: 1px solid var(--amber); background: var(--amber-soft);
-  color: var(--amber); border-radius: 999px; padding: 4px 10px;
-  font-weight: 800; font-size: 0.8rem; min-height: 32px; cursor: pointer;
+  color: var(--amber); border-radius: 999px;
+  font-weight: 800; font-size: 0.8rem; min-height: 44px; padding: 8px 14px; cursor: pointer;
 }
-.why-btn:hover { filter: brightness(0.97); }
+.why-btn:hover { filter: brightness(0.97); border-color: var(--amber); }
+.why-btn:active { filter: brightness(0.93); }
 
 
 /* ---------- 10 blocked sites · EOD fixes ---------- */
@@ -1062,9 +1065,44 @@ button.pill { cursor: pointer; font: inherit; }
 .ft-menu button:hover { background: var(--surface-2); }
 .ft-menu button[disabled] { opacity: 0.45; cursor: not-allowed; }
 .ft-menu .ft-danger { color: var(--red); }
-.library-details > summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; }
-.library-details > summary::-webkit-details-marker { display: none; }
-.library-details > summary h2 { margin: 0; }
+/* Device library disclosure: a real button, not a plain banner — plus
+   icon, device/open counts, tap hint and a chevron that rotates open. */
+.library-heading { margin: 0; font-size: 1.05rem; }
+.library-toggle {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0;
+  min-height: 60px; padding: 10px 12px; text-align: left; cursor: pointer;
+  background: var(--surface-2); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 13px;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.library-toggle:hover { border-color: var(--violet); background: var(--violet-soft); }
+.library-toggle:active { background: var(--violet-soft); transform: scale(0.995); }
+.library-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.library-toggle[aria-expanded="true"] { border-color: var(--violet); background: var(--violet-soft); }
+.library-toggle-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--violet); color: #fff;
+}
+.library-toggle-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.library-toggle-title { font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.library-toggle-hint { color: var(--muted); font-size: 0.82rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.library-chevron {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); color: var(--violet);
+  transition: transform 0.18s ease, border-color 0.15s ease;
+}
+.library-toggle:hover .library-chevron,
+.library-toggle[aria-expanded="true"] .library-chevron { border-color: var(--violet); }
+.library-toggle[aria-expanded="true"] .library-chevron { transform: rotate(180deg); }
+.library-panel { padding-top: 14px; min-width: 0; }
+@media (max-width: 380px) {
+  .library-toggle { gap: 8px; padding: 9px 10px; }
+  .library-toggle-icon { width: 32px; height: 32px; }
+  .library-chevron { width: 28px; height: 28px; }
+}
 
 /* ---------- phone-first workspace: devices in the first viewport ---------- */
 @media (max-width: 760px) {
@@ -1310,3 +1348,84 @@ dialog.app-dialog.capture-dialog:has(.capture-editor) {
   .editor-history { margin-left: 0; }
   .editor-exportbar .btn { flex: 1 1 140px; }
 }
+
+/* ---------- disclosure affordance (class-wide) ----------
+   Every collapsible row reads as a dropdown: native marker replaced by
+   a chevron that rotates when open, 44px tap target, hover/active/
+   focus-visible feedback. Applies to Preview options, Export options,
+   Why permission?, Download format, capture Details, editor Marks and
+   the Share dialog's "Could it be even shorter?" — flex summaries
+   otherwise drop the browser's disclosure triangle entirely. */
+.router-options > summary,
+.dc-why > summary,
+.dc-options > summary,
+.capture-details > summary,
+.capture-export-details > summary,
+.share-why > summary,
+.editor-list > summary {
+  list-style: none; display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 8px 10px; margin-inline: -2px;
+  border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+  overflow-wrap: anywhere; min-width: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.router-options > summary::-webkit-details-marker,
+.dc-why > summary::-webkit-details-marker,
+.dc-options > summary::-webkit-details-marker,
+.capture-details > summary::-webkit-details-marker,
+.capture-export-details > summary::-webkit-details-marker,
+.share-why > summary::-webkit-details-marker,
+.editor-list > summary::-webkit-details-marker { display: none; }
+.router-options > summary::after,
+.dc-why > summary::after,
+.dc-options > summary::after,
+.capture-details > summary::after,
+.capture-export-details > summary::after,
+.share-why > summary::after,
+.editor-list > summary::after {
+  content: ""; flex: none; width: 8px; height: 8px; margin-left: auto;
+  border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(45deg); transition: transform 0.18s ease;
+}
+.router-options[open] > summary::after,
+.dc-why[open] > summary::after,
+.dc-options[open] > summary::after,
+.capture-details[open] > summary::after,
+.capture-export-details[open] > summary::after,
+.share-why[open] > summary::after,
+.editor-list[open] > summary::after { transform: rotate(225deg); }
+.router-options > summary:hover,
+.dc-why > summary:hover,
+.dc-options > summary:hover,
+.capture-details > summary:hover,
+.capture-export-details > summary:hover,
+.share-why > summary:hover,
+.editor-list > summary:hover {
+  color: var(--ink); background: var(--surface-2); border-color: var(--line);
+}
+.router-options > summary:active,
+.dc-why > summary:active,
+.dc-options > summary:active,
+.capture-details > summary:active,
+.capture-export-details > summary:active,
+.share-why > summary:active,
+.editor-list > summary:active { background: var(--violet-soft); border-color: var(--violet); }
+.router-options > summary:focus-visible,
+.dc-why > summary:focus-visible,
+.dc-options > summary:focus-visible,
+.capture-details > summary:focus-visible,
+.capture-export-details > summary:focus-visible,
+.share-why > summary:focus-visible,
+.editor-list > summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.router-options[open] > summary,
+.dc-options[open] > summary,
+.capture-export-details[open] > summary { color: var(--ink); border-color: var(--line); background: var(--surface-2); }
+/* Preview options is a top-level workspace disclosure: give it the same
+   boxed dropdown row as the device library, not plain muted text. */
+.router-options > summary {
+  background: var(--surface-2); border-color: var(--line); color: var(--ink);
+  padding: 8px 12px; margin-inline: 0;
+}
+.router-options > summary:hover { border-color: var(--violet); background: var(--violet-soft); }
+.router-options[open] > summary { border-color: var(--violet); background: var(--violet-soft); }

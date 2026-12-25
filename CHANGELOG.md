@@ -6,6 +6,23 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dropdowns look like dropdowns**: the collapsed **Device library**
+  banner on phones read as plain text (its disclosure marker was hidden
+  with nothing in its place). It is now a proper button — plus icon,
+  "23 devices · N open · tap to add", and a chevron that rotates when
+  open, with `aria-expanded`/`aria-controls` and a 60px tap target.
+  The same treatment applies class-wide to every collapsible row whose
+  flex summary dropped the browser triangle: **Preview options**,
+  **Export options**, **Why permission?**, **Download format**, capture
+  **Details**, editor **Marks** and the Share dialog's "Could it be even
+  shorter?" — rotating chevron, 44px target, hover/active/focus states,
+  light and dark. The Capture menu chevron rotates too, frame **More**
+  menus gain `aria-controls`, and **Why?** buttons grow to a 44px tap
+  target. Extension preview/editor summaries get the same chevron in
+  source (ships with the next extension release).
+
 ### Added
 
 - **Capture image editor + extension v0.3.8** (issue #74): every capture

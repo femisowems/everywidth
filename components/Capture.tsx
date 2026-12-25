@@ -2676,7 +2676,7 @@ export function CaptureMenu() {
             <circle cx="12" cy="13" r="4" />
           </svg>
           {capture.busy ? `Capturing ${capture.busy}…` : "Capture"}
-          <span aria-hidden="true">▾</span>
+          <span className="capture-chevron" aria-hidden="true">▾</span>
         </button>
         <button
           type="button"

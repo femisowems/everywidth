@@ -54,15 +54,35 @@ export function DeviceLibrary() {
   }, [visible]);
 
   return (
-    <section className="card" aria-label="Device library">
-      <details
-        className="library-details"
-        open={open}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-      >
-        <summary>
-          <h2 style={{ fontSize: "1.05rem" }}>Device library — add devices</h2>
-        </summary>
+    <section className="card library-card" aria-label="Device library">
+      <h2 className="library-heading">
+        <button
+          type="button"
+          className="library-toggle"
+          aria-expanded={open}
+          aria-controls="device-library-panel"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span className="library-toggle-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+          <span className="library-toggle-text">
+            <span className="library-toggle-title">Device library — add devices</span>
+            <span className="library-toggle-hint">
+              {DEVICES.length} devices · {frames.length} open · tap to{" "}
+              {open ? "close" : "add"}
+            </span>
+          </span>
+          <span className="library-chevron" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+      </h2>
+      <div id="device-library-panel" className="library-panel" hidden={!open}>
       <p className="sub" style={{ fontSize: "0.88rem" }}>
         Start simple with desktop + phone; add devices here when you need more widths.{" "}
         {DEVICES.length} viewports at exact CSS sizes — duplicates allowed.
@@ -109,7 +129,7 @@ export function DeviceLibrary() {
           </div>
         ))}
       </div>
-      </details>
+      </div>
     </section>
   );
 }
