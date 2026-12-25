@@ -11,6 +11,19 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 25, 2026 · Web app + Extension v0.3.8",
+    "Capture image editor — annotate before you share",
+    <>
+      Every capture result now has an <b>Edit</b> step, in the web app and on
+      the extension capture page: text, crop, rectangle/circle/line/arrow,
+      highlight, blur/redact, numbered pins and freehand, with undo/redo and
+      zoom/pan for tall full-page shots. Download the edited PNG/JPG/PDF,
+      copy or share it — the original stays downloadable too. Device
+      mockups are explicit-only for visible/cropped captures; full-page
+      stays plain by default. All editing is local, nothing is uploaded.
+    </>,
+  ],
+  [
     "Dec 25, 2026 · Extension v0.3.7",
     "Sync scroll works in Preview at every width",
     <>
@@ -172,11 +185,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.7"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.8"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.7 ↗
+          Latest release · v0.3.8 ↗
         </a>
         <a
           className="btn ghost small"

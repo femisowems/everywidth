@@ -8,7 +8,7 @@
    the user enables: unblocking there is a declarativeNetRequest
    header rule only — no DOM, UI or handshake. */
 (function () {
-  var VERSION = "0.3.7";
+  var VERSION = "0.3.8";
   /* Idempotent across re-injection into already-open tabs (v0.3.6+
      injects on install/update because Chrome only runs manifest
      content scripts on new navigations). A second copy of this

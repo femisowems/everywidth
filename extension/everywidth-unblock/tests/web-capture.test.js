@@ -56,9 +56,9 @@ test("webCropRect maps CSS rect to retina bitmap and clamps", () => {
   assert.strictEqual(core.webCropRect({ left: 2000, top: 0, width: 100, height: 100 }, { innerWidth: 1440, innerHeight: 1000 }, 1440, 1000), null);
 });
 
-test("manifest: v0.3.7, scripting required, no debugger/screen-share permission", () => {
+test("manifest: v0.3.8, scripting required, no debugger/screen-share permission", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
-  assert.strictEqual(manifest.version, "0.3.7");
+  assert.strictEqual(manifest.version, "0.3.8");
   assert.ok(manifest.permissions.includes("scripting"));
   assert.deepStrictEqual(manifest.optional_permissions, ["cookies", "browsingData", "privacy"]);
   assert.ok(!manifest.permissions.includes("debugger"));

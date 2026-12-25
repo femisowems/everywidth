@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.7)
+# Everywidth — Preview & Unblock (standalone v0.3.8)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -79,6 +79,27 @@ are handled, read or sent.
    frame, scrolls it, stitches at Chrome's capture rate limit, restores
    scroll, and supports progress/cancel. The whole device frame must
    fit in the visible tab for full page.
+5b. **Capture editor (new in v0.3.8, issue #74)** — **Edit** on the
+   capture page opens a calm local editor: text, crop (drag or
+   exact px), rectangle, circle, line, arrow, highlight, blur
+   (pixelated), redact (solid), numbered pins, freehand,
+   select/move/delete/duplicate, undo/redo, colour/stroke/text
+   sizes, zoom/pan with an overview strip for tall captures,
+   keyboard shortcuts and touch (pinch zooms). Annotations are
+   vectors in original image pixels, so a 2178×16384 full-page
+   stitch stays responsive and flattens once at export: edited
+   PNG/JPG/PDF (tall PDFs slice into pages), copy, or share where
+   supported — always named `…-edited`, while **Download original**
+   is untouched (blur/redact only protect the edited file, so
+   share that one). **Device mockup is explicit** — phone, tablet,
+   laptop or browser frame, chosen by you, and only for
+   visible-area or cropped captures; full-page stays plain by
+   default, so crop first, then add a mockup. Edits live only on
+   the capture page until exported, and a new capture drops them.
+   No new permissions, no network. Tests:
+   `node --test tests/editor.test.js` and
+   `node tests/editor-browser.check.mjs` (real Chromium, unpacked,
+   synthetic tall capture).
 6. **Privacy pack — same-profile session controls** — session warning
    badge (known account sites + opt-in cookie-*presence* check, values
    never read), cookie-free preview frames, per-site allowlist,
@@ -169,6 +190,7 @@ wholesale for frames that origin initiates.
    `background.js`, `devices.js`, `content.js`, `ew.css`,
    `popup.html/js`, `preview.html/js`, `sidepanel.html/js`,
    `scroll-together.js`, `options.html/js`, `capture.html/js`,
+   `editor.js`, `editor-core.js`, `editor.css`,
    `icons/`, `README.md`,
    `PRIVACY.md`, `CHANGELOG.md`.
 2. Open `chrome://extensions`, enable **Developer mode**,
@@ -176,7 +198,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.7.)
+   (Reloading Everywidth online also works — Auto detects v0.3.8.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.

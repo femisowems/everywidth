@@ -1,11 +1,13 @@
-/* Capture viewer (v0.3.3) — bound to the capture id in this page's
+/* Capture viewer (v0.3.3, editor v0.3.8) — bound to the capture id in this page's
    URL (?id=…). The old viewer rendered whatever happened to be in
    chrome.storage.session, so when a new capture failed to store
    (quota) it cheerfully showed the PREVIOUS website. Now: a stored
    record with a different id is reported as replaced, never shown;
    progress/cancel/error states render live via storage.onChanged;
    the image element is cleared for every non-done state.
-   Download/copy only; nothing is uploaded. */
+   Download/copy of the original, plus the local editor
+   (editor.js) whose exports are named …-edited; nothing is
+   uploaded and edits never ride onto a replaced capture. */
 (function () {
   var wantedId = new URLSearchParams(location.search).get("id") || "";
   var cap = null;
@@ -17,6 +19,14 @@
   var fitBtn = document.getElementById("fitBtn");
   var cancelBtn = document.getElementById("cancelBtn");
   var previewBtn = document.getElementById("previewBtn");
+  var editBtn = document.getElementById("editBtn");
+  var shotScroll = document.getElementById("shotScroll");
+  if (window.EwEditor) EwEditor.init({ onToggle: function (open) {
+    editBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    editBtn.textContent = open ? "Close editor" : "Edit";
+    shotScroll.hidden = open;
+    fitBtn.disabled = open || !cap || !cap.dataUrl;
+  } });
   var progressWrap = document.getElementById("progressWrap");
   var progressBar = document.getElementById("progressBar");
 
@@ -26,9 +36,11 @@
     downloadBtn.disabled = true;
     copyBtn.disabled = true;
     fitBtn.disabled = true;
+    editBtn.disabled = true;
   }
   function render(next) {
     if (next && wantedId && next.id !== wantedId) {
+      if (window.EwEditor) EwEditor.reset();
       /* A newer capture replaced this one in session storage.
          Showing it here would be the wrong-website bug again. */
       cap = null;
@@ -46,6 +58,7 @@
     }
     cap = next || null;
     if (!cap) {
+      if (window.EwEditor) EwEditor.reset();
       clearImage();
       progressWrap.hidden = true;
       cancelBtn.hidden = true;
@@ -60,6 +73,7 @@
     var previewUrl = cap.previewUrl || cap.url || "";
     previewBtn.disabled = !/^https?:/i.test(previewUrl);
     if (status === "capturing") {
+      if (window.EwEditor) EwEditor.reset();
       clearImage();
       var p = cap.progress || { done: 0, total: 0, pct: 0 };
       progressWrap.hidden = false;
@@ -79,6 +93,7 @@
     progressWrap.hidden = true;
     cancelBtn.hidden = true;
     if (status === "error" || status === "cancelled" || cap.error) {
+      if (window.EwEditor) EwEditor.reset();
       clearImage();
       document.title = "Everywidth capture — " +
         (status === "cancelled" ? "cancelled" : "failed");
@@ -104,8 +119,9 @@
     img.hidden = false;
     downloadBtn.disabled = false;
     copyBtn.disabled = false;
-    fitBtn.disabled = false;
-    downloadBtn.textContent = "Download " +
+    fitBtn.disabled = !!(window.EwEditor && EwEditor.isOpen());
+    editBtn.disabled = !window.EwEditor;
+    downloadBtn.textContent = "Download original " +
       (cap.filename ? cap.filename.split(".").pop().toUpperCase() : "PNG");
   }
 
@@ -156,6 +172,11 @@
       .catch(function () {
         meta.textContent += " · copy failed, use Download";
       });
+  });
+  editBtn.addEventListener("click", function () {
+    if (!cap || !cap.dataUrl || !window.EwEditor) return;
+    if (EwEditor.isOpen()) EwEditor.close(true);
+    else EwEditor.open(cap);
   });
   fitBtn.addEventListener("click", function () {
     var actual = img.classList.toggle("actual");

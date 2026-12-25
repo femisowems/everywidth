@@ -50,7 +50,7 @@ const STEPS: [string, ReactNode][] = [
       <b>visible</b> result can download as a <b>plain screenshot</b>, a{" "}
       <b>device mockup</b> (phone, laptop/browser or tablet/desktop template on
       transparent, plum or light), or both. A <b>full-page</b> result stays plain:
-      the full tall screenshot, ready to download, copy or share. <b>Share</b> makes a
+      the full tall screenshot, ready to download, copy or share. Either result can open <b>Edit</b>: text, crop, shapes and arrows, highlight, blur/redact, numbered pins and freehand, with undo/redo and zoom/pan for tall shots — then download, copy or share the edited image (the original stays available). Mockups inside the editor are explicit-only for visible or cropped captures. <b>Share</b> makes a
       short readable link (only what differs from the defaults) plus a QR code — both
       made on your device, nothing uploaded.
     </>,

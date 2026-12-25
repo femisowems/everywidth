@@ -1202,3 +1202,111 @@ button.pill { cursor: pointer; font: inherit; }
   }
   .doc-page { padding-top: 14px; }
 }
+
+/* ---------- capture editor (issue #74) ---------- */
+/* The result dialog widens while the editor is open. */
+dialog.app-dialog.capture-dialog:has(.capture-editor) {
+  width: min(1180px, calc(100% - 24px));
+}
+.capture-editor { display: grid; gap: 10px; min-width: 0; }
+.editor-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.editor-toolbar {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.editor-tool {
+  min-height: 44px; padding: 8px 13px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-weight: 700; font-size: 0.88rem;
+}
+.editor-tool:hover { border-color: var(--violet); }
+.editor-tool.active { background: var(--violet); border-color: var(--violet); color: #fff; }
+.editor-stylebar {
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; min-width: 0;
+}
+.editor-swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.editor-swatch {
+  width: 36px; height: 36px; min-height: 36px; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--line); padding: 0;
+}
+.editor-swatch.active { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.editor-color-input input[type="color"] {
+  width: 44px; height: 40px; min-height: 40px; padding: 2px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+}
+.editor-stroke, .editor-textsize {
+  display: inline-flex; gap: 8px; align-items: center;
+  font-size: 0.85rem; font-weight: 700; color: var(--muted);
+}
+.editor-stroke input[type="range"] { width: 110px; min-height: 40px; }
+.editor-stroke output { font-family: ui-monospace, Menlo, monospace; min-width: 44px; }
+.editor-textsize select { min-height: 40px; }
+.editor-history { display: inline-flex; gap: 6px; margin-left: auto; }
+.editor-stage-wrap { display: grid; gap: 8px; min-width: 0; }
+.editor-stage {
+  height: clamp(320px, 56dvh, 640px); min-width: 0; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--canvas);
+}
+.editor-canvas { display: block; touch-action: none; cursor: crosshair; }
+.editor-canvas.tool-select { cursor: default; }
+.editor-canvas.tool-pan, .editor-canvas.panning { cursor: grab; }
+.editor-canvas.tool-pan:active, .editor-canvas.panning:active { cursor: grabbing; }
+.editor-zoombar {
+  display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+}
+.editor-zoombar output {
+  font-family: ui-monospace, Menlo, monospace; min-width: 52px; text-align: center;
+}
+.editor-status { margin: 0; color: var(--muted); font-size: 0.88rem; min-height: 1.4em; }
+.editor-textform { display: grid; gap: 6px; }
+.editor-textform label { font-weight: 800; font-size: 0.88rem; }
+.editor-textform textarea {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--surface); color: var(--ink); resize: vertical;
+}
+.editor-textform .btnrow { margin-top: 2px; }
+.editor-cropbar, .editor-selectionbar {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px;
+  background: var(--surface); font-size: 0.9rem;
+}
+.editor-cropbar span, .editor-selectionbar span { flex: 1 1 220px; min-width: 0; }
+.editor-list > summary {
+  cursor: pointer; font-weight: 800; font-size: 0.88rem; color: var(--muted);
+  padding: 8px 2px; min-height: 40px; display: flex; align-items: center;
+}
+.editor-list ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
+.editor-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.editor-list .chip {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 6px 13px;
+  border-radius: 999px; cursor: pointer; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-weight: 700; font-size: 0.88rem;
+}
+.editor-list .chip.active { background: var(--violet); border-color: var(--violet); color: #fff; }
+.editor-mockup { display: grid; gap: 8px; min-width: 0; }
+.editor-mockup-toggle {
+  display: inline-flex; gap: 9px; align-items: center; font-weight: 700;
+  min-height: 44px; cursor: pointer;
+}
+.editor-mockup-toggle input { width: 22px; height: 22px; accent-color: var(--violet); }
+.editor-mockup-note { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.editor-mockup-preview {
+  max-width: min(420px, 100%); max-height: 46vh; object-fit: contain;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: repeating-conic-gradient(#d8d3ea 0% 25%, #f4f2fb 0% 50%) 0 0 / 22px 22px;
+}
+.editor-exportbar {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: end;
+  border-top: 1px solid var(--line); padding-top: 12px;
+}
+.editor-exportbar label {
+  display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700; color: var(--muted);
+}
+.editor-exportbar select { min-height: 44px; }
+.editor-exportbar .btn { min-height: 48px; }
+.editor-filename { margin: 0; color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .editor-stage { height: clamp(300px, 50dvh, 520px); }
+  .editor-tool { flex: 1 1 30%; padding: 8px 6px; }
+  .editor-history { margin-left: 0; }
+  .editor-exportbar .btn { flex: 1 1 140px; }
+}
