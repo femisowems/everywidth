@@ -6,6 +6,18 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sync scroll in Preview at every width + extension v0.3.7**: web
+  Sync scroll only ever scripted demo/same-origin frames, and the
+  extension's Scroll together relay only joined standalone/side-panel
+  surfaces — cross-origin device frames in the web app never scrolled
+  together. The extension now joins the exact direct frames of the
+  Everywidth tab (nested frames/other tabs refused) and relays scroll
+  proportionally with a loop guard, silently. The canvas note is
+  honest when the extension is absent/old. GitHub Release v0.3.7
+  carries the zip.
+
 ### Changed
 
 - **Full-page captures stay plain**: the **Device mockup** option now

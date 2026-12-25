@@ -152,10 +152,10 @@ too (`rules.json` documents its shape; no static ruleset is enabled);
 2. Side panel quick check beside the real tab, follows tab switches.
 3. Presets, custom widths (240–2560px), rotate, 320→1920 breakpoint
    sweep with play + pin.
-4. Sync scroll across frames (`scripting`).
+4. Sync scroll across frames (`scripting`) — standalone surfaces and, from v0.3.7, the Everywidth web Preview: the worker binds the session to the sender Everywidth tab, injects only its direct device frames (nested site frames and other tabs refused), and relays scroll ratio proportionally with a loop guard. The page shows one quiet status note; absent/old extension means cross-origin frames scroll independently.
 5. Screenshots: visible area + full-page scroll-and-stitch
    (scroll restored, sticky handling labelled, DRM never appears),
-   PNG download / copy. In Everywidth v0.3.6+, device Capture is
+   PNG download / copy. In Everywidth v0.3.7+, device Capture is
    silent: the Everywidth-only bridge sends one bound request, the
    worker uses `captureVisibleTab`, crops in the extension, and
    full page scrolls/stitches that exact frame — no

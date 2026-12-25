@@ -32,7 +32,7 @@ const STEPS: [string, ReactNode][] = [
   [
     "3 · Scroll once",
     <>
-      With <b>Sync scroll</b> on, scrolling one frame moves the others to the same place.
+      With <b>Sync scroll</b> on, scrolling one frame moves the others to the same proportional place. Demo and same-origin frames sync directly; cross-origin frames sync through Everywidth — Preview &amp; Unblock v0.3.7+ when it is installed — quietly, with no prompt. Without it, they scroll independently and the canvas note says so.
       Grid + ruler and safe-area overlays help you check alignment and notches.
     </>,
   ],
@@ -41,7 +41,7 @@ const STEPS: [string, ReactNode][] = [
     <>
       Press <b>Capture</b> on any device and pick <b>visible</b> or <b>full page</b>{" "}
       for that screen — size, format and method are shown before anything is taken.
-      With <b>Everywidth — Preview &amp; Unblock v0.3.6+</b>, capture is silent:
+      With <b>Everywidth — Preview &amp; Unblock v0.3.7+</b>, capture is silent:
       the extension crops to the device and full page auto-scrolls, with no
       screen-share prompt. Without it (or with an older copy), Capture asks you
       to update the extension first and never starts Chrome tab sharing unless

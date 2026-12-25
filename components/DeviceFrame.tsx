@@ -21,7 +21,9 @@ interface DeviceFrameProps {
   availableWidth?: number;
   onFocusToggle: (uid: number) => void;
   registerIframe: (uid: number, element: HTMLIFrameElement | null) => void;
-  onFrameScroll: (uid: number) => void;
+  onFrameScroll: (uid: number, iframe: HTMLIFrameElement | null) => void;
+  /** A (re)loaded document may need the extension sync relay re-injected. */
+  onFrameLoad?: (uid: number) => void;
 }
 
 type LoadState = "loading" | "live" | "slow";
@@ -77,6 +79,8 @@ export function DeviceFrame(props: DeviceFrameProps) {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const scrollCleanupRef = useRef<(() => void) | null>(null);
+  const onFrameScrollRef = useRef(props.onFrameScroll);
+  onFrameScrollRef.current = props.onFrameScroll;
 
   useEffect(() => {
     if (frame.paused || placeholderMode) return;
@@ -105,6 +109,34 @@ export function DeviceFrame(props: DeviceFrameProps) {
     };
   }, []);
 
+  // Attach in an effect (not only onLoad): the iframe window survives
+  // navigation while documents/uids change under it, and a load-only
+  // listener can end up bound to a stale closure/document — demo sync
+  // then silently dies. The handler always reads the current frame.
+  useEffect(() => {
+    if (frame.paused || placeholderMode) return;
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    let win: Window | null = null;
+    try {
+      win = iframe.contentWindow;
+      void iframe.contentDocument;
+    } catch {
+      return; // Cross-origin: extension relay owns this frame.
+    }
+    if (!win) return;
+    const onScroll = () => onFrameScrollRef.current(frame.uid, iframeRef.current);
+    win.addEventListener("scroll", onScroll, { passive: true });
+    scrollCleanupRef.current = () => win?.removeEventListener("scroll", onScroll);
+    return () => {
+      try {
+        win?.removeEventListener("scroll", onScroll);
+      } catch {
+        // Cross-origin navigation already detached it.
+      }
+    };
+  }, [frame.uid, frame.paused, frame.reloadKey, placeholderMode, mode, url]);
+
   useEffect(() => {
     capture.registerFrame(frame.uid, {
       iframe: iframeRef.current,
@@ -116,26 +148,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
 
   const handleLoad = () => {
     setLoadState("live");
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    try {
-      scrollCleanupRef.current?.();
-    } catch {
-      // Previous document navigated cross-origin; nothing to detach.
-    }
-    scrollCleanupRef.current = null;
-    try {
-      const win = iframe.contentWindow;
-      const doc = iframe.contentDocument;
-      if (!win || !doc) return;
-      const onScroll = () => props.onFrameScroll(frame.uid);
-      win.addEventListener("scroll", onScroll, { passive: true });
-      scrollCleanupRef.current = () => win.removeEventListener("scroll", onScroll);
-    } catch {
-      // Cross-origin frame: browsers forbid scripting its scroll.
-      // Sync scroll simply does not apply to this frame — the canvas
-      // note says so plainly.
-    }
+    props.onFrameLoad?.(frame.uid);
   };
 
   const badge = frame.paused
