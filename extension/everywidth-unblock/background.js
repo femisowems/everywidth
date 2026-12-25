@@ -309,6 +309,7 @@ chrome.tabs.onRemoved.addListener(function (tabId) {
       session.sourceTabId = null;
       scrollNotifyOwner(session, { type: "ew-scroll-together-source-gone" });
     }
+    if (session.workspaceTabId === tabId) scrollStop(session);
   });
   refreshSessionRules();
 });
@@ -374,13 +375,17 @@ chrome.runtime.onConnect.addListener(function (port) {
         session.participants.push(joined);
         if (msg.role === "tab" && typeof msg.ratio === "number") {
           session.lastTabRatio = msg.ratio;
+          session.lastRatio = msg.ratio;
           /* Align previews that joined before the tab did. */
           scrollRelay(session, port, msg.ratio);
         }
+        scrollNotifyStatus(session);
         return;
       }
       if (msg.type === "scroll" && joined) {
         if (joined.role === "tab") joined.session.lastTabRatio = msg.ratio;
+        if (typeof msg.ratio === "number" && isFinite(msg.ratio))
+          joined.session.lastRatio = Math.min(1, Math.max(0, msg.ratio));
         scrollRelay(joined.session, port, msg.ratio);
       }
     });
@@ -389,7 +394,9 @@ chrome.runtime.onConnect.addListener(function (port) {
       var list = joined.session.participants;
       var i = list.indexOf(joined);
       if (i !== -1) list.splice(i, 1);
+      var session = joined.session;
       joined = null;
+      scrollNotifyStatus(session);
     });
     return;
   }
@@ -441,6 +448,15 @@ function scrollPatternOf(url) {
 }
 function scrollNotifyOwner(session, msg) {
   try { if (session.owner) session.owner.postMessage(msg); } catch (e) {}
+}
+function scrollNotifyStatus(session) {
+  if (!session || session.surface !== "web") return;
+  scrollNotifyOwner(session, {
+    type: "ew-scroll-together-status",
+    token: session.token || "",
+    ok: true,
+    participants: session.participants.length
+  });
 }
 function scrollRegister(session, done) {
   if (!chrome.scripting || !chrome.scripting.registerContentScripts) {
@@ -505,27 +521,58 @@ function scrollStop(session) {
 }
 function scrollStart(owner, msg) {
   var previewUrl = ewNormalizeUrl(msg.previewUrl || "");
+  var sender = owner.sender || {};
+  var isWeb = msg.surface === "web";
+  /* Web sessions are bound to the sender tab/origin by the worker —
+     the page cannot name another tab. Standalone surfaces are
+     extension pages and name their workspace/source explicitly. */
+  if (isWeb && (!sender.tab || typeof sender.tab.id !== "number" ||
+      sender.frameId !== 0 || !ewAllowedWebOrigin(sender.url))) {
+    try {
+      owner.postMessage({
+        type: "ew-scroll-together-started", token: String(msg.token || ""),
+        ok: false, participants: 0
+      });
+    } catch (e) {}
+    return;
+  }
   var existing = owner.__ewScrollSessionId &&
     scrollSessions[owner.__ewScrollSessionId];
   var session = existing || {
     id: "st" + (++scrollSeq) + "-" + Date.now().toString(36),
     participants: [],
-    lastTabRatio: null
+    lastTabRatio: null,
+    lastRatio: null
   };
+  var surface = isWeb ? "web"
+    : msg.surface === "workspace" ? "workspace" : "sidepanel";
+  var workspaceTabId = isWeb ? sender.tab.id
+    : typeof msg.workspaceTabId === "number" ? msg.workspaceTabId : null;
+  var sourceTabId = isWeb ? null
+    : typeof msg.sourceTabId === "number" ? msg.sourceTabId : null;
+  /* Same binding (a frame finished loading / was added): keep the
+     participants already scrolling together and just inject the new
+     document. Rebind only on surface/URL/tab change. */
+  var sameBinding = !!existing && session.surface === surface &&
+    session.previewUrl === previewUrl &&
+    session.workspaceTabId === workspaceTabId &&
+    session.sourceTabId === sourceTabId;
   session.regId = "ew-scroll-together-" + session.id;
   session.owner = owner;
-  session.surface = msg.surface === "workspace" ? "workspace" : "sidepanel";
+  session.surface = surface;
+  session.token = String(msg.token || "");
+  session.ownerOrigin = isWeb ? scrollOriginOf(sender.url) : "";
   session.previewUrl = previewUrl;
   session.previewOrigin = scrollOriginOf(previewUrl);
-  session.sourceTabId = typeof msg.sourceTabId === "number" ? msg.sourceTabId : null;
-  session.sourceUrl = msg.sourceUrl || previewUrl;
+  session.sourceTabId = sourceTabId;
+  session.sourceUrl = isWeb ? previewUrl : (msg.sourceUrl || previewUrl);
   session.sourceOrigin = scrollOriginOf(session.sourceUrl);
-  session.workspaceTabId =
-    typeof msg.workspaceTabId === "number" ? msg.workspaceTabId : null;
-  /* Rebind (follow switch / URL change): drop old participants;
-     the surface reloads its preview and we re-inject the tab, so
-     everyone re-hellos into the fresh binding. */
-  scrollDisableParticipants(session);
+  session.workspaceTabId = workspaceTabId;
+  if (!sameBinding) {
+    session.lastTabRatio = null;
+    session.lastRatio = null;
+    scrollDisableParticipants(session);
+  }
   scrollSessions[session.id] = session;
   owner.__ewScrollSessionId = session.id;
   scrollRegister(session, function (registered) {
@@ -533,8 +580,10 @@ function scrollStart(owner, msg) {
     scrollInjectWorkspace(session);
     scrollNotifyOwner(session, {
       type: "ew-scroll-together-started",
+      token: session.token || "",
       ok: !!registered,
       sessionId: session.id,
+      participants: session.participants.length,
       hasSource: typeof session.sourceTabId === "number"
     });
   });
@@ -546,6 +595,12 @@ function scrollRelay(session, fromPort, ratio) {
      tab between segments and stitch the wrong slices. */
   if (typeof session.sourceTabId === "number" &&
       activeCaptureByTab[session.sourceTabId]) return;
+  /* Same for web full-page capture: it scrolls one exact device
+     frame segment by segment; sync must not mirror those steps. */
+  if (session.surface === "web" &&
+      Object.keys(webCaptureJobs).some(function (id) {
+        return webCaptureJobs[id].tabId === session.workspaceTabId;
+      })) return;
   ratio = ratio < 0 ? 0 : ratio > 1 ? 1 : ratio;
   session.participants.forEach(function (part) {
     if (part.port === fromPort) return;
@@ -1584,12 +1639,24 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
         answer = { enabled: true, sessionId: session.id, role: "tab" };
         return true;
       }
+      if (!msg.isTop && session.surface === "web" &&
+          senderTabId === session.workspaceTabId &&
+          (msg.ancestorOrigin || "") === session.ownerOrigin) {
+        /* Direct device frame of this Everywidth tab only: nested
+           site frames have the site as ancestor, other tabs have a
+           different tab id. Origin may differ after in-frame
+           navigation — the direct-frame binding is the scope. */
+        answer = { enabled: true, sessionId: session.id, role: "preview",
+                   alignRatio: session.lastRatio };
+        return true;
+      }
       if (!msg.isTop && /^chrome-extension:/.test(msg.ancestorOrigin || "")) {
         if (session.surface === "workspace" &&
             typeof session.workspaceTabId === "number" &&
             senderTabId === session.workspaceTabId) {
           answer = { enabled: true, sessionId: session.id, role: "preview",
-                     alignRatio: session.lastTabRatio };
+                     alignRatio: session.lastRatio != null
+                       ? session.lastRatio : session.lastTabRatio };
           return true;
         }
         if (session.surface === "sidepanel" &&
@@ -1605,5 +1672,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     sendResponse(answer);
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.6" }); return true; }
+  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.7" }); return true; }
 });

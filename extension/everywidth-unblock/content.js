@@ -8,8 +8,8 @@
    the user enables: unblocking there is a declarativeNetRequest
    header rule only — no DOM, UI or handshake. */
 (function () {
-  var VERSION = "0.3.6";
-  /* Idempotent across re-injection into already-open tabs (v0.3.6
+  var VERSION = "0.3.7";
+  /* Idempotent across re-injection into already-open tabs (v0.3.6+
      injects on install/update because Chrome only runs manifest
      content scripts on new navigations). A second copy of this
      version in the same isolated world must not double-relay
@@ -18,7 +18,7 @@
   var guardKey = "__everywidthBridge_" + VERSION;
   if (window[guardKey]) return;
   window[guardKey] = true;
-  var CAPABILITIES = ["capture-visible", "capture-fullpage"];
+  var CAPABILITIES = ["capture-visible", "capture-fullpage", "sync-scroll"];
   function announce() {
     document.documentElement.dataset.everywidthUnblock = VERSION;
     window.postMessage({
@@ -31,6 +31,29 @@
     var msg = { type: type };
     Object.keys(payload || {}).forEach(function (key) { msg[key] = payload[key]; });
     window.postMessage(msg, window.location.origin);
+  }
+  /* Sync scroll owner port: the page asks this bridge to start/stop
+     a proportional scroll session for its direct device frames. The
+     worker derives the tab from this port's sender, injects only
+     direct sub-frames of this Everywidth tab, and reports participant
+     count back — no prompt, no page content. */
+  var syncPort = null;
+  function ensureSyncPort() {
+    if (syncPort) return syncPort;
+    syncPort = chrome.runtime.connect({ name: "ew-scroll-together-owner" });
+    syncPort.onMessage.addListener(function (msg) {
+      if (!msg) return;
+      if (msg.type === "ew-scroll-together-started" ||
+          msg.type === "ew-scroll-together-status") {
+        post("everywidth-unblock:sync-status", {
+          token: String(msg.token || ""),
+          ok: !!msg.ok,
+          participants: Number(msg.participants) || 0
+        });
+      }
+    });
+    syncPort.onDisconnect.addListener(function () { syncPort = null; });
+    return syncPort;
   }
   chrome.runtime.onMessage.addListener(function (msg) {
     if (!msg || msg.type !== "ew-web-capture-progress") return;
@@ -47,6 +70,28 @@
     if (e.source !== window || e.origin !== window.location.origin) return;
     var data = e.data || {};
     if (data.type === "everywidth-unblock:ping") { announce(); return; }
+    if (data.type === "everywidth-unblock:sync-start") {
+      try {
+        ensureSyncPort().postMessage({
+          type: "ew-scroll-together-start",
+          surface: "web",
+          previewUrl: String(data.previewUrl || ""),
+          token: String(data.token || "")
+        });
+      } catch (e) {
+        post("everywidth-unblock:sync-status", {
+          token: String(data.token || ""), ok: false, participants: 0
+        });
+      }
+      return;
+    }
+    if (data.type === "everywidth-unblock:sync-stop") {
+      if (syncPort) {
+        try { syncPort.postMessage({ type: "ew-scroll-together-stop" }); }
+        catch (e) {}
+      }
+      return;
+    }
     if (data.type === "everywidth-unblock:capture-cancel") {
       chrome.runtime.sendMessage({
         type: "ew-web-capture-cancel",

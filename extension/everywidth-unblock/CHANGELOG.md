@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.3.7 — Dec 25, 2026 (web Preview Sync scroll)
+
+- **Sync scroll in Everywidth web Preview**: when Sync scroll is on,
+  the extension joins the exact direct device frames of that
+  Everywidth tab — cross-origin included — and mirrors scroll
+  proportionally (percent of scrollable height), loop-guarded, with
+  no prompt. Nested site frames and other tabs are refused; the
+  session is bound to the sender tab by the worker and dies with it.
+  Participant count is reported back for one quiet status note.
+  Paused during web full-page capture so segment scrolling is never
+  mirrored. No new permissions; silent capture from v0.3.5 and the
+  v0.3.6 capture gate / open-tab bridge carry over.
+
 ## v0.3.6 — Dec 20, 2026 (capture gate + open-tab bridge)
 
 - Re-injects the Everywidth bridge into already-open Everywidth tabs on
