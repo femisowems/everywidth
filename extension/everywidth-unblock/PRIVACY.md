@@ -1,6 +1,6 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.7 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.8 draft)
 
-_Last updated: Dec 20, 2026. Host this file at a public URL before a
+_Last updated: Dec 25, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
 
 ## What the extension does
@@ -43,6 +43,13 @@ No stealth is attempted.
   default, last 8, local only, clearable anytime).
 - The most recent screenshot in session storage, cleared when the
   browser closes, until you download or copy it.
+- Editor annotations (text, shapes, crop, blur/redact, mockup
+  choice) exist only in the capture page's memory until you
+  export an edited PNG/JPG/PDF, copy it, or share it through
+  your browser's share sheet. Nothing is uploaded by the editor;
+  sharing sends the edited file only where you choose. Blur and
+  redact are baked into edited exports — the original download
+  still shows everything.
 - Nothing is synced to us or any third party. Uninstalling removes
   stored settings.
 
