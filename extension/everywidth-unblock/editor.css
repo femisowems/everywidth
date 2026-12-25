@@ -1,0 +1,71 @@
+/* Everywidth capture editor (v0.3.8) — calm, local-only.
+   Uses the ew.css tokens so light/dark match the capture page. */
+.ed{margin:14px 0;border:1px solid var(--line);border-radius:16px;
+  background:var(--surface);overflow:hidden}
+.ed-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  padding:12px 14px;border-bottom:1px solid var(--line)}
+.ed-head h2{margin:0;font-size:1.02rem}
+.ed-head .spacer{flex:1}
+.ed-bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 4px;
+  align-items:center}
+.ed-bar .sep{width:1px;align-self:stretch;background:var(--line);
+  margin:4px 4px}
+.ed-tool{display:inline-flex;align-items:center;gap:6px;min-height:44px;
+  padding:8px 12px;border:1px solid var(--line);border-radius:11px;
+  background:var(--surface);font-weight:700;font-size:.92rem}
+.ed-tool[aria-pressed="true"]{background:var(--violet-soft);
+  border-color:var(--violet);color:var(--violet)}
+.ed-tool:disabled{opacity:.45;cursor:not-allowed}
+.ed-tool svg{flex:none}
+.ed-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+  padding:6px 14px}
+.ed-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ed-group>span.lbl{font-size:.74rem;font-weight:800;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--muted)}
+.ed-swatch{width:40px;height:40px;min-height:40px;border-radius:50%;
+  border:2px solid var(--line);padding:0}
+.ed-swatch[aria-pressed="true"]{border-color:var(--violet);
+  box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--violet)}
+.ed-color{width:44px;height:44px;padding:2px;border:1px solid var(--line);
+  border-radius:11px;background:var(--surface)}
+.ed-seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;
+  overflow:hidden}
+.ed-seg button{min-height:44px;min-width:44px;padding:6px 10px;border:0;
+  background:var(--surface);font-weight:700}
+.ed-seg button[aria-pressed="true"]{background:var(--violet);color:#fff}
+.ed select{min-height:44px}
+.ed-stage{position:relative;display:flex;background:var(--canvas);
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  height:min(72vh,760px);min-height:320px}
+.ed-canvas{flex:1;min-width:0;display:block;touch-action:none;
+  cursor:crosshair}
+.ed-canvas:focus-visible{outline:3px solid var(--violet);
+  outline-offset:-3px}
+.ed-canvas.panning{cursor:grab}
+.ed-canvas.panning:active{cursor:grabbing}
+.ed-mini{flex:none;width:58px;border-left:1px solid var(--line);
+  background:var(--surface);touch-action:none;cursor:pointer}
+.ed-textbox{position:absolute;z-index:3;min-width:160px;max-width:80%;
+  border:2px solid var(--violet);border-radius:10px;padding:8px 10px;
+  background:var(--surface);color:var(--ink);font-weight:700;
+  box-shadow:0 10px 28px rgba(23,20,31,.25);resize:both}
+.ed-status{padding:8px 14px 2px;color:var(--muted);font-size:.9rem;
+  min-height:1.4em}
+.ed-export{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  padding:10px 14px 14px}
+.ed-export .hint{color:var(--muted);font-size:.88rem}
+.ed kbd{background:var(--surface2);border:1px solid var(--line);
+  border-bottom-width:2px;border-radius:5px;padding:0 5px;
+  font-family:ui-monospace,Menlo,monospace;font-size:.82em}
+.ed-help{padding:0 14px 14px;color:var(--muted);font-size:.88rem}
+.ed-help summary{cursor:pointer;min-height:44px;display:flex;
+  align-items:center;font-weight:700;color:var(--ink)}
+@media (max-width:640px){
+  .ed-stage{height:62vh;min-height:280px}
+  .ed-mini{width:40px}
+  .ed-tool{padding:8px 10px}
+  .ed-bar,.ed-row,.ed-export{padding-left:10px;padding-right:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ed *{transition:none!important}
+}

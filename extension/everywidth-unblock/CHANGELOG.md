@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.3.8 — Dec 25, 2026 (capture editor, issue #74)
+
+- **Edit button on the capture page** opens a calm, local editor:
+  text, crop (drag or exact px), rectangle, circle, line, arrow,
+  highlight, blur (pixelated), redact (solid), numbered pins,
+  freehand, select/move/delete/duplicate, undo/redo, colour +
+  stroke + text/pin sizes. Keyboard shortcuts, touch (one finger
+  draws, pinch zooms) and an overview strip for tall captures;
+  zoom/pan/fit/100% throughout. Annotations are vectors in
+  original image pixels, so a 2178×16384 full-page stitch edits
+  without a second full-size canvas and flattens once at export.
+- **Exports are `…-edited` files**: PNG, JPG, PDF (tall captures
+  slice into pages), copy, and share where the browser supports
+  it. **Download original / Copy original are unchanged** — blur
+  and redact only affect edited exports, so share those.
+- **Device mockup is explicit** (phone/tablet/laptop/browser
+  frame) and only for visible-area or cropped captures.
+  Full-page stays plain by default: crop first, then add a
+  mockup. Resetting the crop on a full-page capture removes the
+  mockup again.
+- Edits live only on the capture page until exported; a new or
+  replaced capture drops them rather than carrying annotations
+  onto a different website. No new permissions, no network calls.
+- Tests: `node --test tests/editor.test.js` (core + guards) and
+  `node tests/editor-browser.check.mjs` (real Chromium, unpacked,
+  synthetic 2178×16384 capture driven with mouse/keyboard).
+
 ## v0.3.7 — Dec 25, 2026 (web Preview Sync scroll)
 
 - **Sync scroll in Everywidth web Preview**: when Sync scroll is on,

@@ -1672,5 +1672,5 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     sendResponse(answer);
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.7" }); return true; }
+  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.8" }); return true; }
 });

@@ -3,8 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Everywidth — Preview &amp; Unblock · capture</title>
 <link rel="stylesheet" href="ew.css">
+<link rel="stylesheet" href="editor.css">
 <style>
-.wrap{max-width:1100px;margin:0 auto;padding:20px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px}
 img.shot{max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;
   background:#fff;box-shadow:0 12px 32px rgba(23,20,31,.14)}
 img.shot.actual{max-width:none}
@@ -25,23 +26,27 @@ img.shot.actual{max-width:none}
   </div>
   <p id="warnings" class="warn" role="status"></p>
   <div class="btnrow" style="margin:12px 0">
-    <button class="btn" id="downloadBtn" type="button" disabled>Download</button>
-    <button class="btn ghost" id="copyBtn" type="button" disabled>Copy image</button>
+    <button class="btn" id="downloadBtn" type="button" disabled>Download original</button>
+    <button class="btn ghost" id="editBtn" type="button" disabled aria-expanded="false" aria-controls="editor">Edit</button>
+    <button class="btn ghost" id="copyBtn" type="button" disabled>Copy original</button>
     <button class="btn ghost" id="fitBtn" type="button" disabled>Actual size</button>
     <button class="btn ghost" id="cancelBtn" type="button" hidden>Cancel capture</button>
     <button class="btn ghost" id="previewBtn" type="button" disabled>Preview this site at every width</button>
   </div>
-  <div class="scroll"><img class="shot" id="shot" alt="Captured screenshot" hidden></div>
+  <div class="scroll" id="shotScroll"><img class="shot" id="shot" alt="Captured screenshot" hidden></div>
+  <section class="ed" id="editor" hidden aria-label="Screenshot editor"></section>
   <p class="muted" style="font-size:.88rem">Captures stay on this machine (session storage,
   cleared when the browser closes) until you download or copy them. <b>Check before
   sharing:</b> frames share your Chrome profile, so a capture may include logged-in
   account UI. Full-page captures are bound to the tab you clicked on and verified
   throughout: switching tabs or navigating stops them instead of photographing the
   wrong site, and this page only ever shows the capture named in its address —
-  never a previous one. Sticky/fixed elements are hidden after the first segment;
+  never a previous one. Editing is local too: annotations, crop, blur/redact and any device mockup are flattened on this machine into …-edited files, and the original download above never changes. Sticky/fixed elements are hidden after the first segment;
   DRM video never appears.</p>
 </div>
 <script src="devices.js"></script>
 <script src="capture-core.js"></script>
+<script src="editor-core.js"></script>
+<script src="editor.js"></script>
 <script src="capture.js"></script>
 </body></html>

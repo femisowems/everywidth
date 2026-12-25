@@ -6,6 +6,19 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Capture image editor + extension v0.3.8** (issue #74): every capture
+  result — web app and extension capture page — gains an **Edit** step:
+  text, crop, rectangle/circle/line/arrow, highlight, blur/redact,
+  numbered pins and freehand; select/move/delete, undo/redo, zoom/pan
+  for tall full-page captures; edited PNG/JPG/PDF download, copy and
+  share with an `-edited` filename, original always still downloadable.
+  Device mockups in the editor are explicit-only for visible/cropped
+  captures — full-page stays plain by default, crop first to frame a
+  section. Everything is processed locally; blur/redact are burned into
+  the edited export. GitHub Release v0.3.8 carries the zip.
+
 ### Fixed
 
 - **Sync scroll in Preview at every width + extension v0.3.7**: web
