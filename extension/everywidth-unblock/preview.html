@@ -30,7 +30,12 @@ form.url input{flex:1 1 320px;min-width:0}
 .sweep input[type="range"]{width:100%}
 #status{margin-top:10px}
 details{margin-top:14px}
-summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);transition:transform .18s ease}
+details[open]>summary::after{transform:rotate(225deg)}
+summary:hover{border-color:var(--violet)}
+summary:focus-visible{outline:3px solid var(--blue,#1d4ed8);outline-offset:2px}
 @media(max-width:640px){.wrap{padding:14px 12px 44px}}
 </style></head><body>
 <div class="wrap">
