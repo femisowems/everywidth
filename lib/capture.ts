@@ -620,7 +620,7 @@ export function isSameOrigin(url: string, origin: string): boolean {
  * Everything else (including localhost on another port) -> tab capture.
  */
 export const EXTENSION_CAPTURE_MIN_VERSION = "0.3.5";
-export const EXTENSION_LATEST_VERSION = "0.3.6";
+export const EXTENSION_LATEST_VERSION = "0.3.7";
 
 /** Numeric semver-ish compare; invalid versions sort below valid ones. */
 export function compareExtensionVersions(a: string, b: string): number {

@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { liveFrameBudget } from "@/lib/engine";
 import { effectiveRouterMode } from "@/lib/router";
+import {
+  extensionSyncSupported,
+  isScrollEcho,
+  scrollRatio,
+  scrollTopForRatio,
+  syncScrollNote,
+  syncScrollState,
+} from "@/lib/scroll-sync";
 import { useEverywidthStore } from "@/lib/store";
 import { BreakpointRuler } from "./BreakpointRuler";
 import { useCapture } from "./Capture";
@@ -11,11 +19,11 @@ import { DeviceFrame } from "./DeviceFrame";
 /**
  * The multi-device canvas.
  *
- * Sync scroll: when a frame the browser lets us script (the demo, or a
- * same-origin page) scrolls, every other scriptable frame scrolls to
- * the same proportional position. Cross-origin frames cannot be
- * scripted — that is a browser security rule, and the note under the
- * canvas says so instead of pretending otherwise.
+ * Sync scroll: demo / same-origin frames are mirrored directly by
+ * the page. Cross-origin frames cannot be scripted by a web page, so
+ * Everywidth — Preview & Unblock v0.3.7+ joins the exact direct
+ * device frames through its proportional, loop-guarded relay — no
+ * prompt. Without it, the note says so plainly instead of pretending.
  */
 export function Canvas() {
   const frames = useEverywidthStore((s) => s.frames);
@@ -26,6 +34,8 @@ export function Canvas() {
   const routerMode = useEverywidthStore((s) => s.routerMode);
   const verdictStatus = useEverywidthStore((s) => s.routerVerdict.status);
   const extensionDetected = useEverywidthStore((s) => s.extensionDetected);
+  const extensionVersion = useEverywidthStore((s) => s.extensionVersion);
+  const url = useEverywidthStore((s) => s.url);
   const effective = effectiveRouterMode(routerMode, mode, verdictStatus, extensionDetected);
 
   const capture = useCapture();
@@ -49,7 +59,11 @@ export function Canvas() {
     return () => observer.disconnect();
   }, [frames.length]);
   const iframesRef = useRef(new Map<number, HTMLIFrameElement>());
-  const syncingRef = useRef(false);
+  const appliedRef = useRef(new Map<number, { ratio: number; at: number }>());
+  const [syncParticipants, setSyncParticipants] = useState(0);
+  const [frameLoadTick, setFrameLoadTick] = useState(0);
+  const syncTokenRef = useRef("");
+  const syncActiveRef = useRef(false);
 
   const registerIframe = useCallback((uid: number, element: HTMLIFrameElement | null) => {
     if (element) iframesRef.current.set(uid, element);
@@ -57,38 +71,134 @@ export function Canvas() {
   }, []);
 
   const onFrameScroll = useCallback(
-    (sourceUid: number) => {
-      if (!sync || syncingRef.current) return;
-      const source = iframesRef.current.get(sourceUid);
+    (sourceUid: number, sourceElement?: HTMLIFrameElement | null) => {
+      if (!sync) return;
+      const source = sourceElement ?? iframesRef.current.get(sourceUid);
       if (!source) return;
       try {
         const sourceWin = source.contentWindow;
         const sourceDoc = source.contentDocument;
         if (!sourceWin || !sourceDoc) return;
-        const max = Math.max(1, sourceDoc.documentElement.scrollHeight - sourceWin.innerHeight);
-        const ratio = Math.min(1, Math.max(0, sourceWin.scrollY / max));
-        syncingRef.current = true;
-        iframesRef.current.forEach((iframe, uid) => {
-          if (uid === sourceUid) return;
+        const ratio = scrollRatio(
+          sourceWin.scrollY,
+          sourceDoc.documentElement.scrollHeight,
+          sourceWin.innerHeight,
+        );
+        if (isScrollEcho(ratio, appliedRef.current.get(sourceUid), Date.now()))
+          return;
+        const targets = new Map(iframesRef.current);
+        if (targets.size < 2 && canvasRef.current) {
+          canvasRef.current
+            .querySelectorAll("iframe")
+            .forEach((iframe, index) => targets.set(-1 - index, iframe));
+        }
+        targets.forEach((iframe, uid) => {
+          if (uid === sourceUid || iframe === source) return;
           try {
             const win = iframe.contentWindow;
             const doc = iframe.contentDocument;
             if (!win || !doc) return;
-            const targetMax = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
-            win.scrollTo(0, ratio * targetMax);
+            appliedRef.current.set(uid, { ratio, at: Date.now() });
+            win.scrollTo({
+              top: scrollTopForRatio(
+                ratio,
+                doc.documentElement.scrollHeight,
+                win.innerHeight,
+              ),
+              left: win.scrollX,
+              behavior: "instant" as ScrollBehavior,
+            });
           } catch {
-            // Cross-origin: not scriptable, by design.
+            // Cross-origin: the extension relay owns those frames.
           }
         });
-        requestAnimationFrame(() => {
-          syncingRef.current = false;
-        });
       } catch {
-        // Cross-origin source: nothing to sync from.
+        // Cross-origin source: the extension relay reports it.
       }
     },
     [sync],
   );
+
+  const liveFrames = !(mode === "url" && (effective === "screenshot" || effective === "proxy"));
+  const frameSignature = frames
+    .map((f) => `${f.uid}:${f.paused ? 1 : 0}:${f.reloadKey}`)
+    .join("|");
+  const extensionSync =
+    sync &&
+    mode === "url" &&
+    liveFrames &&
+    extensionDetected &&
+    extensionSyncSupported(extensionVersion);
+
+  // Extension relay lifecycle: start/update while Sync scroll is on
+  // for a live cross-origin preview (frame loads re-inject the new
+  // document), stop when it turns off. Quiet — status is one note.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin)
+        return;
+      const data = event.data as {
+        type?: string;
+        token?: string;
+        ok?: boolean;
+        participants?: number;
+      } | null;
+      if (data?.type !== "everywidth-unblock:sync-status") return;
+      if (!data.token || data.token !== syncTokenRef.current) return;
+      setSyncParticipants(data.ok ? Math.max(0, Number(data.participants) || 0) : 0);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    if (!extensionSync || !url) {
+      if (syncActiveRef.current) {
+        syncActiveRef.current = false;
+        setSyncParticipants(0);
+        window.postMessage(
+          { type: "everywidth-unblock:sync-stop" },
+          window.location.origin,
+        );
+      }
+      return;
+    }
+    if (!syncTokenRef.current)
+      syncTokenRef.current = `ewsync-${Date.now().toString(36)}-${Math.random()
+        .toString(36)
+        .slice(2)}`;
+    syncActiveRef.current = true;
+    window.postMessage(
+      {
+        type: "everywidth-unblock:sync-start",
+        previewUrl: url,
+        token: syncTokenRef.current,
+      },
+      window.location.origin,
+    );
+  }, [extensionSync, url, frameSignature, frameLoadTick]);
+
+  useEffect(
+    () => () => {
+      if (syncActiveRef.current)
+        window.postMessage(
+          { type: "everywidth-unblock:sync-stop" },
+          window.location.origin,
+        );
+    },
+    [],
+  );
+
+  const syncState = syncScrollState({
+    sync,
+    mode,
+    url,
+    pageOrigin: typeof window === "undefined" ? "" : window.location.origin,
+    liveFrames,
+    extensionDetected,
+    extensionVersion,
+    participants: syncParticipants,
+  });
 
   const budget = liveFrameBudget(frames.length, frames.filter((f) => f.paused).length);
 
@@ -105,11 +215,7 @@ export function Canvas() {
           : mode === "url" && effective === "proxy"
             ? `${frames.length} proxy-gate placeholders — no proxy endpoint is run here. `
             : budget.message}
-        {sync
-          ? mode === "demo"
-            ? " Sync scroll is on — scroll any demo frame and the rest follow."
-            : " Sync scroll applies only where the browser allows scripting a frame (same-origin); cross-origin frames scroll independently."
-          : " Sync scroll is off."}
+        {syncScrollNote(syncState, syncParticipants)}
       </p>
       {frames.length === 0 ? (
         <div className="empty-canvas">
@@ -129,6 +235,7 @@ export function Canvas() {
               onFocusToggle={(uid) => setFocusedUid(focusedUid === uid ? null : uid)}
               registerIframe={registerIframe}
               onFrameScroll={onFrameScroll}
+              onFrameLoad={() => setFrameLoadTick((tick) => tick + 1)}
             />
           ))}
         </div>

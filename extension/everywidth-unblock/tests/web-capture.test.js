@@ -1,4 +1,4 @@
-/* Silent Everywidth workspace capture (v0.3.6): geometry + bridge guards. */
+/* Silent Everywidth workspace capture (v0.3.7): geometry + bridge guards. */
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
@@ -56,9 +56,9 @@ test("webCropRect maps CSS rect to retina bitmap and clamps", () => {
   assert.strictEqual(core.webCropRect({ left: 2000, top: 0, width: 100, height: 100 }, { innerWidth: 1440, innerHeight: 1000 }, 1440, 1000), null);
 });
 
-test("manifest: v0.3.6, scripting required, no debugger/screen-share permission", () => {
+test("manifest: v0.3.7, scripting required, no debugger/screen-share permission", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
-  assert.strictEqual(manifest.version, "0.3.6");
+  assert.strictEqual(manifest.version, "0.3.7");
   assert.ok(manifest.permissions.includes("scripting"));
   assert.deepStrictEqual(manifest.optional_permissions, ["cookies", "browsingData", "privacy"]);
   assert.ok(!manifest.permissions.includes("debugger"));
@@ -83,7 +83,7 @@ test("bridge is Everywidth-origin bound and worker crops before returning", () =
   assert.doesNotMatch(background, /getDisplayMedia/);
 });
 
-test("v0.3.6 re-injects bridge into open tabs; bridge is idempotent", () => {
+test("v0.3.7 re-injects bridge into open tabs; bridge is idempotent", () => {
   const content = fs.readFileSync(path.join(ROOT, "content.js"), "utf8");
   const background = fs.readFileSync(path.join(ROOT, "background.js"), "utf8");
   assert.match(background, /reinjectBridgeIntoOpenTabs/);

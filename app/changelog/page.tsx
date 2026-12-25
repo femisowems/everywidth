@@ -11,6 +11,18 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 25, 2026 · Extension v0.3.7",
+    "Sync scroll works in Preview at every width",
+    <>
+      Scrolling one device frame now mirrors the others proportionally —
+      demo and same-origin directly, cross-origin through Everywidth —
+      Preview &amp; Unblock v0.3.7, quietly and with no prompt. Update the
+      extension (replace the permanent folder, reload it, reload
+      Everywidth) and turn <b>Sync scroll</b> on. Without v0.3.7,
+      cross-origin frames scroll independently and the canvas says so.
+    </>,
+  ],
+  [
     "Dec 23, 2026 · Web app",
     "Full-page captures stay plain",
     <>
@@ -160,11 +172,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.6"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.7"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.6 ↗
+          Latest release · v0.3.7 ↗
         </a>
         <a
           className="btn ghost small"

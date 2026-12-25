@@ -5,7 +5,7 @@ import {
 } from "./capture";
 
 /**
- * Bridge to Everywidth — Preview & Unblock v0.3.5+ (v0.3.6 re-injects into open tabs).
+ * Bridge to Everywidth — Preview & Unblock v0.3.5+ (v0.3.6+ re-injects into open tabs).
  *
  * The page cannot call chrome.tabs.captureVisibleTab. It asks the
  * extension content script (Everywidth origins only) to relay one
@@ -155,7 +155,7 @@ export async function captureWithExtension(input: {
         reject(
           new Error(
             "The Everywidth extension did not answer. Reload the extension " +
-              "(v0.3.6 or newer) and this tab, then try again.",
+              "(v0.3.7 or newer) and this tab, then try again.",
           ),
         );
       }, timeoutMs);
