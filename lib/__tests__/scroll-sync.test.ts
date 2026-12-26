@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  attachFrameScrollListener,
   extensionSyncSupported,
   isScrollEcho,
   scrollRatio,
@@ -70,5 +71,59 @@ describe("proportional sync math + loop guard", () => {
     expect(isScrollEcho(0.5005, applied, 1100)).toBe(true);
     expect(isScrollEcho(0.6, applied, 1100)).toBe(false);
     expect(isScrollEcho(0.5, applied, 2000)).toBe(false);
+  });
+});
+
+describe("attachFrameScrollListener (Preview -> Demo crash regression)", () => {
+  it("cross-origin frame (null document) returns null instead of throwing", () => {
+    const win = {
+      addEventListener: () => {
+        throw new Error("SecurityError: Blocked a frame from accessing a cross-origin frame");
+      },
+      removeEventListener: () => {},
+    } as unknown as Window;
+    expect(
+      attachFrameScrollListener({ contentWindow: win, contentDocument: null }, () => {}),
+    ).toBeNull();
+  });
+
+  it("a window that throws on addEventListener is swallowed", () => {
+    const win = {
+      addEventListener: () => {
+        throw new Error("SecurityError");
+      },
+      removeEventListener: () => {},
+    } as unknown as Window;
+    expect(
+      attachFrameScrollListener(
+        { contentWindow: win, contentDocument: {} as Document },
+        () => {},
+      ),
+    ).toBeNull();
+  });
+
+  it("same-origin/demo frame attaches and cleanup removes", () => {
+    const calls: string[] = [];
+    const win = {
+      addEventListener: () => calls.push("add"),
+      removeEventListener: () => calls.push("remove"),
+    } as unknown as Window;
+    const cleanup = attachFrameScrollListener(
+      { contentWindow: win, contentDocument: {} as Document },
+      () => {},
+    );
+    expect(cleanup).toBeTypeOf("function");
+    cleanup?.();
+    expect(calls).toEqual(["add", "remove"]);
+  });
+
+  it("null iframe / null window return null", () => {
+    expect(attachFrameScrollListener(null, () => {})).toBeNull();
+    expect(
+      attachFrameScrollListener(
+        { contentWindow: null, contentDocument: {} as Document },
+        () => {},
+      ),
+    ).toBeNull();
   });
 });

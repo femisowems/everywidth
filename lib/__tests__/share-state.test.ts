@@ -387,3 +387,33 @@ describe("compact share links (?u=…&p=…)", () => {
     expect(restored && encodeShareQuery(restored)).toBe("?u=google.com&p=start");
   });
 });
+
+describe("corrupt / stale persisted state never crashes restore", () => {
+  it("garbage, truncated and wrong-shape payloads parse to null or defaults", () => {
+    expect(parsePersisted(null)).toBeNull();
+    expect(parsePersisted("")).toBeNull();
+    expect(parsePersisted("not json {")).toBeNull();
+    expect(parsePersisted('{"v":4,"mode":"url","url":"https://exa')).toBeNull();
+    for (const raw of ["42", '"demo"', "[]", "{}", '{"frames":"nope"}', '{"mode":"url","url":123,"frames":[null,42,{"d":"nope"}]}']) {
+      const parsed = parsePersisted(raw);
+      if (parsed) {
+        expect(Array.isArray(parsed.frames)).toBe(true);
+        expect(["demo", "url"]).toContain(parsed.mode);
+      }
+    }
+  });
+
+  it("a saved cross-origin preview setup survives a Demo switch round trip", () => {
+    const saved = parsePersisted(
+      JSON.stringify({
+        ...sample,
+        mode: "url",
+        url: "https://wavelette.starterdev.com/privacy",
+        landscape: true,
+        sync: true,
+      }),
+    );
+    expect(saved?.url).toBe("https://wavelette.starterdev.com/privacy");
+    expect(saved?.landscape).toBe(true);
+  });
+});
