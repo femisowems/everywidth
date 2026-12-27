@@ -35,6 +35,7 @@ import {
   effectiveRect,
   fitScale,
   fitWidthScale,
+  hasEditorEdits,
   makeDragAnnotation,
   moveAnnotation,
   nextAnnotationId,
@@ -51,6 +52,7 @@ import {
   type Annotation,
   type EditorPoint,
   type EditorRect,
+  type EditorDocBundle,
   type EditorState,
   type EditorTool,
   type EditorView,
@@ -70,7 +72,13 @@ import { useToasts } from "./Toasts";
  * Local capture editor (issue #74): annotate a capture result before
  * downloading it. Everything happens on canvas in this tab — the image
  * is never uploaded, and the original capture stays untouched and
- * downloadable behind "Back to capture".
+ * downloadable as "Download original".
+ *
+ * Closing the editor SAVES (v0.3.10): every edit autosaves the vector
+ * doc (annotations + crop + mockup + undo history) to the capture
+ * result and sessionStorage, the closed preview/download/copy/share
+ * use the edited composite, and reopening restores the doc. Only the
+ * explicit Discard edits button removes edits.
  *
  * Tall full-page captures open fit-to-width with pan/zoom (wheel,
  * pinch, pan tool, space-drag); annotations are stored in source
@@ -80,6 +88,14 @@ import { useToasts } from "./Toasts";
  */
 
 export interface CaptureEditorProps {
+  /** Identity of this capture; the saved doc is bound to it. */
+  captureId: string;
+  /** Previously saved doc for this capture, restored on open. */
+  initialDoc: EditorDocBundle | null;
+  /** Autosave hook: called (debounced) on every edit and on close. */
+  onDocChange: (bundle: EditorDocBundle) => void;
+  /** Explicit Discard edits: parent clears the saved doc. */
+  onDiscardEdits: () => void;
   source: HTMLCanvasElement;
   filename: string;
   kind: string;
@@ -128,6 +144,10 @@ interface TextDraft {
 }
 
 export function CaptureEditor({
+  captureId,
+  initialDoc,
+  onDocChange,
+  onDiscardEdits,
   source,
   filename,
   kind,
@@ -143,7 +163,11 @@ export function CaptureEditor({
   const [color, setColor] = useState("#e03131");
   const [strokeWidth, setStrokeWidth] = useState(() => defaultStrokeWidth(source.width));
   const [textSize, setTextSize] = useState<"s" | "m" | "l">("m");
-  const [history, setHistory] = useState(() => createHistory());
+  const [history, setHistory] = useState(() =>
+    initialDoc
+      ? { past: initialDoc.past, present: initialDoc.state, future: initialDoc.future }
+      : createHistory(),
+  );
   const [preview, setPreview] = useState<EditorState | null>(null);
   const [draft, setDraft] = useState<Annotation | null>(null);
   const [cropDraft, setCropDraft] = useState<EditorRect | null>(null);
@@ -154,13 +178,24 @@ export function CaptureEditor({
   const [format, setFormat] = useState<CaptureFormat>(
     exportSettings.format === "webp" ? "png" : exportSettings.format,
   );
-  const [mockupOn, setMockupOn] = useState(false);
-  const [mockupTemplate, setMockupTemplate] = useState<MockupTemplate | null>(null);
-  const [mockupBg, setMockupBg] = useState<MockupBackground>("transparent");
+  const [mockupOn, setMockupOn] = useState(initialDoc?.mockup.on ?? false);
+  const [mockupTemplate, setMockupTemplate] = useState<MockupTemplate | null>(
+    initialDoc?.mockup.template ?? null,
+  );
+  const [mockupBg, setMockupBg] = useState<MockupBackground>(
+    initialDoc?.mockup.background ?? "transparent",
+  );
   const [mockupPreview, setMockupPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState(
-    "Editing locally — nothing is uploaded. Pick a tool, or use keys: V select, T text, C crop, Ctrl/⌘ Z undo.",
+    initialDoc && hasEditorEdits(initialDoc.state, initialDoc.mockup.on)
+      ? "Edits restored — closing the editor keeps them saved. Discard edits is the only way to remove them."
+      : "Editing locally — nothing is uploaded. Edits save automatically; closing the editor keeps them.",
+  );
+  const [savedNote, setSavedNote] = useState(
+    initialDoc && hasEditorEdits(initialDoc.state, initialDoc.mockup.on)
+      ? "Edits saved ✓"
+      : "",
   );
   const [spacePan, setSpacePan] = useState(false);
 
@@ -177,7 +212,7 @@ export function CaptureEditor({
   const fittedForRef = useRef<string>("");
 
   const liveState = preview ?? history.present;
-  const dirty = history.past.length > 0 || preview !== null;
+  const hasEdits = hasEditorEdits(liveState, mockupOn);
   const selected =
     liveState.annotations.find((ann) => ann.id === selectedId) ?? null;
   const canCopy = imageClipboardSupported();
@@ -221,6 +256,39 @@ export function CaptureEditor({
       return null;
     });
   }, []);
+
+  /* Autosave: the vector doc (never a rendered image) goes to the
+     capture result + sessionStorage on every edit, debounced, and is
+     flushed synchronously on close/unmount — closing saves, always. */
+  const discardedRef = useRef(false);
+  const docRef = useRef<EditorDocBundle | null>(null);
+  docRef.current = {
+    v: 1,
+    captureId,
+    state: liveState,
+    past: preview ? [...history.past, history.present] : history.past,
+    future: preview ? [] : history.future,
+    mockup: { on: mockupOn, template: mockupTemplate, background: mockupBg },
+    updatedAt: Date.now(),
+  };
+  const onDocChangeRef = useRef(onDocChange);
+  onDocChangeRef.current = onDocChange;
+  const flushDoc = useCallback(() => {
+    if (discardedRef.current || !docRef.current) return;
+    onDocChangeRef.current(docRef.current);
+  }, []);
+  useEffect(() => {
+    if (discardedRef.current) return;
+    setSavedNote(hasEdits ? "Saving edits…" : "");
+    const timer = window.setTimeout(() => {
+      flushDoc();
+      setSavedNote(hasEdits ? "Edits saved ✓" : "");
+    }, 250);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [history, preview, mockupOn, mockupTemplate, mockupBg]);
+  // Unmount (close, dialog close, retake) flushes the latest doc.
+  useEffect(() => () => flushDoc(), [flushDoc]);
 
   const fitView = useCallback(
     (mode: "width" | "whole" | "auto") => {
@@ -965,20 +1033,46 @@ export function CaptureEditor({
     }
   };
 
-  const goBack = useCallback(async () => {
-    if (dirty) {
-      const ok = await confirm({
-        title: "Discard edits?",
-        body: "Your annotations and crop will be lost. The original capture is unchanged and still downloadable.",
-        confirmLabel: "Discard edits",
-      });
-      if (!ok) return;
+  /* Closing SAVES: flush the doc, keep the edits on the capture.
+     There is no discard prompt here — Discard edits below is the
+     only destructive path, and it confirms. */
+  const goBack = useCallback(() => {
+    if (textDraft && textDraft.value.trim()) submitText();
+    flushDoc();
+    if (hasEdits) {
+      toast("Edits saved — the preview, Download and Copy now use the edited image.");
     }
     onBack();
-  }, [dirty, confirm, onBack]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flushDoc, hasEdits, onBack, textDraft, toast]);
 
-  // The result dialog routes Escape/backdrop here while editing so a
-  // stray click can't silently throw edits away.
+  const discardEdits = async () => {
+    const ok = await confirm({
+      title: "Discard edits?",
+      body: "Your annotations, crop and mockup choice for this capture will be removed. The original capture is unchanged. This cannot be undone.",
+      confirmLabel: "Discard edits",
+    });
+    if (!ok) return;
+    discardedRef.current = true;
+    setHistory(createHistory());
+    setPreview(null);
+    setMockupOn(false);
+    setMockupTemplate(null);
+    setMockupBg("transparent");
+    setSelectedId(null);
+    setCropDraft(null);
+    setDraft(null);
+    setTextDraft(null);
+    setSavedNote("");
+    onDiscardEdits();
+    // Later edits save again from a clean doc.
+    window.setTimeout(() => { discardedRef.current = false; }, 0);
+    setStatus("Edits discarded — back to the original capture.");
+    toast("Edits discarded — the original capture is shown again.");
+  };
+
+  // The result dialog routes Escape/backdrop here while editing;
+  // closing saves the edits (see goBack), it never discards them.
   const goBackRef = useRef(goBack);
   goBackRef.current = goBack;
   useEffect(() => {
@@ -1004,10 +1098,11 @@ export function CaptureEditor({
           <p className="editor-sub">
             {deviceName} · {source.width} × {source.height} px · local only,
             nothing is uploaded
+            {savedNote ? <> · <span role="status">{savedNote}</span></> : null}
           </p>
         </div>
-        <button type="button" className="btn ghost small" onClick={() => void goBack()}>
-          ← Back to capture
+        <button type="button" className="btn ghost small" onClick={goBack}>
+          Close editor — edits saved
         </button>
       </div>
 
@@ -1395,6 +1490,15 @@ export function CaptureEditor({
         <button type="button" className="btn ghost small" onClick={onDownloadOriginal}>
           Download original
         </button>
+        {hasEdits && (
+          <button
+            type="button"
+            className="btn ghost small danger"
+            onClick={() => void discardEdits()}
+          >
+            Discard edits
+          </button>
+        )}
       </div>
       <p className="editor-filename mono">{exportName(format)}</p>
     </div>

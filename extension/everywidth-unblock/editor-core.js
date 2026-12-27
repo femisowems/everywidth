@@ -1,4 +1,4 @@
-/* Everywidth capture editor core (v0.3.8, issue #74) — pure
+/* Everywidth capture editor core (v0.3.8, issue #74; doc persistence v0.3.10) — pure
    geometry/history/export helpers for the local screenshot editor.
    No chrome.* calls, no DOM, no network: editor.js owns rendering
    and input, tests/editor.test.js exercises this exact math under
@@ -106,6 +106,126 @@
       if (it.type === "pin") max = Math.max(max, it.n || 0);
     });
     return max + 1; /* deleting a pin never renumbers the rest */
+  }
+
+
+  /* ---- editor-doc persistence (v0.3.10) ----
+     Closing the editor SAVES. The persisted unit is this vector doc
+     (annotations + crop + mockup + undo history) as small JSON bound
+     to one capture id — never a rendered image, so a 2606x16384
+     full-page capture cannot blow chrome.storage.session quota.
+     The composite is flattened on demand from the doc. A doc bound
+     to a different capture id is refused: edits never ride onto a
+     replaced capture. Explicit Discard edits is the only removal. */
+  var DOC_MAX_BYTES = 450000;
+  var ITEM_TYPES = ["rect", "ellipse", "line", "arrow", "highlight",
+    "blur", "redact", "pin", "text", "freehand"];
+  function docStorageKey(captureId) {
+    return "ewEditorDoc:" + String(captureId || "");
+  }
+  function finiteIn(v, fallback) {
+    var n = Number(v);
+    if (!isFinite(n)) return fallback || 0;
+    return Math.max(-200000, Math.min(200000, n));
+  }
+  function sanitizeItem(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    if (ITEM_TYPES.indexOf(raw.type) < 0) return null;
+    if (typeof raw.id !== "string" || !raw.id) return null;
+    var it = { id: raw.id.slice(0, 64), type: raw.type };
+    ["x", "y", "w", "h", "x1", "y1", "x2", "y2", "stroke", "size", "r", "n"]
+      .forEach(function (k) {
+        if (raw[k] !== undefined) it[k] = finiteIn(raw[k], 0);
+      });
+    if (typeof raw.color === "string" && raw.color.length <= 32)
+      it.color = raw.color;
+    if (raw.type === "text")
+      it.text = String(raw.text || "").slice(0, 2000);
+    if (raw.type === "freehand") {
+      if (!Array.isArray(raw.points)) return null;
+      it.points = raw.points.slice(0, 5000).filter(function (pt) {
+        return Array.isArray(pt) && pt.length >= 2;
+      }).map(function (pt) { return [finiteIn(pt[0]), finiteIn(pt[1])]; });
+      if (!it.points.length) return null;
+    }
+    return it;
+  }
+  function sanitizeDoc(raw) {
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.items))
+      return null;
+    var crop = null;
+    if (raw.crop && typeof raw.crop === "object") {
+      var c = { x: finiteIn(raw.crop.x), y: finiteIn(raw.crop.y),
+                w: finiteIn(raw.crop.w), h: finiteIn(raw.crop.h) };
+      if (c.w >= 8 && c.h >= 8) crop = c;
+    }
+    var mockup = MOCKUPS.some(function (m) { return m.id === raw.mockup; })
+      ? raw.mockup : "none";
+    return {
+      crop: crop,
+      items: raw.items.slice(0, 500).map(sanitizeItem)
+        .filter(function (it) { return !!it; }),
+      mockup: mockup
+    };
+  }
+  function makeDocBundle(captureId, hist, updatedAt) {
+    return {
+      v: 1,
+      captureId: String(captureId || ""),
+      doc: clone(hist.present),
+      past: clone(hist.past.slice(-20)),
+      future: clone(hist.future.slice(0, 20)),
+      updatedAt: updatedAt || Date.now()
+    };
+  }
+  function parseDocBundle(raw, expectedCaptureId) {
+    var value = raw;
+    if (typeof raw === "string") {
+      try { value = JSON.parse(raw); } catch (e) { return null; }
+    }
+    if (!value || typeof value !== "object") return null;
+    if (value.v !== 1 || value.captureId !== String(expectedCaptureId || ""))
+      return null;
+    var doc = sanitizeDoc(value.doc);
+    if (!doc) return null;
+    function cleanList(list, fromEnd) {
+      if (!Array.isArray(list)) return [];
+      var slice = fromEnd ? list.slice(-20) : list.slice(0, 20);
+      return slice.map(sanitizeDoc).filter(function (d) { return !!d; });
+    }
+    return {
+      v: 1,
+      captureId: value.captureId,
+      doc: doc,
+      past: cleanList(value.past, true),
+      future: cleanList(value.future, false),
+      updatedAt: finiteIn(value.updatedAt, 0)
+    };
+  }
+  /* Trim undo history (oldest first) to fit the storage budget; the
+     present doc is never trimmed. */
+  function fitDocBundle(bundle, maxBytes) {
+    var limit = maxBytes || DOC_MAX_BYTES;
+    var fitted = clone(bundle);
+    fitted.past = (fitted.past || []).slice(-20);
+    fitted.future = (fitted.future || []).slice(0, 20);
+    while (JSON.stringify(fitted).length > limit &&
+           (fitted.past.length || fitted.future.length)) {
+      if (fitted.past.length) fitted.past.shift();
+      else fitted.future.pop();
+    }
+    return fitted;
+  }
+  function bundleHasEdits(bundle) {
+    return !!(bundle && isDirty(bundle.doc));
+  }
+  function historyFromBundle(bundle) {
+    if (!bundle) return makeHistory();
+    return {
+      past: clone(bundle.past || []),
+      present: clone(bundle.doc),
+      future: clone(bundle.future || [])
+    };
   }
 
   /* ---- geometry ---- */
@@ -426,7 +546,11 @@
     mockupAllowed: mockupAllowed, mockupLayout: mockupLayout,
     exportPlan: exportPlan, editedFilename: editedFilename,
     pdfSlices: pdfSlices, buildPdf: buildPdf,
-    fitScale: fitScale, clampZoom: clampZoom
+    fitScale: fitScale, clampZoom: clampZoom,
+    DOC_MAX_BYTES: DOC_MAX_BYTES, docStorageKey: docStorageKey,
+    sanitizeDoc: sanitizeDoc, makeDocBundle: makeDocBundle,
+    parseDocBundle: parseDocBundle, fitDocBundle: fitDocBundle,
+    bundleHasEdits: bundleHasEdits, historyFromBundle: historyFromBundle
   };
   root.EwEditorCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

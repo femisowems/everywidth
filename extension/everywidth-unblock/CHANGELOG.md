@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.10 — Dec 27, 2026 (closing the editor saves your edits)
+
+- **Closing the editor saves**: annotations, crop, mockup choice and
+  undo history autosave as a small vector doc in
+  `chrome.storage.session`, keyed by capture id (never a rendered
+  image — tall 2606×16384 full-page captures stay quota-safe).
+  The closed capture page previews the edited composite, **Download
+  edited PNG** is primary (Download original secondary), Copy/Share
+  use the edited image, and reopening ✏️ Edit image restores
+  everything, even after reloading the capture page.
+- Only explicit **Discard edits** (confirmed) removes edits. A
+  new/replaced capture clears the old doc and inherits nothing.
+  Full-page stays plain unless cropped/framed explicitly. No new
+  permissions, no network.
+
 ## v0.3.9 — Dec 27, 2026 (find the editor)
 
 - **✏️ Edit image** is now a prominent second button beside

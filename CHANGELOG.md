@@ -8,6 +8,23 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Fixed
 
+- **Closing the editor saves your edits + extension v0.3.10**: closing
+  the capture editor used to remove annotations/crop from the preview
+  and download (web results discarded the doc on unmount; the
+  extension capture page kept showing/downloading the original).
+  Now every edit autosaves a small vector doc bound to that capture
+  (web: result state + sessionStorage; extension:
+  `chrome.storage.session` keyed by capture id — never a rendered
+  image, so a 2606×16384 full-page capture stays quota-safe).
+  Closing keeps the edits: the closed preview shows the edited
+  composite (flattened on demand), **Download edited** is primary
+  with Download original secondary, Copy/Share use the edited image,
+  mockups frame the edited/crop image, and reopening restores
+  annotations, crop, mockup choice and undo history. Only explicit
+  **Discard edits** (confirmed) removes them; a new/replaced capture
+  inherits nothing. Full-page captures stay plain unless cropped /
+  framed explicitly, as before.
+
 - **✏️ Edit image you can actually find + extension v0.3.9**: the capture
   editor button is a prominent **✏️ Edit image**, second beside Download,
   on the extension capture page and in web capture results (was a small

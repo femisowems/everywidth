@@ -685,7 +685,24 @@ function verifyBoundTab(job) {
   });
 }
 
+var lastStoredCaptureId = null;
 function setStoredCapture(payload) {
+  /* A new capture replaces the old one: clear the old capture's
+     saved editor doc so edits never ride onto a different image
+     (v0.3.10). The doc is keyed by capture id; progress updates
+     for the same capture skip this. */
+  if (payload && payload.id && payload.id !== lastStoredCaptureId) {
+    var previousId = lastStoredCaptureId;
+    lastStoredCaptureId = payload.id;
+    chrome.storage.session.get(["ewCapture"], function (got) {
+      var old = got && got.ewCapture;
+      var oldId = (old && old.id) || previousId;
+      if (oldId && oldId !== payload.id)
+        chrome.storage.session.remove("ewEditorDoc:" + oldId, function () {
+          void chrome.runtime.lastError;
+        });
+    });
+  }
   return new Promise(function (resolve, reject) {
     chrome.storage.session.set({ ewCapture: payload }, function () {
       var err = chrome.runtime.lastError;

@@ -163,9 +163,9 @@ test("fit zoom: tall scene fits width readably, whole fits height", () => {
   assert.ok(core.clampZoom(0.0001) >= 0.02);
 });
 
-test("manifest: v0.3.9, editor adds no permission and no network", () => {
+test("manifest: v0.3.10, editor adds no permission and no network", () => {
   const manifest = JSON.parse(read("manifest.json"));
-  assert.strictEqual(manifest.version, "0.3.9");
+  assert.strictEqual(manifest.version, "0.3.10");
   assert.deepStrictEqual(manifest.permissions.slice().sort(),
     ["activeTab", "contextMenus", "declarativeNetRequest",
      "scripting", "sidePanel", "storage"]);
@@ -188,7 +188,7 @@ test("capture page: Edit button, editor assets, original retained", () => {
   assert.match(html, /editor\.js/);
   assert.match(html, /Download original/);
   const js = read("capture.js");
-  assert.match(js, /EwEditor\.open\(cap\)/);
+  assert.match(js, /EwEditor\.open\(cap, savedBundle\)/);
   assert.match(js, /EwEditor\.reset\(\)/,
     "replaced/new captures reset edits");
   assert.match(js, /Download original /);
@@ -203,7 +203,7 @@ test("capture page: Edit button, editor assets, original retained", () => {
     "full-page mockup gate is wired");
 });
 
-test("v0.3.9: prominent Edit image second, version + updates visible", () => {
+test("v0.3.10: prominent Edit image second, version + updates visible", () => {
   const html = read("capture.html");
   const dl = html.indexOf('id="downloadBtn"');
   const ed = html.indexOf('id="editBtn"');
@@ -220,9 +220,92 @@ test("v0.3.9: prominent Edit image second, version + updates visible", () => {
   assert.match(js, /chrome\.runtime\.getManifest\(\)\.version/);
   assert.match(js, /"✏️ Edit image"/);
   const popup = read("popup.html");
-  assert.match(popup, /id="extVersion">v0\.3\.9</);
+  assert.match(popup, /id="extVersion">v0\.3\.10</);
   assert.match(popup, /Check for updates/);
   assert.match(read("popup.js"), /getManifest\(\)\.version/);
   assert.match(read("sidepanel.js"), /✏️ Edit image to annotate/);
   assert.match(read("preview.html"), /✏️ Edit image annotates/);
+});
+
+test("persistence v0.3.10: tall 2606x16384 doc is small vector JSON", () => {
+  const hist = core.makeHistory();
+  const doc = core.emptyDoc();
+  doc.items.push({ id: "draw1", type: "freehand", color: "#d92d20",
+    stroke: 8, points: [[100, 200], [900, 400], [1800, 9000], [2400, 16000]] });
+  core.commit(hist, doc);
+  const bundle = core.makeDocBundle("cap-wavelette", hist, 123);
+  const json = JSON.stringify(bundle);
+  assert.ok(json.length < 5000, "doc is KBs, not a rendered image: " + json.length);
+  assert.doesNotMatch(json, /data:image|dataUrl/);
+  const parsed = core.parseDocBundle(json, "cap-wavelette");
+  assert.ok(core.bundleHasEdits(parsed));
+  assert.strictEqual(parsed.doc.items[0].color, "#d92d20");
+  const restored = core.historyFromBundle(parsed);
+  assert.strictEqual(restored.present.items.length, 1);
+  assert.ok(restored.past.length >= 1, "undo history restores too");
+  assert.strictEqual(core.docStorageKey("cap-wavelette"),
+    "ewEditorDoc:cap-wavelette");
+});
+
+test("persistence: replaced capture inherits nothing, junk refused", () => {
+  const hist = core.makeHistory();
+  const doc = core.emptyDoc();
+  doc.crop = { x: 0, y: 100, w: 2606, h: 2000 };
+  core.commit(hist, doc);
+  const bundle = core.makeDocBundle("cap-old", hist, 1);
+  assert.strictEqual(core.parseDocBundle(bundle, "cap-new"), null,
+    "doc bound to another capture id is refused");
+  assert.strictEqual(core.parseDocBundle("{nope", "cap-old"), null);
+  assert.strictEqual(core.parseDocBundle(
+    { v: 1, captureId: "cap-old", doc: { items: "x" } }, "cap-old"), null);
+  const dirty = core.parseDocBundle({ v: 1, captureId: "cap-old",
+    doc: { crop: null, mockup: "bogus", items: [
+      { id: "a", type: "freehand", color: "#d92d20", points: [[1, 2]] },
+      { id: "b", type: "evil", x: 0 },
+      { type: "rect", x: 0, y: 0, w: 9, h: 9 }] },
+    past: [], future: [], updatedAt: 2 }, "cap-old");
+  assert.strictEqual(dirty.doc.items.length, 1, "unknown/id-less items dropped");
+  assert.strictEqual(dirty.doc.mockup, "none");
+});
+
+test("persistence: fit trims history first, never the present doc", () => {
+  const big = { crop: null, mockup: "none", items: [{
+    id: "t", type: "text", x: 1, y: 2, text: "x".repeat(2000),
+    color: "#d92d20", size: 40 }] };
+  const bundle = { v: 1, captureId: "cap-1", doc: big,
+    past: Array.from({ length: 20 }, () => JSON.parse(JSON.stringify(big))),
+    future: [], updatedAt: 1 };
+  const fitted = core.fitDocBundle(bundle, 10000);
+  assert.ok(JSON.stringify(fitted).length <= 10000 || fitted.past.length === 0);
+  assert.strictEqual(fitted.doc.items[0].text.length, 2000,
+    "present doc survives quota trimming");
+});
+
+test("persistence wiring: close saves, edited primary, discard only removal", () => {
+  const capture = read("capture.js");
+  const editor = read("editor.js");
+  const html = read("capture.html");
+  assert.match(capture, /chrome\.storage\.session\.set\(payload/,
+    "doc autosaves to session storage");
+  assert.match(capture, /docStorageKey|ewEditorDoc:/);
+  assert.match(capture, /Download edited PNG/);
+  assert.match(capture, /Copy edited/);
+  assert.match(capture, /Share edited|shared edited/);
+  assert.match(capture, /id="originalBtn"|originalBtn\.hidden/,
+    "Download original stays secondary");
+  assert.match(html, /id="originalBtn"[^>]*hidden/);
+  assert.match(html, /id="discardBtn"[^>]*hidden/);
+  assert.match(html, /closing the editor saves your edits/i);
+  assert.match(capture, /clearDoc\(wantedId\)/,
+    "replaced capture clears the old doc");
+  assert.match(editor, /Close editor — edits saved/);
+  assert.match(editor, /scheduleSave\(\)/);
+  assert.match(editor, /flushSave\(\)/);
+  assert.match(editor, /Discard edits/);
+  assert.match(editor, /Edits saved ✓/);
+  assert.match(editor, /previewBlob/);
+  assert.match(editor, /exportFor/);
+  assert.doesNotMatch(editor, /Edits live only on this page/);
+  assert.match(read("background.js"), /ewEditorDoc:/,
+    "new capture clears previous doc in the worker too");
 });

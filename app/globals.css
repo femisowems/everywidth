@@ -681,6 +681,7 @@ body.grabbing .capture-progress, body.grabbing .toast-region { visibility: hidde
   flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.83rem;
   overflow-wrap: anywhere;
 }
+.capture-edits-saved { margin: 0 0 8px; color: var(--green, #067647); font-size: 0.88rem; font-weight: 600; }
 .capture-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .capture-actions .btn { flex: 1 1 140px; min-height: 48px; white-space: normal; text-align: center; }
 .capture-actions .btn.ghost { flex: 0 1 auto; }

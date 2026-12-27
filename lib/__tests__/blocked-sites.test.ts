@@ -28,7 +28,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.3.9");
+      expect(site.extensionNote).toContain("v0.3.10");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,9 +59,9 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth standalone extension MV3 package (v0.3.9)", () => {
+describe("Everywidth standalone extension MV3 package (v0.3.10)", () => {
   it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
-    expect(EXTENSION_VERSION).toBe("0.3.9");
+    expect(EXTENSION_VERSION).toBe("0.3.10");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
@@ -99,7 +99,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.9)", () => {
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.3.9");
+    expect(manifest.version).toBe("0.3.10");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
     expect(manifest.short_name).toBe("Everywidth — Preview & Unblock");
     expect(
@@ -174,7 +174,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.9)", () => {
     expect(all).toContain("netflix.com");
     expect(all).toContain("mobile Chrome/Safari");
     expect(all).toContain("any http/https site");
-    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.9");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.10");
     expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
     expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
     // v0.3.1 other preview tools: opt-in origin list, rule 2002 scoped
@@ -208,7 +208,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.9)", () => {
     // v0.3.3: Scroll together + bound full-page capture.
     expect(all).toContain("scroll-together");
     expect(all).toContain("Scroll together");
-    // v0.3.9 silent capture bridge, no debugger permission.
+    // v0.3.10 silent capture bridge, no debugger permission.
     expect(all).toContain("everywidth-unblock:capture");
     expect(all).toContain("captureVisibleTab");
     expect(manifest.permissions).not.toContain("debugger");

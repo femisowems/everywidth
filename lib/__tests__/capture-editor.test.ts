@@ -330,3 +330,184 @@ describe("editor mockup eligibility", () => {
     ).toBe(true);
   });
 });
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  bundleHasEdits,
+  captureIdentityFor,
+  clearEditorDoc,
+  fitEditorDocBundle,
+  hasEditorEdits,
+  loadEditorDoc,
+  parseEditorDocBundle,
+  saveEditorDoc,
+  type EditorDocBundle,
+  type EditorDocStorage,
+} from "../capture-editor";
+
+describe("editor-doc persistence (v0.3.10: closing saves)", () => {
+  const tallDoc = (captureId: string): EditorDocBundle => ({
+    v: 1,
+    captureId,
+    state: {
+      crop: null,
+      annotations: [
+        {
+          id: "draw1",
+          kind: "freehand",
+          color: "#e03131",
+          strokeWidth: 8,
+          points: [
+            { x: 100, y: 200 },
+            { x: 900, y: 400 },
+            { x: 1800, y: 9000 },
+            { x: 2400, y: 16000 },
+          ],
+        },
+      ],
+    },
+    past: [{ crop: null, annotations: [] }],
+    future: [],
+    mockup: { on: false, template: null, background: "transparent" },
+    updatedAt: 123,
+  });
+
+  it("a 2606x16384 capture's doc is small vector JSON, never an image", () => {
+    const bundle = tallDoc("cap-wavelette");
+    const json = JSON.stringify(bundle);
+    expect(json.length).toBeLessThan(5000);
+    expect(json).not.toContain("data:image");
+    const parsed = parseEditorDocBundle(json, "cap-wavelette");
+    expect(bundleHasEdits(parsed)).toBe(true);
+    expect(parsed?.state.annotations[0]).toMatchObject({ kind: "freehand" });
+    expect(parsed?.past).toHaveLength(1); // undo history restores
+  });
+
+  it("identity separates a replaced capture from the original", () => {
+    const base = {
+      url: "https://wavelette.io/",
+      device: "Desktop Full HD",
+      kind: "full-page",
+      imageW: 2606,
+      imageH: 16384,
+      filename: "everywidth-wavelette-full-page.png",
+    };
+    const first = captureIdentityFor({ ...base, timestamp: 1000 });
+    const retake = captureIdentityFor({ ...base, timestamp: 2000 });
+    expect(first).not.toBe(retake);
+    expect(parseEditorDocBundle(tallDoc(first), retake)).toBeNull();
+  });
+
+  it("refuses malformed docs and sanitizes unknown annotations", () => {
+    expect(parseEditorDocBundle("{nope", "cap-1")).toBeNull();
+    expect(parseEditorDocBundle({ v: 2, captureId: "cap-1" }, "cap-1")).toBeNull();
+    const parsed = parseEditorDocBundle(
+      {
+        v: 1,
+        captureId: "cap-1",
+        state: {
+          crop: { x: 0, y: 0, w: 4, h: 4 },
+          annotations: [
+            { id: "a", kind: "rect", x: 1, y: 2, w: 30, h: 40, color: "#e03131", strokeWidth: 4 },
+            { id: "b", kind: "evil", x: 0, y: 0 },
+            { kind: "rect", x: 0, y: 0, w: 9, h: 9 },
+          ],
+        },
+        past: [],
+        future: [],
+        mockup: { on: true, template: "bogus", background: "bogus" },
+        updatedAt: 1,
+      },
+      "cap-1",
+    );
+    expect(parsed?.state.annotations).toHaveLength(1);
+    expect(parsed?.state.crop).toBeNull(); // sliver crop refused
+    expect(parsed?.mockup).toEqual({
+      on: true,
+      template: null,
+      background: "transparent",
+    });
+  });
+
+  it("hasEditorEdits covers annotations, crop and mockup", () => {
+    expect(hasEditorEdits({ crop: null, annotations: [] })).toBe(false);
+    expect(hasEditorEdits({ crop: { x: 0, y: 0, w: 100, h: 100 }, annotations: [] })).toBe(true);
+    expect(hasEditorEdits({ crop: null, annotations: [] }, true)).toBe(true);
+  });
+
+  it("fit trims undo history before ever touching the present doc", () => {
+    const bundle = tallDoc("cap-1");
+    bundle.past = Array.from({ length: 20 }, () => ({
+      crop: null,
+      annotations: [
+        {
+          id: "t",
+          kind: "text" as const,
+          x: 1,
+          y: 2,
+          text: "x".repeat(2000),
+          fontSize: 40,
+          color: "#e03131",
+          strokeWidth: 4,
+        },
+      ],
+    }));
+    const fitted = fitEditorDocBundle(bundle, 10_000);
+    expect(fitted.state.annotations).toHaveLength(1);
+    expect(
+      JSON.stringify(fitted).length <= 10_000 || fitted.past.length === 0,
+    ).toBe(true);
+  });
+
+  it("save/load/clear round-trips, quota drops history not marks", () => {
+    const store = new Map<string, string>();
+    const storage: EditorDocStorage = {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => void store.set(k, v),
+      removeItem: (k) => void store.delete(k),
+    };
+    expect(saveEditorDoc(tallDoc("cap-1"), storage)).toBe(true);
+    expect(loadEditorDoc("cap-1", storage)?.state.annotations).toHaveLength(1);
+    expect(loadEditorDoc("cap-other", storage)).toBeNull();
+    clearEditorDoc("cap-1", storage);
+    expect(loadEditorDoc("cap-1", storage)).toBeNull();
+
+    let calls = 0;
+    const quota: EditorDocStorage = {
+      getItem: () => null,
+      setItem: (_k, v) => {
+        calls += 1;
+        if (calls === 1) throw new Error("QuotaExceededError");
+        store.set("quota", v);
+      },
+      removeItem: () => undefined,
+    };
+    expect(saveEditorDoc(tallDoc("cap-1"), quota)).toBe(true);
+    const saved = JSON.parse(store.get("quota") ?? "{}") as EditorDocBundle;
+    expect(saved.past).toEqual([]);
+    expect(saved.state.annotations).toHaveLength(1);
+  });
+
+  it("wiring: close saves, edited is primary, discard is explicit", () => {
+    const capture = readFileSync(
+      join(process.cwd(), "components/Capture.tsx"),
+      "utf8",
+    );
+    const editor = readFileSync(
+      join(process.cwd(), "components/CaptureEditor.tsx"),
+      "utf8",
+    );
+    expect(editor).toContain("Close editor — edits saved");
+    expect(editor).toContain("Edits saved ✓");
+    expect(editor).toContain("Discard edits");
+    expect(editor).not.toContain('title: "Discard edits?",\n        body: "Your annotations and crop will be lost.');
+    expect(capture).toContain("Download edited");
+    expect(capture).toContain("Download original");
+    expect(capture).toContain("Copy edited");
+    expect(capture).toContain("Edits saved ✓");
+    expect(capture).toContain("editedPreview");
+    expect(capture).toContain("saveEditorDoc");
+    expect(capture).toContain("clearEditorDoc");
+  });
+});

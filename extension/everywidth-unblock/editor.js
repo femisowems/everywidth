@@ -1,10 +1,16 @@
-/* Everywidth capture editor (v0.3.8, issue #74) — calm local
-   editor on the capture page. Annotations are vectors in original
-   image pixels (editor-core.js), so a 2178×16384 full-page stitch
-   pans/zooms without a second full-size canvas; flattening happens
-   once at export. Everything is on-device: no network calls, no
-   new permissions, the original capture and its download are
-   untouched — edited exports are named …-edited.*            */
+/* Everywidth capture editor (v0.3.8, issue #74; persistence
+   v0.3.10) — calm local editor on the capture page. Annotations are
+   vectors in original image pixels (editor-core.js), so a
+   2606×16384 full-page stitch pans/zooms without a second
+   full-size canvas; flattening happens on demand at export/preview.
+   Closing the editor SAVES: every edit autosaves the vector doc
+   (bound to the capture id, small JSON in chrome.storage.session —
+   never a rendered image) via capture.js, the closed preview /
+   Download / Copy / Share use the edited composite, and reopening
+   restores annotations, crop, mockup and undo history. Only the
+   explicit Discard edits button removes edits. Everything is
+   on-device: no network calls, no new permissions, and the
+   original capture stays downloadable untouched. */
 (function () {
   "use strict";
   var C = window.EwEditorCore;
@@ -44,13 +50,18 @@
   var drag = null, pointers = new Map(), pinch = null, spaceDown = false;
   var textEdit = null, arrowBurstBefore = null, arrowBurstTimer = 0;
   var onToggle = function () {};
+  var onDocChange = function () {};
+  var onDiscard = function () {};
+  var saveTimer = 0, discarded = false;
   var blurCache = new Map(), miniThumb = null, exporting = false;
 
   /* ---------- DOM ---------- */
   section.innerHTML =
     '<div class="ed-head"><h2>Edit capture</h2>' +
-    '<span class="muted" id="edDims"></span><span class="spacer"></span>' +
-    '<button type="button" class="btn ghost small" id="edClose">Close editor</button></div>' +
+    '<span class="muted" id="edDims"></span>' +
+    '<span class="muted" id="edSaved" role="status"></span>' +
+    '<span class="spacer"></span>' +
+    '<button type="button" class="btn ghost small" id="edClose">Close editor — edits saved</button></div>' +
     '<div class="ed-bar" role="toolbar" aria-label="Editor tools" id="edTools"></div>' +
     '<div class="ed-row">' +
       '<div class="ed-group" role="group" aria-label="Colour">' +
@@ -109,6 +120,7 @@
       '<button type="button" class="btn ghost" id="edPdf">PDF</button>' +
       '<button type="button" class="btn ghost" id="edCopy">Copy edited</button>' +
       '<button type="button" class="btn ghost" id="edShare">Share…</button>' +
+      '<button type="button" class="btn ghost" id="edDiscard" hidden>Discard edits</button>' +
       '<span class="hint">Edited files are named <b>…-edited</b>. ' +
       "The original download above is unchanged.</span></div>" +
     '<details class="ed-help"><summary>Keyboard, touch &amp; honest limits</summary>' +
@@ -127,8 +139,12 @@
     "edited exports, but the <b>original</b> download still shows everything, " +
     "so share the edited file. Device mockups are explicit and only for " +
     "visible-area or cropped captures; full-page stays plain until cropped. " +
-    "Edits live only on this page until you export — nothing is uploaded, " +
-    "and a new capture replaces them.</p></details>";
+    "<b>Closing the editor saves your edits</b> onto this capture: the " +
+    "preview, Download, Copy and Share then use the edited image, and " +
+    "reopening restores everything (undo history included). Edits " +
+    "autosave as a small vector doc in session storage — nothing is " +
+    "uploaded, a new capture never inherits them, and only " +
+    "<b>Discard edits</b> removes them.</p></details>";
 
   function $(id) { return document.getElementById(id); }
   var canvas = $("edCanvas"), ctx = canvas.getContext("2d");
@@ -197,6 +213,27 @@
     hist.present = doc;
     hist.future = [];
     syncChrome();
+    scheduleSave();
+  }
+  /* Autosave the vector doc (debounced); flushSave is synchronous
+     hand-off to capture.js, which writes chrome.storage.session. */
+  function currentBundle() {
+    return cap && cap.id ? C.makeDocBundle(cap.id, hist) : null;
+  }
+  function flushSave() {
+    clearTimeout(saveTimer);
+    if (discarded || !cap || !cap.id) return;
+    var bundle = currentBundle();
+    if (bundle) onDocChange(bundle);
+    var el = $("edSaved");
+    if (el) el.textContent = C.isDirty(doc) ? "Edits saved ✓" : "";
+  }
+  function scheduleSave() {
+    if (discarded || !cap || !cap.id) return;
+    var el = $("edSaved");
+    if (el && C.isDirty(doc)) el.textContent = "Saving edits…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flushSave, 250);
   }
   function mutate(fn) {
     var before = snapshot();
@@ -224,6 +261,7 @@
        stage mid-drag (Chromium check caught a crop landing ~180px
        from where it was drawn). Disabled state carries meaning. */
     $("edCropReset").disabled = !doc.crop;
+    $("edDiscard").hidden = !C.isDirty(doc);
     $("edCropCancel").disabled = !cropPending;
     $("edZoomLabel").textContent = Math.round(view.scale * 100) + "%";
     canvas.classList.toggle("panning", tool === "pan" || spaceDown);
@@ -1021,7 +1059,7 @@
     if (!selected()) selectedId = null;
     cropDraft = null; cropPending = false;
     miniThumb = null;
-    syncCropInputs(); syncChrome(); render();
+    syncCropInputs(); syncChrome(); render(); scheduleSave();
     status("Undone.");
   }
   function doRedo() {
@@ -1031,7 +1069,7 @@
     if (!selected()) selectedId = null;
     cropDraft = null; cropPending = false;
     miniThumb = null;
-    syncCropInputs(); syncChrome(); render();
+    syncCropInputs(); syncChrome(); render(); scheduleSave();
     status("Redone.");
   }
   function deleteSelected() {
@@ -1397,9 +1435,34 @@
     runExport("png", "share");
   });
   $("edClose").addEventListener("click", function () { close(true); });
+  /* Explicit discard: clear the in-memory doc too, so reopening
+     after discarding from the closed capture page cannot resurrect
+     edits. notify=false when capture.js already cleared storage. */
+  function discardEdits(notify) {
+    discarded = true;
+    clearTimeout(saveTimer);
+    hist = C.makeHistory();
+    doc = hist.present;
+    selectedId = null; draft = null; cropDraft = null;
+    cropPending = false; miniThumb = null;
+    if (notify) onDiscard(cap && cap.id);
+    syncCropInputs(); syncChrome(); render();
+    var el = $("edSaved");
+    if (el) el.textContent = "";
+    status("Edits discarded — back to the original capture.");
+    discarded = false;
+  }
+  $("edDiscard").addEventListener("click", function () {
+    if (!C.isDirty(doc)) return;
+    if (!window.confirm(
+      "Discard edits? Your annotations, crop and mockup choice for " +
+      "this capture will be removed. The original capture is " +
+      "unchanged. This cannot be undone.")) return;
+    discardEdits(true);
+  });
 
   /* ---------- open / close / reset ---------- */
-  function open(nextCap) {
+  function open(nextCap, savedBundle) {
     if (!nextCap || !nextCap.dataUrl) return;
     if (cap && cap.id === nextCap.id && img) {
       isOpen = true;
@@ -1410,8 +1473,11 @@
       return;
     }
     cap = nextCap;
-    hist = C.makeHistory();
+    /* Restore the saved doc for THIS capture only. */
+    var bundle = C.parseDocBundle(savedBundle, nextCap.id);
+    hist = C.historyFromBundle(bundle);
     doc = hist.present;
+    discarded = false;
     selectedId = null; draft = null; cropDraft = null;
     cropPending = false; blurCache.clear(); miniThumb = null;
     setTool("select");
@@ -1427,12 +1493,20 @@
       syncChrome();
       syncShare();
       fitView("open");
-      status(cap.kind === "full-page"
-        ? "Editing the full-page capture (" + imgW + "×" + imgH +
-          "px) — plain by default. Pan with the overview strip, " +
-          "PageDown, or Space-drag; crop first if you want a mockup."
-        : "Editing the visible-area capture (" + imgW + "×" + imgH +
-          "px). Plain unless you choose a device mockup below.");
+      var restored = C.isDirty(doc);
+      var savedEl = $("edSaved");
+      if (savedEl) savedEl.textContent = restored ? "Edits saved ✓" : "";
+      status(restored
+        ? "Edits restored — closing the editor keeps them saved. " +
+          "Discard edits is the only way to remove them."
+        : cap.kind === "full-page"
+          ? "Editing the full-page capture (" + imgW + "×" + imgH +
+            "px) — plain by default. Pan with the overview strip, " +
+            "PageDown, or Space-drag; crop first if you want a mockup. " +
+            "Edits save automatically."
+          : "Editing the visible-area capture (" + imgW + "×" + imgH +
+            "px). Plain unless you choose a device mockup below. " +
+            "Edits save automatically.");
       canvas.focus({ preventScroll: true });
     };
     image.onerror = function () {
@@ -1445,7 +1519,11 @@
     image.src = nextCap.dataUrl;
   }
   function close(focusBack) {
-    closeTextBox(false);
+    /* Closing SAVES — commit any open text, flush the doc, and the
+       capture page swaps its preview/download/copy to the edited
+       composite. Never a discard prompt here. */
+    closeTextBox(true);
+    flushSave();
     isOpen = false;
     section.hidden = true;
     onToggle(false);
@@ -1456,7 +1534,10 @@
   }
   function reset() {
     /* A new/replaced/failed capture: edits belonged to the old
-       image and must never ride onto a different website. */
+       image and must never ride onto a different website. The
+       saved doc is keyed by the old capture id and capture.js
+       clears it; nothing here saves onto the new capture. */
+    clearTimeout(saveTimer);
     closeTextBox(false);
     cap = null; img = null; imgW = 0; imgH = 0;
     hist = C.makeHistory();
@@ -1477,10 +1558,75 @@
   }
   window.addEventListener("resize", function () { if (isOpen) render(); });
 
+  /* Load capture + saved doc without opening the UI, so the closed
+     capture page can flatten the edited composite on demand for its
+     preview / Download / Copy / Share. */
+  function ensureLoaded(nextCap, savedBundle) {
+    return new Promise(function (resolve, reject) {
+      if (!nextCap || !nextCap.dataUrl) {
+        reject(new Error("No capture to edit."));
+        return;
+      }
+      if (cap && cap.id === nextCap.id && img) {
+        if (!isOpen) {
+          var bundle = C.parseDocBundle(savedBundle, nextCap.id);
+          if (bundle &&
+              JSON.stringify(bundle.doc) !== JSON.stringify(doc)) {
+            hist = C.historyFromBundle(bundle);
+            doc = hist.present;
+            miniThumb = null;
+          }
+        }
+        resolve();
+        return;
+      }
+      cap = nextCap;
+      hist = C.historyFromBundle(C.parseDocBundle(savedBundle, nextCap.id));
+      doc = hist.present;
+      discarded = false;
+      selectedId = null; draft = null; cropDraft = null;
+      cropPending = false; blurCache.clear(); miniThumb = null;
+      var image = new Image();
+      image.onload = function () {
+        img = image;
+        imgW = image.naturalWidth;
+        imgH = image.naturalHeight;
+        resolve();
+      };
+      image.onerror = function () {
+        reject(new Error("That capture image could not be loaded."));
+      };
+      image.src = nextCap.dataUrl;
+    });
+  }
+  function previewBlob(nextCap, savedBundle) {
+    return ensureLoaded(nextCap, savedBundle).then(function () {
+      var lay = layout();
+      var scale = Math.min(1, 8192 / Math.max(lay.W, lay.H),
+        Math.sqrt(16000000 / Math.max(1, lay.W * lay.H)));
+      var plan = { scale: scale,
+        width: Math.max(1, Math.round(lay.W * scale)),
+        height: Math.max(1, Math.round(lay.H * scale)) };
+      return canvasBlob(renderSlice(0, lay.H, plan), "image/png");
+    });
+  }
+  function exportFor(nextCap, savedBundle, format) {
+    return ensureLoaded(nextCap, savedBundle).then(function () {
+      return exportBlob(format || "png");
+    });
+  }
+  window.addEventListener("beforeunload", flushSave);
+
   window.EwEditor = {
     init: function (hooks) {
       if (hooks && hooks.onToggle) onToggle = hooks.onToggle;
+      if (hooks && hooks.onDocChange) onDocChange = hooks.onDocChange;
+      if (hooks && hooks.onDiscard) onDiscard = hooks.onDiscard;
     },
+    previewBlob: previewBlob,
+    exportFor: exportFor,
+    flushSave: flushSave,
+    discard: function () { discardEdits(false); },
     open: open,
     close: close,
     reset: reset,
@@ -1492,6 +1638,7 @@
                view: { scale: view.scale, tx: view.tx, ty: view.ty },
                canUndo: !!hist.past.length, canRedo: !!hist.future.length,
                dirty: C.isDirty(doc),
+               bundle: currentBundle(),
                mockupAllowed: C.mockupAllowed(cap && cap.kind, doc) };
     }
   };

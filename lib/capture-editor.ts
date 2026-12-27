@@ -1,7 +1,9 @@
 /**
  * Capture editor model + renderer (issue #74).
  *
- * Everything is local: annotations live in memory, rendering happens on
+ * Everything is local: annotations autosave as a small vector doc
+ * (closing the editor saves; see Editor-doc persistence below),
+ * rendering happens on
  * canvas in the browser, and nothing is uploaded. Coordinates are always
  * source-image pixels, so zoom/pan never changes the document and a crop
  * never shifts existing annotations — the crop only chooses which window
@@ -13,7 +15,11 @@
  */
 
 import { filenameForFormat, type CaptureFormat } from "./capture";
-import { isMockupEligible } from "./mockup";
+import {
+  isMockupEligible,
+  type MockupBackground,
+  type MockupTemplate,
+} from "./mockup";
 
 export interface EditorPoint {
   x: number;
@@ -643,6 +649,311 @@ export function editorMockupAllowed(input: {
 }): boolean {
   if (isMockupEligible({ kind: input.kind, viewport: input.viewport })) return true;
   return !isFullImageCrop(input.crop, input.imageW, input.imageH);
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Editor-doc persistence (v0.3.10)                                    */
+/*                                                                     */
+/* Closing the editor SAVES. The persisted unit is the vector doc     */
+/* (annotations + crop + mockup choice + undo history), never a       */
+/* rendered image: a 2606x16384 full-page capture's doc is a few KB   */
+/* of JSON, while a flattened data URL would blow sessionStorage /    */
+/* chrome.storage.session quotas. The composite is rendered on        */
+/* demand from the doc. Docs are bound to one capture identity — a    */
+/* new/replaced capture has a different identity and inherits         */
+/* nothing. Explicit Discard edits is the only way to remove a doc.   */
+/* ------------------------------------------------------------------ */
+
+export interface EditorMockupChoice {
+  on: boolean;
+  template: MockupTemplate | null;
+  background: MockupBackground;
+}
+
+export interface EditorDocBundle {
+  v: 1;
+  captureId: string;
+  state: EditorState;
+  past: EditorState[];
+  future: EditorState[];
+  mockup: EditorMockupChoice;
+  updatedAt: number;
+}
+
+/** True when the doc changes the exported image at all. */
+export function hasEditorEdits(
+  state: EditorState | null | undefined,
+  mockupOn = false,
+): boolean {
+  return Boolean(
+    state && (state.crop || state.annotations.length > 0 || mockupOn),
+  );
+}
+
+export function bundleHasEdits(bundle: EditorDocBundle | null | undefined): boolean {
+  return Boolean(bundle && hasEditorEdits(bundle.state, bundle.mockup.on));
+}
+
+/**
+ * Stable identity for one capture result item. The timestamp makes a
+ * retake/replacement a different capture even for the same site,
+ * device and size; the hash keeps the URL out of storage keys.
+ */
+export function captureIdentityFor(parts: {
+  url: string;
+  device: string;
+  kind: string;
+  timestamp: number;
+  imageW: number;
+  imageH: number;
+  filename: string;
+}): string {
+  const raw = [
+    parts.url, parts.device, parts.kind, parts.filename,
+    parts.imageW, parts.imageH,
+  ].join("|");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < raw.length; i += 1) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `cap-${Math.round(parts.timestamp)}-${parts.imageW}x${parts.imageH}-${hash.toString(36)}`;
+}
+
+export function editorDocStorageKey(captureId: string): string {
+  return `ew-editor-doc:${captureId}`;
+}
+
+const MAX_ANNOTATIONS = 500;
+const MAX_POINTS = 5000;
+const MAX_TEXT = 2000;
+const MAX_COORD = 200000;
+/** Session-storage budget for one doc; history is trimmed to fit. */
+export const EDITOR_DOC_MAX_BYTES = 450_000;
+
+function finiteIn(value: unknown, fallback = 0): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(-MAX_COORD, Math.min(MAX_COORD, n));
+}
+
+function sanitizeAnnotation(raw: unknown): Annotation | null {
+  if (!raw || typeof raw !== "object") return null;
+  const a = raw as Record<string, unknown>;
+  const id = typeof a.id === "string" && a.id ? a.id.slice(0, 64) : null;
+  if (!id) return null;
+  const color =
+    typeof a.color === "string" && a.color.length <= 32 ? a.color : "#e03131";
+  const strokeWidth = Math.max(1, Math.min(200, finiteIn(a.strokeWidth, 4)));
+  const base = { id, color, strokeWidth };
+  switch (a.kind) {
+    case "rect": case "circle": case "highlight": case "blur": case "redact":
+      return {
+        ...base, kind: a.kind,
+        x: finiteIn(a.x), y: finiteIn(a.y),
+        w: finiteIn(a.w), h: finiteIn(a.h),
+      };
+    case "line": case "arrow":
+      return {
+        ...base, kind: a.kind,
+        x1: finiteIn(a.x1), y1: finiteIn(a.y1),
+        x2: finiteIn(a.x2), y2: finiteIn(a.y2),
+      };
+    case "text":
+      return {
+        ...base, kind: "text",
+        x: finiteIn(a.x), y: finiteIn(a.y),
+        text: String(a.text ?? "").slice(0, MAX_TEXT),
+        fontSize: Math.max(8, Math.min(400, finiteIn(a.fontSize, 32))),
+      };
+    case "pin":
+      return {
+        ...base, kind: "pin",
+        x: finiteIn(a.x), y: finiteIn(a.y),
+        n: Math.max(1, Math.min(999, Math.round(finiteIn(a.n, 1)))),
+        radius: Math.max(6, Math.min(200, finiteIn(a.radius, 24))),
+      };
+    case "freehand": {
+      if (!Array.isArray(a.points)) return null;
+      const points = a.points.slice(0, MAX_POINTS).flatMap((pt) => {
+        if (!pt || typeof pt !== "object") return [];
+        const q = pt as Record<string, unknown>;
+        return [{ x: finiteIn(q.x), y: finiteIn(q.y) }];
+      });
+      return points.length ? { ...base, kind: "freehand", points } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+function sanitizeState(raw: unknown): EditorState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const s = raw as Record<string, unknown>;
+  if (!Array.isArray(s.annotations)) return null;
+  const annotations = s.annotations
+    .slice(0, MAX_ANNOTATIONS)
+    .flatMap((ann) => {
+      const clean = sanitizeAnnotation(ann);
+      return clean ? [clean] : [];
+    });
+  let crop: EditorRect | null = null;
+  if (s.crop && typeof s.crop === "object") {
+    const c = s.crop as Record<string, unknown>;
+    const rect = {
+      x: finiteIn(c.x), y: finiteIn(c.y),
+      w: finiteIn(c.w), h: finiteIn(c.h),
+    };
+    if (rect.w >= 8 && rect.h >= 8) crop = rect;
+  }
+  return { crop, annotations };
+}
+
+const MOCKUP_TEMPLATES_OK: MockupTemplate[] = ["phone", "laptop", "tablet-desktop"];
+const MOCKUP_BGS_OK: MockupBackground[] = ["transparent", "plum", "light"];
+
+/**
+ * Validate a stored doc against the capture it claims to belong to.
+ * Anything malformed, or bound to a different capture, is refused —
+ * edits must never ride onto a replaced capture.
+ */
+export function parseEditorDocBundle(
+  raw: unknown,
+  expectedCaptureId: string,
+): EditorDocBundle | null {
+  let value = raw;
+  if (typeof raw === "string") {
+    try { value = JSON.parse(raw); } catch { return null; }
+  }
+  if (!value || typeof value !== "object") return null;
+  const b = value as Record<string, unknown>;
+  if (b.v !== 1 || b.captureId !== expectedCaptureId) return null;
+  const state = sanitizeState(b.state);
+  if (!state) return null;
+  const past = Array.isArray(b.past)
+    ? b.past.slice(-20).flatMap((s) => {
+        const clean = sanitizeState(s);
+        return clean ? [clean] : [];
+      })
+    : [];
+  const future = Array.isArray(b.future)
+    ? b.future.slice(0, 20).flatMap((s) => {
+        const clean = sanitizeState(s);
+        return clean ? [clean] : [];
+      })
+    : [];
+  const m = (b.mockup && typeof b.mockup === "object"
+    ? b.mockup
+    : {}) as Record<string, unknown>;
+  return {
+    v: 1,
+    captureId: expectedCaptureId,
+    state,
+    past,
+    future,
+    mockup: {
+      on: m.on === true,
+      template: MOCKUP_TEMPLATES_OK.includes(m.template as MockupTemplate)
+        ? (m.template as MockupTemplate)
+        : null,
+      background: MOCKUP_BGS_OK.includes(m.background as MockupBackground)
+        ? (m.background as MockupBackground)
+        : "transparent",
+    },
+    updatedAt: finiteIn(b.updatedAt, 0),
+  };
+}
+
+/**
+ * Trim undo history (oldest first) until the doc fits the storage
+ * budget. The present doc is never trimmed — a tall capture's marks
+ * survive even when its history cannot.
+ */
+export function fitEditorDocBundle(
+  bundle: EditorDocBundle,
+  maxBytes = EDITOR_DOC_MAX_BYTES,
+): EditorDocBundle {
+  let fitted: EditorDocBundle = {
+    ...bundle,
+    past: bundle.past.slice(-20),
+    future: bundle.future.slice(0, 20),
+  };
+  while (
+    JSON.stringify(fitted).length > maxBytes &&
+    (fitted.past.length > 0 || fitted.future.length > 0)
+  ) {
+    fitted = fitted.past.length
+      ? { ...fitted, past: fitted.past.slice(1) }
+      : { ...fitted, future: fitted.future.slice(0, -1) };
+  }
+  return fitted;
+}
+
+export interface EditorDocStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function sessionStorageOrNull(): EditorDocStorage | null {
+  try {
+    return typeof sessionStorage !== "undefined" ? sessionStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadEditorDoc(
+  captureId: string,
+  storage: EditorDocStorage | null = sessionStorageOrNull(),
+): EditorDocBundle | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(editorDocStorageKey(captureId));
+    return raw ? parseEditorDocBundle(raw, captureId) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Autosave one doc. Quota-safe: on a quota error the history is
+ * dropped and the save retried once, so the marks themselves are
+ * the last thing ever lost. Returns false only if even the bare
+ * doc could not be stored (the in-memory doc still lives).
+ */
+export function saveEditorDoc(
+  bundle: EditorDocBundle,
+  storage: EditorDocStorage | null = sessionStorageOrNull(),
+): boolean {
+  if (!storage) return false;
+  const key = editorDocStorageKey(bundle.captureId);
+  try {
+    storage.setItem(key, JSON.stringify(fitEditorDocBundle(bundle)));
+    return true;
+  } catch {
+    try {
+      storage.setItem(
+        key,
+        JSON.stringify({ ...bundle, past: [], future: [] }),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export function clearEditorDoc(
+  captureId: string,
+  storage: EditorDocStorage | null = sessionStorageOrNull(),
+): void {
+  try {
+    storage?.removeItem(editorDocStorageKey(captureId));
+  } catch {
+    /* in-memory state is cleared by the caller regardless */
+  }
 }
 
 /* ------------------------------------------------------------------ */

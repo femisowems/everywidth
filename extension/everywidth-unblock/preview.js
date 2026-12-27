@@ -519,6 +519,15 @@
                  title: document.title, previewUrl: state.url, at: at,
                  label: "Standalone workspace (visible area)",
                  warnings: [] };
+    /* Replacing the previous capture clears its saved editor doc
+       (v0.3.10) — edits never inherit onto a new image. */
+    chrome.storage.session.get(["ewCapture"], function (got) {
+      var old = got && got.ewCapture;
+      if (old && old.id && old.id !== id)
+        chrome.storage.session.remove("ewEditorDoc:" + old.id, function () {
+          void chrome.runtime.lastError;
+        });
+    });
     chrome.storage.session.set({ ewCapture: Object.assign(
       { status: "capturing", phase: "Capturing workspace",
         progress: { done: 0, total: 1, pct: 0 } }, base) }, function () {
