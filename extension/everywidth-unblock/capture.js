@@ -1,4 +1,4 @@
-/* Capture viewer (v0.3.3, editor v0.3.8) — bound to the capture id in this page's
+/* Capture viewer (v0.3.3, editor v0.3.8, prominent Edit image v0.3.9) — bound to the capture id in this page's
    URL (?id=…). The old viewer rendered whatever happened to be in
    chrome.storage.session, so when a new capture failed to store
    (quota) it cheerfully showed the PREVIOUS website. Now: a stored
@@ -21,9 +21,15 @@
   var previewBtn = document.getElementById("previewBtn");
   var editBtn = document.getElementById("editBtn");
   var shotScroll = document.getElementById("shotScroll");
+  /* Version straight from the manifest, so an old install is
+     obvious at a glance (v0.3.9). */
+  var extVersionEl = document.getElementById("extVersion");
+  if (extVersionEl && chrome.runtime && chrome.runtime.getManifest)
+    extVersionEl.textContent =
+      "Extension v" + chrome.runtime.getManifest().version;
   if (window.EwEditor) EwEditor.init({ onToggle: function (open) {
     editBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    editBtn.textContent = open ? "Close editor" : "Edit";
+    editBtn.textContent = open ? "✕ Close editor" : "✏️ Edit image";
     shotScroll.hidden = open;
     fitBtn.disabled = open || !cap || !cap.dataUrl;
   } });
