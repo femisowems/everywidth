@@ -255,14 +255,16 @@ function loadUsage(): PaletteUsage {
 }
 
 /**
- * ⌘K command palette: grouped Presets → Frequent → Actions → Recent →
- * Devices → Export → Settings (Start simple first on open), fuzzy
- * multi-token search over label + description + keywords, icons, live
- * state badges and shortcut hints. Recent websites each carry a remove
- * × (click, touch, Tab, or Delete on the selected row) plus Clear all;
- * removal persists immediately and URLs are never tracked. Frequent is
- * a local per-command count — recent-site rows are excluded from it.
- * Focus moves to the input on open and returns to the invoker on close.
+ * ⌘K command palette, calmed (#76): Presets (Start simple first) →
+ * Recent → Frequent → Actions → Devices → Export → Settings → Pages,
+ * compact one-line rows, quiet badges, count in the footer. Fuzzy
+ * multi-token search over label + description + keywords with match
+ * highlighting; every command stays reachable. Recent websites each
+ * carry a remove × (click, touch, Tab, or Delete on the selected row)
+ * plus Clear all; removal persists immediately and URLs are never
+ * tracked. Frequent is a local per-command count — recent-site rows
+ * are excluded from it. Focus moves to the input on open and returns
+ * to the invoker on close; native <dialog> traps focus while open.
  */
 export function CommandPalette({
   open,
@@ -293,7 +295,11 @@ export function CommandPalette({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      returnFocusRef.current = document.activeElement as HTMLElement | null;
+      const active = document.activeElement as HTMLElement | null;
+      returnFocusRef.current =
+        active && !active.closest("dialog")
+          ? active
+          : document.getElementById("palette-button");
       setQuery("");
       setSelected(0);
       setUsage(loadUsage());
@@ -383,10 +389,12 @@ export function CommandPalette({
     >
       <div className="cmdk-head">
         <h2>Command palette</h2>
-        <span className="cmdk-count" aria-live="polite">
+        <span className="sr-only" role="status" aria-live="polite">
           {flat.length
             ? `${flat.length} ${query.trim() ? (flat.length === 1 ? "match" : "matches") : flat.length === 1 ? "command" : "commands"}`
-            : ""}
+            : query.trim()
+              ? "No commands match"
+              : ""}
         </span>
         <button
           type="button"
@@ -422,10 +430,11 @@ export function CommandPalette({
           role="combobox"
           aria-expanded="true"
           aria-controls="cmdk-list"
+          aria-describedby="cmdk-foot"
           aria-activedescendant={
             selectedAction ? `cmdk-opt-${selected}` : undefined
           }
-          placeholder="Type a command — preset, device, export, theme…"
+          placeholder="Search commands — preset, device, export, theme…"
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -488,7 +497,7 @@ export function CommandPalette({
         {flat.length === 0 ? (
           <div className="cmdk-empty">
             <b>No commands match “{query.trim()}”</b>
-            Try a device (“iphone”), an action (“share”, “capture”) or “preset”.
+            Try a device (“iphone”), an action (“share”, “capture”) or “preset” — or clear the search to see everything.
             <div className="btnrow">
               {SUGGESTIONS.map((suggestion) => (
                 <button
@@ -517,9 +526,7 @@ export function CommandPalette({
               <h3>
                 {section.group}
                 {section.group === "Recent" ? (
-                  <span>× removes · saved in this browser only</span>
-                ) : section.group === "Presets" ? (
-                  <span>Start simple first</span>
+                  <span>saved in this browser only</span>
                 ) : null}
               </h3>
               {section.items.map((action) => {
@@ -532,10 +539,18 @@ export function CommandPalette({
                     className="cmdk-row"
                     role="option"
                     aria-selected={index === selected}
-                    aria-label={
+                    aria-posinset={index + 1}
+                    aria-setsize={flat.length}
+                    title={
                       action.description
-                        ? `${action.label}. ${action.description}`
+                        ? `${action.label} — ${action.description}`
                         : action.label
+                    }
+                    aria-label={
+                      action.ariaLabel ??
+                      (action.description
+                        ? `${action.label}. ${action.description}`
+                        : action.label)
                     }
                     onMouseEnter={() => setSelected(index)}
                     onClick={() => runAction(action)}
@@ -595,16 +610,21 @@ export function CommandPalette({
         )}
       </div>
 
-      <p className="cmdk-foot">
+      <p className="cmdk-foot" id="cmdk-foot">
         <span className="cmdk-hint-keys">
-          <kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to run
+          <kbd>↑</kbd> <kbd>↓</kbd> move · <kbd>Enter</kbd> run
           {selectedAction?.recentUrl ? (
             <>
               {" "}
               · <kbd>Del</kbd> removes this recent site
             </>
           ) : null}{" "}
-          · <kbd>Esc</kbd> to close
+          · <kbd>Esc</kbd> close
+        </span>
+        <span className="cmdk-count">
+          {flat.length
+            ? `${flat.length} ${query.trim() ? (flat.length === 1 ? "match" : "matches") : flat.length === 1 ? "command" : "commands"}`
+            : ""}
         </span>
       </p>
     </dialog>

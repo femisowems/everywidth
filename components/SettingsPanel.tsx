@@ -7,16 +7,25 @@ import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import type { ThemePref } from "@/lib/types";
 import { useToasts } from "./Toasts";
 
+export type SettingsView = "settings" | "shortcuts";
+
 interface SettingsPanelProps {
   open: boolean;
+  /** Which part to land on: Settings top, or the shortcut reference. */
+  view?: SettingsView;
+  /** Bumped on every open request so re-pressing ⌘/ re-focuses the list. */
+  openNonce?: number;
   onClose: () => void;
 }
 
 /**
  * Settings dialog: theme, motion, state export/import/reset, and the
  * keyboard shortcut reference. Everything is local to this browser.
+ * Native <dialog> showModal traps focus; focus lands on the title
+ * (Settings, ⌘/Ctrl+,) or the shortcut list (Shortcuts, ? / ⌘/Ctrl+/)
+ * and returns to the invoking control on close.
  */
-export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
+export function SettingsPanel({ open, view = "settings", openNonce = 0, onClose }: SettingsPanelProps) {
   const theme = useEverywidthStore((s) => s.theme);
   const reduceMotion = useEverywidthStore((s) => s.reduceMotion);
   const setTheme = useEverywidthStore((s) => s.setTheme);
@@ -29,19 +38,43 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const shortcutsRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      returnFocusRef.current = document.activeElement as HTMLElement | null;
+      const active = document.activeElement as HTMLElement | null;
+      // Switching straight from the palette: the invoker is inside the
+      // closing dialog, so fall back to the Settings button instead of
+      // losing focus to <body> on close.
+      returnFocusRef.current =
+        active && !active.closest("dialog")
+          ? active
+          : document.getElementById("settings-button");
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
       returnFocusRef.current?.focus?.();
     }
-  }, [open]);
+    if (open) {
+      // Land on the requested view (also when switching views while
+      // already open, e.g. ⌘, then ⌘/).
+      requestAnimationFrame(() => {
+        if (view === "shortcuts") {
+          shortcutsRef.current?.scrollIntoView({ block: "start" });
+          shortcutsRef.current
+            ?.querySelector<HTMLElement>("[data-shortcuts-heading]")
+            ?.focus({ preventScroll: true });
+        } else {
+          dialog.scrollTop = 0;
+          titleRef.current?.focus({ preventScroll: true });
+        }
+      });
+    }
+  }, [open, view, openNonce]);
 
   const exportState = () => {
     const blob = new Blob([serializeWorkspace(toWorkspaceData(useEverywidthStore.getState()))], {
@@ -74,7 +107,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   return (
     <dialog
       ref={dialogRef}
-      className="app-dialog"
+      className="app-dialog settings-dialog"
       aria-labelledby="settings-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -84,7 +117,19 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
         if (event.target === dialogRef.current) onClose();
       }}
     >
-      <h2 id="settings-title">Settings</h2>
+      <div className="settings-head">
+        <h2 id="settings-title" ref={titleRef} tabIndex={-1}>
+          Settings
+        </h2>
+        <button
+          type="button"
+          className="dialog-close"
+          aria-label="Close settings"
+          onClick={onClose}
+        >
+          ×
+        </button>
+      </div>
       <p className="sub">Stored only in this browser. No account, no upload, nothing gated.</p>
 
       <div className="settings-grid">
@@ -199,8 +244,17 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           </button>
         </div>
 
-        <div>
-          <strong>Keyboard shortcuts</strong>
+        <div ref={shortcutsRef} className="settings-shortcuts">
+          <strong data-shortcuts-heading tabIndex={-1}>
+            Keyboard shortcuts
+          </strong>
+          <p className="settings-shortcuts-note">
+            ⌘/Ctrl+, opens Settings and ? or ⌘/Ctrl+/ jumps here — both
+            work while typing and never change your text. Single keys
+            pause while you type. Shortcuts can&apos;t fire while focus is
+            inside a preview frame (especially a cross-origin site) —
+            click back into Everywidth first.
+          </p>
           <table className="shortcut-table" aria-label="Keyboard shortcuts">
             <tbody>
               {SHORTCUTS.map((shortcut) => (
