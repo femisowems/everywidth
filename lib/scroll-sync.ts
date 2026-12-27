@@ -96,3 +96,42 @@ export function isScrollEcho(
     applied && now - applied.at < 350 && Math.abs(ratio - applied.ratio) < 0.002,
   );
 }
+
+/**
+ * Attach a scroll listener to a frame only when it is scriptable
+ * (demo srcdoc / same-origin). Returns a cleanup, or null when the
+ * frame is cross-origin.
+ *
+ * Regression (Dec 26, 2026): switching Preview → Demo page reran the
+ * frame effect while the iframe still held the cross-origin document.
+ * `contentDocument` is null (no throw) for cross-origin frames, so a
+ * try/catch around reading it did not protect the later
+ * `win.addEventListener(...)`, which threw SecurityError and took the
+ * whole workspace into the error boundary. Every access here is
+ * therefore guarded, and a null document means "not scriptable".
+ */
+export function attachFrameScrollListener(
+  iframe: {
+    contentWindow: Window | null;
+    contentDocument: Document | null;
+  } | null,
+  onScroll: () => void,
+): (() => void) | null {
+  if (!iframe) return null;
+  let win: Window | null = null;
+  try {
+    if (!iframe.contentDocument) return null; // cross-origin: not scriptable
+    win = iframe.contentWindow;
+    if (!win) return null;
+    win.addEventListener("scroll", onScroll, { passive: true });
+  } catch {
+    return null; // cross-origin navigation detached it mid-attach
+  }
+  return () => {
+    try {
+      win?.removeEventListener("scroll", onScroll);
+    } catch {
+      // Cross-origin navigation already detached it.
+    }
+  };
+}
