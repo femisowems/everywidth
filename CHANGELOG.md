@@ -8,6 +8,15 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Fixed
 
+- **✏️ Edit image you can actually find + extension v0.3.9**: the capture
+  editor button is a prominent **✏️ Edit image**, second beside Download,
+  on the extension capture page and in web capture results (was a small
+  ghost "Edit", and absent on pre-v0.3.8 installs). Capture header and
+  popup show the installed extension version with a **Check for
+  updates** link; web update prompts name the editor, and Help flags
+  older-but-working installs. GitHub Release v0.3.9 carries the zip.
+
+
 - **Preview → Demo page crash fixed**: switching from a cross-origin
   preview to the **Demo page** could take the whole workspace into the
   "Something hiccuped" error boundary. The frame scroll-sync effect

@@ -14,7 +14,7 @@ viewport sizes. Add devices when you need more widths.
 [![No sign-up](https://img.shields.io/badge/No_sign--up-6d28d9)](https://everywidth.starterdev.com)
 [![Phones to desktops](https://img.shields.io/badge/Phones_%E2%86%92_desktops-6d28d9)](https://everywidth.starterdev.com)
 [![Live preview](https://img.shields.io/badge/Live_preview-6d28d9)](https://everywidth.starterdev.com)
-[![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.8)
+[![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.9)
 [![Open source](https://img.shields.io/badge/Open_source-171225)](https://github.com/femisowems/everywidth)
 
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
@@ -23,7 +23,7 @@ viewport sizes. Add devices when you need more widths.
 [Changelog](https://everywidth.starterdev.com/changelog) ·
 [Contact](https://everywidth.starterdev.com/contact) ·
 [Privacy](https://everywidth.starterdev.com/privacy) ·
-[Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.8)
+[Download the Chrome extension (.zip)](https://github.com/femisowems/everywidth/releases/tag/v0.3.9)
 
 <p align="center">
   <img src="everywidth-what-is.gif" width="960"
@@ -97,7 +97,7 @@ Everywidth tab needed:
 ### Install (desktop Chrome / Edge / Brave)
 
 1. Download `everywidth-unblock.zip` from the
-   [latest release](https://github.com/femisowems/everywidth/releases/tag/v0.3.8)
+   [latest release](https://github.com/femisowems/everywidth/releases/tag/v0.3.9)
    and unzip it.
 2. Open `chrome://extensions`, enable **Developer mode**, choose
    **Load unpacked**, and pick the unzipped folder.

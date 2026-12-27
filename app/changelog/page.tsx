@@ -11,6 +11,19 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 27, 2026 · Web app + Extension v0.3.9",
+    "✏️ Edit image you can actually find",
+    <>
+      The capture editor button is now a prominent <b>✏️ Edit image</b>,
+      second beside Download, on the extension capture page and in web
+      capture results — it was a small ghost <b>Edit</b>, and missing
+      entirely on pre-v0.3.8 installs. The extension capture page and
+      popup now show the installed version with a{" "}
+      <b>Check for updates</b> link, and update prompts name the editor,
+      so an old install is obvious at a glance.
+    </>,
+  ],
+  [
     "Dec 26, 2026 · Web app",
     "Preview to Demo page no longer crashes",
     <>
@@ -207,11 +220,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.8"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.9"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.8 ↗
+          Latest release · v0.3.9 ↗
         </a>
         <a
           className="btn ghost small"

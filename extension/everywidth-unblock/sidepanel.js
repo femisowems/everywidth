@@ -328,7 +328,7 @@
         " segments (" + cap.progress.pct + "%) — stay on that tab.";
     else if (cap.status === "done")
       status.textContent = "Capture done: " + (cap.filename || cap.url) +
-        " — see the capture tab.";
+        " — see the capture tab, then ✏️ Edit image to annotate.";
     else if (cap.status === "error" || cap.status === "cancelled")
       status.textContent = cap.error || "Capture cancelled.";
   });
