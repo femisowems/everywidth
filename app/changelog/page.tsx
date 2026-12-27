@@ -11,6 +11,22 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 27, 2026 · Web app + Extension v0.3.10",
+    "Closing the editor saves your edits",
+    <>
+      Annotate a capture, close the editor, and the edits now{" "}
+      <b>stay on the capture</b>: the preview shows the edited image,{" "}
+      <b>Download edited</b> is the main download (Download original
+      stays available), Copy and Share use the edited image, and
+      reopening <b>✏️ Edit image</b> restores your annotations, crop
+      and undo history. Edits autosave as you work; only the explicit{" "}
+      <b>Discard edits</b> button removes them. This fixes edits
+      disappearing from the preview/download when the editor closed —
+      in web capture results and on the extension capture page,
+      tall full-page captures included.
+    </>,
+  ],
+  [
     "Dec 27, 2026 · Web app + Extension v0.3.9",
     "✏️ Edit image you can actually find",
     <>
@@ -220,11 +236,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.9"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.10"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.9 ↗
+          Latest release · v0.3.10 ↗
         </a>
         <a
           className="btn ghost small"

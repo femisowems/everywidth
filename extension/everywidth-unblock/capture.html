@@ -37,10 +37,14 @@ img.shot.actual{max-width:none}
     <i id="progressBar"></i>
   </div>
   <p id="warnings" class="warn" role="status"></p>
+  <p id="editsNote" role="status" style="color:var(--green,#067647);font-weight:600" hidden></p>
   <div class="btnrow" style="margin:12px 0">
     <button class="btn" id="downloadBtn" type="button" disabled>Download original</button>
-    <button class="btn edit-prominent" id="editBtn" type="button" disabled aria-expanded="false" aria-controls="editor" title="Annotate, crop, blur or redact locally — the original stays untouched">✏️ Edit image</button>
+    <button class="btn edit-prominent" id="editBtn" type="button" disabled aria-expanded="false" aria-controls="editor" title="Annotate, crop, blur or redact locally — closing the editor saves your edits onto this capture; the original stays downloadable">✏️ Edit image</button>
+    <button class="btn ghost" id="originalBtn" type="button" hidden>Download original</button>
     <button class="btn ghost" id="copyBtn" type="button" disabled>Copy original</button>
+    <button class="btn ghost" id="shareBtn" type="button" hidden>Share edited…</button>
+    <button class="btn ghost" id="discardBtn" type="button" hidden>Discard edits</button>
     <button class="btn ghost" id="fitBtn" type="button" disabled>Actual size</button>
     <button class="btn ghost" id="cancelBtn" type="button" hidden>Cancel capture</button>
     <button class="btn ghost" id="previewBtn" type="button" disabled>Preview this site at every width</button>
@@ -53,7 +57,7 @@ img.shot.actual{max-width:none}
   account UI. Full-page captures are bound to the tab you clicked on and verified
   throughout: switching tabs or navigating stops them instead of photographing the
   wrong site, and this page only ever shows the capture named in its address —
-  never a previous one. Editing is local too: annotations, crop, blur/redact and any device mockup are flattened on this machine into …-edited files, and the original download above never changes. Sticky/fixed elements are hidden after the first segment;
+  never a previous one. Editing is local too: <b>closing the editor saves your edits</b> onto this capture — the preview above, Download, Copy and Share then use the edited image (…-edited files), reopening restores annotations, crop and undo history, and only <b>Discard edits</b> removes them. Edits autosave as a small vector doc in session storage (never a rendered image, so tall full-page captures stay quota-safe) and are flattened on this machine on demand; the original download never changes. Sticky/fixed elements are hidden after the first segment;
   DRM video never appears.</p>
 </div>
 <script src="devices.js"></script>

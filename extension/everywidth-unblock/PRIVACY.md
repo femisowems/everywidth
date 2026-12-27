@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.9 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.10 draft)
 
 _Last updated: Dec 25, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
@@ -44,9 +44,12 @@ No stealth is attempted.
 - The most recent screenshot in session storage, cleared when the
   browser closes, until you download or copy it.
 - Editor annotations (text, shapes, crop, blur/redact, mockup
-  choice) exist only in the capture page's memory until you
-  export an edited PNG/JPG/PDF, copy it, or share it through
-  your browser's share sheet. Nothing is uploaded by the editor;
+  choice, undo history) autosave as a small vector doc in session
+  storage, keyed by capture id, so closing/reloading the editor
+  keeps your edits on that capture. The doc is cleared when the
+  browser closes, when a new capture replaces it, or when you
+  choose Discard edits. No rendered edited image is stored.
+  Nothing is uploaded by the editor;
   sharing sends the edited file only where you choose. Blur and
   redact are baked into edited exports — the original download
   still shows everything.
