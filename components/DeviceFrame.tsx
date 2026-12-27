@@ -5,6 +5,7 @@ import { DEMO_HTML } from "@/lib/demo";
 import { frameDims } from "@/lib/devices";
 import { capScaleToWidth, frameScale, scaledSize } from "@/lib/engine";
 import { effectiveRouterMode } from "@/lib/router";
+import { attachFrameScrollListener } from "@/lib/scroll-sync";
 import { useEverywidthStore } from "@/lib/store";
 import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
@@ -113,29 +114,20 @@ export function DeviceFrame(props: DeviceFrameProps) {
   // navigation while documents/uids change under it, and a load-only
   // listener can end up bound to a stale closure/document — demo sync
   // then silently dies. The handler always reads the current frame.
+  // loadTick rebinds after each navigation completes: switching
+  // Preview -> Demo reruns this effect while the iframe still holds
+  // the cross-origin document (attach returns null, no crash), then
+  // onLoad bumps the tick so demo sync binds to the new document.
+  const [loadTick, setLoadTick] = useState(0);
   useEffect(() => {
     if (frame.paused || placeholderMode) return;
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    let win: Window | null = null;
-    try {
-      win = iframe.contentWindow;
-      void iframe.contentDocument;
-    } catch {
-      return; // Cross-origin: extension relay owns this frame.
-    }
-    if (!win) return;
-    const onScroll = () => onFrameScrollRef.current(frame.uid, iframeRef.current);
-    win.addEventListener("scroll", onScroll, { passive: true });
-    scrollCleanupRef.current = () => win?.removeEventListener("scroll", onScroll);
-    return () => {
-      try {
-        win?.removeEventListener("scroll", onScroll);
-      } catch {
-        // Cross-origin navigation already detached it.
-      }
-    };
-  }, [frame.uid, frame.paused, frame.reloadKey, placeholderMode, mode, url]);
+    const cleanup = attachFrameScrollListener(iframeRef.current, () =>
+      onFrameScrollRef.current(frame.uid, iframeRef.current),
+    );
+    if (!cleanup) return; // Cross-origin: extension relay owns this frame.
+    scrollCleanupRef.current = cleanup;
+    return cleanup;
+  }, [frame.uid, frame.paused, frame.reloadKey, placeholderMode, mode, url, loadTick]);
 
   useEffect(() => {
     capture.registerFrame(frame.uid, {
@@ -148,6 +140,7 @@ export function DeviceFrame(props: DeviceFrameProps) {
 
   const handleLoad = () => {
     setLoadState("live");
+    setLoadTick((tick) => tick + 1);
     props.onFrameLoad?.(frame.uid);
   };
 

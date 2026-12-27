@@ -8,6 +8,16 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Fixed
 
+- **Preview → Demo page crash fixed**: switching from a cross-origin
+  preview to the **Demo page** could take the whole workspace into the
+  "Something hiccuped" error boundary. The frame scroll-sync effect
+  reran while the iframe still held the cross-origin document;
+  `contentDocument` is null (no throw) cross-origin, so the later
+  `addEventListener` threw a SecurityError. Attaching is now fully
+  guarded (`attachFrameScrollListener`), rebinds on frame load so demo
+  sync still works, and regression tests cover cross-origin attach plus
+  corrupt/stale persisted state. Saved setups are untouched.
+
 - **Dropdowns look like dropdowns**: the collapsed **Device library**
   banner on phones read as plain text (its disclosure marker was hidden
   with nothing in its place). It is now a proper button — plus icon,

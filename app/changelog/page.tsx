@@ -11,6 +11,15 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 26, 2026 · Web app",
+    "Preview to Demo page no longer crashes",
+    <>
+      Switching from a live site preview to the <b>Demo page</b> could
+      show <b>Something hiccuped</b>. Fixed — the switch is safe, demo
+      scroll-sync still works, and your saved setup is untouched.
+    </>,
+  ],
+  [
     "Dec 25, 2026 · Web app",
     "Dropdowns look like dropdowns",
     <>
