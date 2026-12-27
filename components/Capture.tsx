@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -69,6 +70,17 @@ import { effectiveRouterMode } from "@/lib/router";
 import { useEverywidthStore } from "@/lib/store";
 import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
+import {
+  bundleHasEdits,
+  captureIdentityFor,
+  clearEditorDoc,
+  editedFilename,
+  editorMockupAllowed,
+  loadEditorDoc,
+  renderEditedCanvas,
+  saveEditorDoc,
+  type EditorDocBundle,
+} from "@/lib/capture-editor";
 import { useToasts } from "./Toasts";
 import { CaptureEditor } from "./CaptureEditor";
 
@@ -85,7 +97,7 @@ import { CaptureEditor } from "./CaptureEditor";
  * with the result preview, so both surfaces always agree.
  *
  * Method honesty (see lib/capture.ts): demo/same-origin frames render
- * directly; with Everywidth — Preview & Unblock v0.3.9 the extension
+ * directly; with Everywidth — Preview & Unblock v0.3.10 the extension
  * captures silently and crops in the worker. Without it the sheet
  * says Update/Get the extension first — Chrome tab capture (the
  * screen-share prompt) runs only after an explicit fallback choice,
@@ -657,7 +669,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     (input) => {
       if (method() === "tab") {
         toast(
-          "Update Everywidth — Preview & Unblock to v0.3.9 for silent capture and the ✏️ Edit image editor, or use a device Capture button and explicitly choose Chrome tab capture there.",
+          "Update Everywidth — Preview & Unblock to v0.3.10 for silent capture and the ✏️ Edit image editor, or use a device Capture button and explicitly choose Chrome tab capture there.",
         );
         return;
       }
@@ -980,8 +992,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       // capture choice) is the only way forward.
       toast(
         store.extensionDetected
-          ? `Update Everywidth extension (detected v${store.extensionVersion || "old"}) to v0.3.9 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.`
-          : "Get Everywidth — Preview & Unblock v0.3.9 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.",
+          ? `Update Everywidth extension (detected v${store.extensionVersion || "old"}) to v0.3.10 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.`
+          : "Get Everywidth — Preview & Unblock v0.3.10 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.",
       );
       return;
     }
@@ -1095,7 +1107,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Full-page capture for every frame needs rendered frames or Everywidth — Preview & Unblock v0.3.9. Without it, use guided full-page capture one frame at a time.",
+        "Full-page capture for every frame needs rendered frames or Everywidth — Preview & Unblock v0.3.10. Without it, use guided full-page capture one frame at a time.",
       );
       setStatus("Full-page all-frames unavailable for cross-origin sites; guided per-frame capture is available.");
       return;
@@ -1129,7 +1141,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     const store = useEverywidthStore.getState();
     if (method() === "tab") {
       toast(
-        "Update Everywidth — Preview & Unblock to v0.3.9 for silent capture. Chrome tab capture is only in a device sheet, after you explicitly choose it.",
+        "Update Everywidth — Preview & Unblock to v0.3.10 for silent capture. Chrome tab capture is only in a device sheet, after you explicitly choose it.",
       );
       captureFocused();
       return;
@@ -1225,7 +1237,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "A contact sheet needs rendered frames or Everywidth — Preview & Unblock v0.3.9. Update the extension, or capture cross-origin frames one by one.",
+        "A contact sheet needs rendered frames or Everywidth — Preview & Unblock v0.3.10. Update the extension, or capture cross-origin frames one by one.",
       );
       captureFocused();
       return;
@@ -1290,7 +1302,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Individual images for a cross-origin site need Everywidth — Preview & Unblock v0.3.9 for silent capture, or one tab-capture permission per frame. Use each frame's Capture button.",
+        "Individual images for a cross-origin site need Everywidth — Preview & Unblock v0.3.10 for silent capture, or one tab-capture permission per frame. Use each frame's Capture button.",
       );
       setStatus("Individual capture unavailable for cross-origin sites without per-frame permission.");
       return;
@@ -1455,9 +1467,9 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         aria-labelledby="capture-title"
         onCancel={(event) => {
           event.preventDefault();
-          // While the editor is open, Escape/backdrop ask it to go
-          // back (it confirms before discarding edits) instead of
-          // closing the result and silently losing annotations.
+          // While the editor is open, Escape/backdrop close the
+          // editor first — closing SAVES its edits onto the capture
+          // result (v0.3.10), it never discards them.
           if (dialogRef.current?.querySelector(".capture-editor")) {
             window.dispatchEvent(new Event("ew-capture-editor-back"));
           } else {
@@ -1475,6 +1487,9 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       >
         {result && (
           <CapturePreview
+            key={result.items
+              .map((item) => `${item.metadata.timestamp}-${item.filename}`)
+              .join("|")}
             result={result}
             exportSettings={exportSettings}
             onExportSettingsChange={updateExportSettings}
@@ -1750,12 +1765,12 @@ function DeviceCaptureSheet({
         };
       case "extension-update":
         return {
-          line: <><b>Update Everywidth extension</b>{extensionVersion ? <> (detected v{extensionVersion})</> : null} — v0.3.9 captures silently (no screen-share prompt) and its capture page has the ✏️ Edit image editor (annotate, crop, blur/redact). Older installs have no Edit button. Reload the extension, then this tab if it was already open.</>,
+          line: <><b>Update Everywidth extension</b>{extensionVersion ? <> (detected v{extensionVersion})</> : null} — v0.3.10 captures silently (no screen-share prompt) and its capture page has the ✏️ Edit image editor (annotate, crop, blur/redact) — closing the editor saves your edits onto the capture. Older installs lose edits from the preview when the editor closes. Reload the extension, then this tab if it was already open.</>,
           why: <>Older versions unblock sites but cannot capture devices. Chrome also leaves the old copy running in tabs that were open during an update, so this tab can still report the old version until it reloads. Everywidth will not fall back to Chrome tab sharing unless you explicitly choose it below.</>,
         };
       case "extension-absent":
         return {
-          line: <><b>Get Everywidth — Preview &amp; Unblock v0.3.9</b> — silent capture, no screen-share prompt.</>,
+          line: <><b>Get Everywidth — Preview &amp; Unblock v0.3.10</b> — silent capture, no screen-share prompt.</>,
           why: <>A web page cannot screenshot a cross-origin frame silently. The extension can, locally, and crops to this device before anything returns to the page. Everywidth will not use Chrome tab sharing unless you explicitly choose it below.</>,
         };
       case "extension-full":
@@ -1769,12 +1784,12 @@ function DeviceCaptureSheet({
       case "tab-full":
         return {
           line: <><b>Chrome tab capture chosen:</b> Chrome asks once — <b>Allow</b> this tab, scroll screen by screen, Everywidth crops to this device and stops.</>,
-          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: update Everywidth — Preview & Unblock to v0.3.9 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
+          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: update Everywidth — Preview & Unblock to v0.3.10 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
         };
       default:
         return {
           line: <><b>Chrome tab capture chosen:</b> Chrome asks once — <b>Allow</b> this tab, Everywidth crops to this device, sharing stops.</>,
-          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: update Everywidth — Preview & Unblock to v0.3.9 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
+          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: update Everywidth — Preview & Unblock to v0.3.10 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
         };
     }
   })();
@@ -2028,7 +2043,51 @@ function CapturePreview({
   onClose: () => void;
   onRetake: () => void;
 }) {
-  const { toast } = useToasts();
+  const { toast, confirm } = useToasts();
+  /* Editor docs (v0.3.10): closing the editor saves annotations +
+     crop onto this capture. The doc is vector JSON bound to the
+     capture identity (autosaved to sessionStorage, never a rendered
+     image — tall captures stay quota-safe); the composite preview
+     below is rendered on demand as an object URL. A new/replaced
+     capture has a different identity and inherits nothing. */
+  const identities = useMemo(
+    () =>
+      result.items.map((item) =>
+        captureIdentityFor({
+          url: item.metadata.url,
+          device: item.metadata.device,
+          kind: item.metadata.kind,
+          timestamp: Date.parse(item.metadata.timestamp) || 0,
+          imageW: item.canvas.width,
+          imageH: item.canvas.height,
+          filename: item.filename,
+        }),
+      ),
+    [result],
+  );
+  const [editorDocs, setEditorDocs] = useState<
+    Record<string, EditorDocBundle>
+  >(() => {
+    const initial: Record<string, EditorDocBundle> = {};
+    for (const id of identities) {
+      const doc = loadEditorDoc(id);
+      if (doc) initial[id] = doc;
+    }
+    return initial;
+  });
+  const [editedPreview, setEditedPreview] = useState<
+    Record<string, { url: string; updatedAt: number }>
+  >({});
+  const editedPreviewRef = useRef(editedPreview);
+  editedPreviewRef.current = editedPreview;
+  useEffect(
+    () => () => {
+      for (const entry of Object.values(editedPreviewRef.current)) {
+        URL.revokeObjectURL(entry.url);
+      }
+    },
+    [],
+  );
   const [filenames, setFilenames] = useState(() =>
     Object.fromEntries(result.items.map((item, i) => [i, item.filename])),
   );
@@ -2066,16 +2125,86 @@ function CapturePreview({
       h: result.items[i].metadata.viewport?.h ?? result.items[i].canvas.height,
     });
   const bgFor = (i: number): MockupBackground => mockupBg[i] ?? "transparent";
+  const docFor = (i: number) => editorDocs[identities[i]] ?? null;
+  const hasEdits = (i: number) => bundleHasEdits(docFor(i));
+  const editedExportName = (i: number) => {
+    const doc = docFor(i);
+    const base = editedFilename(exportName(i));
+    return doc?.mockup.on ? mockupFilename(base) : base;
+  };
+  /** Flatten the saved doc on demand. includeEditorMockup=false gives
+      annotations+crop only, so the preview's own Device mockup tab
+      never double-frames an editor mockup. */
+  const editedCanvasFor = (i: number, includeEditorMockup = true) => {
+    const item = result.items[i];
+    const doc = docFor(i);
+    if (!doc) return item.canvas;
+    const edited = renderEditedCanvas(item.canvas, doc.state);
+    if (
+      includeEditorMockup &&
+      doc.mockup.on &&
+      editorMockupAllowed({
+        kind: item.metadata.kind,
+        viewport: item.metadata.viewport,
+        crop: doc.state.crop,
+        imageW: item.canvas.width,
+        imageH: item.canvas.height,
+      })
+    ) {
+      let urlLabel: string | undefined;
+      try { urlLabel = new URL(item.metadata.url).host; } catch { urlLabel = undefined; }
+      return composeMockup({
+        source: edited,
+        template: doc.mockup.template ?? templateFor(i),
+        background: doc.mockup.background,
+        urlLabel,
+      });
+    }
+    return edited;
+  };
   const mockupCanvas = (i: number) => {
     const item = result.items[i];
     let urlLabel: string | undefined;
     try { urlLabel = new URL(item.metadata.url).host; } catch { urlLabel = undefined; }
     return composeMockup({
-      source: item.canvas,
+      // The mockup frames the edited/crop image when edits exist.
+      source: hasEdits(i) ? editedCanvasFor(i, false) : item.canvas,
       template: templateFor(i),
       background: bgFor(i),
       urlLabel,
     });
+  };
+  const handleDocChange = (i: number, bundle: EditorDocBundle) => {
+    saveEditorDoc(bundle);
+    setEditorDocs((current) => {
+      const existing = current[identities[i]];
+      const strip = (b: EditorDocBundle) =>
+        JSON.stringify({ ...b, updatedAt: 0 });
+      if (existing && strip(existing) === strip(bundle)) return current;
+      return { ...current, [identities[i]]: bundle };
+    });
+  };
+  const discardEdits = async (i: number) => {
+    const ok = await confirm({
+      title: "Discard edits?",
+      body: "Your annotations, crop and mockup choice for this capture will be removed. The original capture is unchanged. This cannot be undone.",
+      confirmLabel: "Discard edits",
+    });
+    if (!ok) return;
+    clearEditorDoc(identities[i]);
+    setEditorDocs((current) => {
+      const next = { ...current };
+      delete next[identities[i]];
+      return next;
+    });
+    setEditedPreview((current) => {
+      const entry = current[identities[i]];
+      if (entry) URL.revokeObjectURL(entry.url);
+      const next = { ...current };
+      delete next[identities[i]];
+      return next;
+    });
+    toast("Edits discarded — the original capture is shown again.");
   };
   // Live mockup preview whenever template/background changes.
   useEffect(() => {
@@ -2087,23 +2216,79 @@ function CapturePreview({
     });
     setMockupPreview(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mockupTemplate, mockupBg, result]);
+  }, [mockupTemplate, mockupBg, result, editorDocs]);
+
+  /* Closed-state preview shows the edited composite, rendered on
+     demand from the saved doc as an object URL (downscaled only for
+     display; downloads flatten at full resolution). Nothing rendered
+     is stored, so a 2606x16384 capture cannot blow storage quota. */
+  useEffect(() => {
+    if (editing !== null) return;
+    let cancelled = false;
+    result.items.forEach((item, i) => {
+      const doc = editorDocs[identities[i]];
+      if (!bundleHasEdits(doc)) return;
+      const existing = editedPreviewRef.current[identities[i]];
+      if (existing && existing.updatedAt >= (doc?.updatedAt ?? 0)) return;
+      try {
+        const full = editedCanvasFor(i);
+        const scale = Math.min(
+          1,
+          8192 / Math.max(full.width, full.height),
+          Math.sqrt(16_000_000 / Math.max(1, full.width * full.height)),
+        );
+        let canvas = full;
+        if (scale < 1) {
+          canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(full.width * scale));
+          canvas.height = Math.max(1, Math.round(full.height * scale));
+          canvas.getContext("2d")?.drawImage(full, 0, 0, canvas.width, canvas.height);
+        }
+        void canvasToBlob(canvas).then((blob) => {
+          if (cancelled) return;
+          const url = URL.createObjectURL(blob);
+          setEditedPreview((current) => {
+            const old = current[identities[i]];
+            if (old) URL.revokeObjectURL(old.url);
+            return {
+              ...current,
+              [identities[i]]: { url, updatedAt: doc?.updatedAt ?? Date.now() },
+            };
+          });
+        }).catch(() => { /* preview falls back to the original */ });
+      } catch { /* preview optional; download still flattens the doc */ }
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editorDocs, editing, result]);
 
   /** Resize to the chosen scale (never upscale past the source). */
-  const exportCanvas = (item: CaptureItem) => {
+  const exportCanvas = (item: CaptureItem, canvas: HTMLCanvasElement = item.canvas) => {
     const cssW = item.metadata.viewport?.w;
     const targetW = cssW
-      ? Math.min(item.canvas.width, cssW * scale)
+      ? Math.min(canvas.width, cssW * scale)
       : scale === 2
-        ? item.canvas.width
-        : Math.round(item.canvas.width / 2);
-    return resizeCanvasToWidth(item.canvas, targetW);
+        ? canvas.width
+        : Math.round(canvas.width / 2);
+    return resizeCanvasToWidth(canvas, targetW);
   };
 
   const exportBlob = (item: CaptureItem) =>
     canvasToFormatBlob(exportCanvas(item), format, {
       quality: quality / 100,
       background,
+      pdfMode,
+    });
+
+  const editedExportBlob = (i: number) =>
+    canvasToFormatBlob(exportCanvas(result.items[i], editedCanvasFor(i)), format, {
+      quality: quality / 100,
+      background:
+        docFor(i)?.mockup.on && docFor(i)?.mockup.background === "light"
+          ? "#ffffff"
+          : docFor(i)?.mockup.on && docFor(i)?.mockup.background === "plum"
+            ? "#171225"
+            : background,
       pdfMode,
     });
 
@@ -2120,7 +2305,11 @@ function CapturePreview({
       downloadBlob(await mockupBlob(i), mockupName(i));
       if (both) {
         await new Promise((resolve) => window.setTimeout(resolve, 350));
-        downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        if (hasEdits(i)) {
+          downloadBlob(await editedExportBlob(i), editedExportName(i));
+        } else {
+          downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        }
         toast(`Downloading mockup + plain screenshot`);
       } else {
         toast(`Downloading ${mockupName(i)}`);
@@ -2132,11 +2321,16 @@ function CapturePreview({
     }
   };
 
-  const downloadItem = async (i: number) => {
-    setBusyAction(`download-${i}`);
+  const downloadItem = async (i: number, original = false) => {
+    setBusyAction(original ? `download-original-${i}` : `download-${i}`);
     try {
-      downloadBlob(await exportBlob(result.items[i]), exportName(i));
-      toast(`Downloading ${exportName(i)}`);
+      if (hasEdits(i) && !original) {
+        downloadBlob(await editedExportBlob(i), editedExportName(i));
+        toast(`Downloading ${editedExportName(i)}`);
+      } else {
+        downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        toast(`Downloading ${exportName(i)}`);
+      }
     } catch (error) {
       toast(error instanceof Error ? error.message : "Export failed — try PNG.");
     } finally {
@@ -2148,8 +2342,16 @@ function CapturePreview({
     setBusyAction(`share-${i}`);
     try {
       const useMockup = mockupView[i] && mockupEligible(result.items[i]);
-      const blob = useMockup ? await mockupBlob(i) : await exportBlob(result.items[i]);
-      const name = useMockup ? mockupName(i) : exportName(i);
+      const blob = useMockup
+        ? await mockupBlob(i)
+        : hasEdits(i)
+          ? await editedExportBlob(i)
+          : await exportBlob(result.items[i]);
+      const name = useMockup
+        ? mockupName(i)
+        : hasEdits(i)
+          ? editedExportName(i)
+          : exportName(i);
       const file = new File([blob], name, { type: blob.type });
       if (navigator.canShare && !navigator.canShare({ files: [file] })) {
         throw new Error("This browser cannot share files — download or copy instead.");
@@ -2173,7 +2375,11 @@ function CapturePreview({
     setBusyAction("download-all");
     try {
       for (let i = 0; i < result.items.length; i += 1) {
-        downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        if (hasEdits(i)) {
+          downloadBlob(await editedExportBlob(i), editedExportName(i));
+        } else {
+          downloadBlob(await exportBlob(result.items[i]), exportName(i));
+        }
         await new Promise((resolve) => window.setTimeout(resolve, 350));
       }
       toast(
@@ -2192,6 +2398,17 @@ function CapturePreview({
     try { urlLabel = new URL(item.metadata.url).host; } catch { urlLabel = undefined; }
     return (
       <CaptureEditor
+        captureId={identities[editing]}
+        initialDoc={docFor(editing)}
+        onDocChange={(bundle) => handleDocChange(editing, bundle)}
+        onDiscardEdits={() => {
+          clearEditorDoc(identities[editing]);
+          setEditorDocs((current) => {
+            const next = { ...current };
+            delete next[identities[editing]];
+            return next;
+          });
+        }}
         source={item.canvas}
         filename={filenames[editing] || item.filename}
         kind={item.metadata.kind}
@@ -2200,7 +2417,7 @@ function CapturePreview({
         urlLabel={urlLabel}
         exportSettings={exportSettings}
         onBack={() => setEditing(null)}
-        onDownloadOriginal={() => void downloadItem(editing)}
+        onDownloadOriginal={() => void downloadItem(editing, true)}
       />
     );
   }
@@ -2328,8 +2545,20 @@ function CapturePreview({
               <div className={`capture-scroll${tall && !showMockup ? " tall" : ""}${showMockup && bgFor(i) === "transparent" ? " checker" : ""}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={showMockup && mockupPreview[i] ? mockupPreview[i] : item.url}
-                  alt={showMockup ? `Device mockup preview: ${meta.device}` : `Capture preview: ${meta.device}`}
+                  src={
+                    showMockup && mockupPreview[i]
+                      ? mockupPreview[i]
+                      : hasEdits(i) && editedPreview[identities[i]]
+                        ? editedPreview[identities[i]].url
+                        : item.url
+                  }
+                  alt={
+                    showMockup
+                      ? `Device mockup preview: ${meta.device}`
+                      : hasEdits(i)
+                        ? `Edited capture preview: ${meta.device}`
+                        : `Capture preview: ${meta.device}`
+                  }
                 />
               </div>
               {showMockup && (
@@ -2358,6 +2587,13 @@ function CapturePreview({
                 </div>
               )}
               <figcaption>
+                {hasEdits(i) && (
+                  <p className="capture-edits-saved" role="status">
+                    Edits saved ✓ — this preview, Download, Copy and Share
+                    use the edited image. Download original keeps the
+                    untouched capture.
+                  </p>
+                )}
                 <div className="capture-actions">
                   <button
                     type="button"
@@ -2370,17 +2606,41 @@ function CapturePreview({
                       ? "Preparing…"
                       : showMockup
                         ? `Download mockup ${captureFormatLabel(format)}`
-                        : `Download ${captureFormatLabel(format)}`}
+                        : hasEdits(i)
+                          ? `Download edited ${captureFormatLabel(format)}`
+                          : `Download ${captureFormatLabel(format)}`}
                   </button>
+                  {hasEdits(i) && !showMockup && (
+                    <button
+                      type="button"
+                      className="btn ghost small"
+                      disabled={busyAction !== null}
+                      onClick={() => void downloadItem(i, true)}
+                    >
+                      {busyAction === `download-original-${i}`
+                        ? "Preparing…"
+                        : "Download original"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="btn small"
                     disabled={busyAction !== null}
-                    title="Annotate, crop, blur or redact locally before downloading — the original stays untouched"
+                    title="Annotate, crop, blur or redact locally — closing the editor saves your edits onto this capture; the original stays downloadable"
                     onClick={() => setEditing(i)}
                   >
-                    ✏️ Edit image
+                    {hasEdits(i) ? "✏️ Edit image (edits saved)" : "✏️ Edit image"}
                   </button>
+                  {hasEdits(i) && (
+                    <button
+                      type="button"
+                      className="btn ghost small danger"
+                      disabled={busyAction !== null}
+                      onClick={() => void discardEdits(i)}
+                    >
+                      Discard edits
+                    </button>
+                  )}
                   {eligible && (
                     <button
                       type="button"
@@ -2405,10 +2665,18 @@ function CapturePreview({
                         await copyImageBlob(
                           showMockup
                             ? await canvasToBlob(mockupCanvas(i))
-                            : item.blob,
+                            : hasEdits(i)
+                              ? await canvasToBlob(editedCanvasFor(i))
+                              : item.blob,
                         );
                         setCopied(i);
-                        toast(showMockup ? "Mockup copied as PNG — paste it anywhere images go." : "Capture copied as PNG — paste it anywhere images go.");
+                        toast(
+                          showMockup
+                            ? "Mockup copied as PNG — paste it anywhere images go."
+                            : hasEdits(i)
+                              ? "Edited capture copied as PNG — paste it anywhere images go."
+                              : "Capture copied as PNG — paste it anywhere images go.",
+                        );
                       } catch (error) {
                         toast(
                           error instanceof Error
@@ -2418,7 +2686,7 @@ function CapturePreview({
                       }
                     }}
                   >
-                    {copied === i ? "Copied ✓" : "Copy image (PNG)"}
+                    {copied === i ? "Copied ✓" : hasEdits(i) && !showMockup ? "Copy edited (PNG)" : "Copy image (PNG)"}
                   </button>
                   {canShare && (
                     <button
@@ -2441,7 +2709,7 @@ function CapturePreview({
                 <input
                   id={`capture-name-${i}`}
                   type="text"
-                  value={showMockup ? mockupName(i) : exportName(i)}
+                  value={showMockup ? mockupName(i) : hasEdits(i) ? editedExportName(i) : exportName(i)}
                   onChange={(event) =>
                     setFilenames((current) => ({ ...current, [i]: event.target.value }))
                   }
@@ -2736,7 +3004,7 @@ export function CaptureMenu() {
                   : methodKind === "extension"
                     ? "Extension capture: Everywidth — Preview & Unblock photographs the device frame and crops it in the extension — no screen-share prompt. Full page auto-scrolls the frame and stitches. Downloads: PNG, JPG, WebP or PDF."
                     : tabCaptureSupported()
-                    ? "Cross-origin site: update Everywidth — Preview & Unblock to v0.3.9 for silent capture. Without it, a device Capture sheet offers Chrome tab capture only after you explicitly choose it — it never starts the screen-share prompt by default."
+                    ? "Cross-origin site: update Everywidth — Preview & Unblock to v0.3.10 for silent capture. Without it, a device Capture sheet offers Chrome tab capture only after you explicitly choose it — it never starts the screen-share prompt by default."
                     : "Cross-origin site, and this browser has no tab-capture API. Try Chrome/Edge on desktop, or capture the demo / a same-origin page, which renders directly."}
           </p>
         </div>

@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.9)
+# Everywidth — Preview & Unblock (standalone v0.3.10)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -95,8 +95,15 @@ are handled, read or sent.
    share that one). **Device mockup is explicit** — phone, tablet,
    laptop or browser frame, chosen by you, and only for
    visible-area or cropped captures; full-page stays plain by
-   default, so crop first, then add a mockup. Edits live only on
-   the capture page until exported, and a new capture drops them.
+   default, so crop first, then add a mockup. **Closing the editor
+   saves your edits** (v0.3.10): they autosave as a small vector doc
+   in session storage keyed by capture id (never a rendered image,
+   so tall captures stay quota-safe), the capture page then previews
+   the edited image with **Download edited** primary and Download
+   original secondary, Copy/Share use the edited image, and
+   reopening restores annotations, crop and undo history — even
+   after reloading the capture page. Only **Discard edits** removes
+   them; a new capture clears the old doc and inherits nothing.
    No new permissions, no network. Tests:
    `node --test tests/editor.test.js` and
    `node tests/editor-browser.check.mjs` (real Chromium, unpacked,
@@ -199,7 +206,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.9.)
+   (Reloading Everywidth online also works — Auto detects v0.3.10.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.

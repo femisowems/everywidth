@@ -1,4 +1,4 @@
-/* Real-Chromium editor check (v0.3.8, issue #74).
+/* Real-Chromium editor check (v0.3.8, issue #74; persistence v0.3.10).
    Loads the unpacked extension headless, seeds a synthetic
    2178×16384 full-page capture into session storage, then drives
    the capture-page editor with real mouse/keyboard input:
@@ -383,6 +383,95 @@ try {
     framed.width + "x" + framed.height);
   await shot("ew-editor-crop-mockup.png");
 
+  /* v0.3.10 regression: closing the editor SAVES. The closed page
+     must preview the edited composite, Download edited primary,
+     and reopening/reloading must restore the doc. */
+  const itemsBeforeClose = state.doc.items.length;
+  await page.eval("document.getElementById('edClose').click()");
+  await until(() => page.eval(
+    "!EwEditor.isOpen() && " +
+    "document.getElementById('downloadBtn').textContent.includes('Download edited') && " +
+    "document.getElementById('shot').src.startsWith('blob:')"),
+    "closed preview shows edited composite");
+  check("close saves: edited preview + Download edited primary", true);
+  check("close saves: original secondary, copy edited, note shown",
+    await page.eval(
+      "!document.getElementById('originalBtn').hidden && " +
+      "document.getElementById('copyBtn').textContent.includes('Copy edited') && " +
+      "!document.getElementById('editsNote').hidden && " +
+      "!document.getElementById('discardBtn').hidden"));
+  const storedDoc = await page.eval(`(async () => {
+    const got = await chrome.storage.session.get(["ewEditorDoc:synthetic1"]);
+    const doc = got["ewEditorDoc:synthetic1"];
+    return doc ? { bytes: JSON.stringify(doc).length,
+      items: doc.doc.items.length, crop: !!doc.doc.crop,
+      mockup: doc.doc.mockup } : null;
+  })()`);
+  check("doc persisted as small vector JSON in session storage",
+    !!storedDoc && storedDoc.bytes < 200000 &&
+    storedDoc.items === itemsBeforeClose && storedDoc.crop &&
+    storedDoc.mockup === "phone",
+    JSON.stringify(storedDoc));
+  await shot("ew-editor-closed-edits-saved.png");
+
+  await page.eval("document.getElementById('editBtn').click()");
+  await until(() => page.eval(
+    "EwEditor.isOpen() && EwEditor.getState().doc.items.length === " +
+    itemsBeforeClose), "reopen restores annotations");
+  state = await page.eval("EwEditor.getState()");
+  check("reopen restores crop + mockup + undo history",
+    !!state.doc.crop && state.doc.mockup === "phone" && state.canUndo);
+  await page.eval("document.getElementById('edClose').click()");
+  await sleep(300);
+
+  /* Reload the capture page: edits survive (session doc), preview
+     is edited again without opening the editor. */
+  await page.send("Page.navigate", { url: captureUrl });
+  await until(() => page.eval(
+    "!!window.EwEditor && " +
+    "document.getElementById('downloadBtn').textContent.includes('Download edited') && " +
+    "document.getElementById('shot').src.startsWith('blob:')"),
+    "reload restores edited preview");
+  check("reload restores edits saved", true);
+  await page.eval("document.getElementById('editBtn').click()");
+  await until(() => page.eval(
+    "EwEditor.isOpen() && EwEditor.getState().doc.items.length === " +
+    itemsBeforeClose), "reload + reopen restores doc");
+  check("reload + reopen restores annotations", true);
+  await page.eval("document.getElementById('edClose').click()");
+  await sleep(300);
+
+  /* Explicit Discard edits is the only removal. */
+  await page.eval("window.confirm = () => true;" +
+    "document.getElementById('discardBtn').click()");
+  await until(() => page.eval(
+    "document.getElementById('downloadBtn').textContent.includes('Download original') && " +
+    "document.getElementById('discardBtn').hidden"),
+    "discard resets to original");
+  const afterDiscard = await page.eval(`(async () => {
+    const got = await chrome.storage.session.get(["ewEditorDoc:synthetic1"]);
+    return { stored: !!got["ewEditorDoc:synthetic1"],
+      src: document.getElementById('shot').src.slice(0, 5) };
+  })()`);
+  check("discard removes doc and shows original",
+    !afterDiscard.stored && afterDiscard.src === "data:",
+    JSON.stringify(afterDiscard));
+  /* Re-annotate so the replaced-capture check below still proves
+     edits do not ride onto the next capture. */
+  await page.eval("document.getElementById('editBtn').click()");
+  await until(() => page.eval(
+    "EwEditor.isOpen() && EwEditor.getState().imgH === 16384"),
+    "editor reopened");
+  await tool("freehand");
+  await drag(200, 250, 1200, 700);
+  await sleep(500);
+  check("re-annotated after discard, doc autosaved again",
+    await page.eval(`(async () => {
+      const got = await chrome.storage.session.get(["ewEditorDoc:synthetic1"]);
+      return !!got["ewEditorDoc:synthetic1"] &&
+        got["ewEditorDoc:synthetic1"].doc.items.length === 1;
+    })()`));
+
   /* a newer capture replaces this one: edits must not ride along */
   await page.eval(`(async () => {
     const c = document.createElement("canvas");
@@ -403,6 +492,11 @@ try {
   check("replaced capture closes editor and drops edits",
     await page.eval("!EwEditor.isOpen() && " +
       "EwEditor.getState().doc.items.length === 0"));
+  check("replaced capture clears the old saved doc",
+    await page.eval(`(async () => {
+      const got = await chrome.storage.session.get(["ewEditorDoc:synthetic1"]);
+      return !got["ewEditorDoc:synthetic1"];
+    })()`));
   await page.send("Page.navigate",
     { url: captureUrl.replace("synthetic1", "synthetic2") });
   await until(() => page.eval(
