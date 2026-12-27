@@ -43,12 +43,14 @@ form .btn{min-height:42px;padding:8px 15px}
 .foot{margin-top:11px;border-top:1px solid var(--line);padding-top:10px;
   display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .foot .btn{min-height:38px;font-size:.86rem}
+.update{margin:9px 0 0;text-align:center;font-size:.8rem}
+.update a{color:var(--violet);font-weight:700}
 </style></head><body>
 <div class="head">
   <h1><span class="wm">Every<em>width</em></span> — Preview &amp; Unblock</h1>
   <span class="pill ok small" id="unblockPill">● Unblock on</span>
   <span class="spacer"></span>
-  <span class="version">v0.3.8</span>
+  <span class="version" id="extVersion">v0.3.9</span>
   <button class="icon-btn" id="optionsBtn" type="button" title="Settings &amp; privacy" aria-label="Settings and privacy">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
   </button>
@@ -96,6 +98,8 @@ form .btn{min-height:42px;padding:8px 15px}
 <button class="btn ghost small" id="captureCancelBtn" type="button" hidden
   style="width:100%;margin-top:8px">Cancel capture</button>
 
+<p class="update"><a href="https://github.com/femisowems/everywidth/releases"
+  target="_blank" rel="noreferrer">Check for updates ↗</a></p>
 <div class="foot">
   <button class="btn ghost small" id="toggleBtn" type="button">Pause unblock</button>
   <a class="btn ghost small" href="https://everywidth.starterdev.com" target="_blank" rel="noreferrer">Open web app ↗</a>

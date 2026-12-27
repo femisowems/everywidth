@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.8)
+# Everywidth — Preview & Unblock (standalone v0.3.9)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -79,7 +79,8 @@ are handled, read or sent.
    frame, scrolls it, stitches at Chrome's capture rate limit, restores
    scroll, and supports progress/cancel. The whole device frame must
    fit in the visible tab for full page.
-5b. **Capture editor (new in v0.3.8, issue #74)** — **Edit** on the
+5b. **Capture editor (new in v0.3.8, issue #74)** — the prominent
+   **✏️ Edit image** button (second, beside Download original) on the
    capture page opens a calm local editor: text, crop (drag or
    exact px), rectangle, circle, line, arrow, highlight, blur
    (pixelated), redact (solid), numbered pins, freehand,
@@ -198,7 +199,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.8.)
+   (Reloading Everywidth online also works — Auto detects v0.3.9.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.

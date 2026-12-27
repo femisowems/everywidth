@@ -163,9 +163,9 @@ test("fit zoom: tall scene fits width readably, whole fits height", () => {
   assert.ok(core.clampZoom(0.0001) >= 0.02);
 });
 
-test("manifest: v0.3.8, editor adds no permission and no network", () => {
+test("manifest: v0.3.9, editor adds no permission and no network", () => {
   const manifest = JSON.parse(read("manifest.json"));
-  assert.strictEqual(manifest.version, "0.3.8");
+  assert.strictEqual(manifest.version, "0.3.9");
   assert.deepStrictEqual(manifest.permissions.slice().sort(),
     ["activeTab", "contextMenus", "declarativeNetRequest",
      "scripting", "sidePanel", "storage"]);
@@ -201,4 +201,28 @@ test("capture page: Edit button, editor assets, original retained", () => {
     "share only where supported");
   assert.match(editor, /mockupAllowed/,
     "full-page mockup gate is wired");
+});
+
+test("v0.3.9: prominent Edit image second, version + updates visible", () => {
+  const html = read("capture.html");
+  const dl = html.indexOf('id="downloadBtn"');
+  const ed = html.indexOf('id="editBtn"');
+  const cp = html.indexOf('id="copyBtn"');
+  assert.ok(dl > -1 && ed > dl && cp > ed,
+    "Edit image is the second button, beside Download");
+  assert.match(html, /class="btn edit-prominent" id="editBtn"/);
+  assert.match(html, /✏️ Edit image<\/button>/);
+  assert.doesNotMatch(html, /id="editBtn"[^>]*>Edit<\/button>/);
+  assert.match(html, /id="extVersion"/);
+  assert.match(html,
+    /github\.com\/femisowems\/everywidth\/releases"[^>]*>\s*Check for updates/);
+  const js = read("capture.js");
+  assert.match(js, /chrome\.runtime\.getManifest\(\)\.version/);
+  assert.match(js, /"✏️ Edit image"/);
+  const popup = read("popup.html");
+  assert.match(popup, /id="extVersion">v0\.3\.9</);
+  assert.match(popup, /Check for updates/);
+  assert.match(read("popup.js"), /getManifest\(\)\.version/);
+  assert.match(read("sidepanel.js"), /✏️ Edit image to annotate/);
+  assert.match(read("preview.html"), /✏️ Edit image annotates/);
 });

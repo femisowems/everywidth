@@ -5,6 +5,9 @@
 (function () {
   var currentTab = null;
   var hint = document.getElementById("hint");
+  var extVersionEl = document.getElementById("extVersion");
+  if (extVersionEl && chrome.runtime && chrome.runtime.getManifest)
+    extVersionEl.textContent = "v" + chrome.runtime.getManifest().version;
 
   function say(text) { hint.textContent = text; }
 

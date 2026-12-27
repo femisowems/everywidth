@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.9 — Dec 27, 2026 (find the editor)
+
+- **✏️ Edit image** is now a prominent second button beside
+  **Download original** on the capture page (was a small ghost
+  "Edit" that was easy to miss — and absent entirely on pre-v0.3.8
+  installs, whose capture page still shows the old
+  Download JPG / Copy image labels).
+- The capture page header and the toolbar popup now show the
+  installed extension version (read from the manifest) with a
+  **Check for updates** link to the GitHub releases page, so an
+  old install is obvious at a glance.
+- Side-panel capture-done status and the standalone workspace
+  capture button now point at ✏️ Edit image. No new permissions,
+  no network calls.
+
 ## v0.3.8 — Dec 25, 2026 (capture editor, issue #74)
 
 - **Edit button on the capture page** opens a calm, local editor:
