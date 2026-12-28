@@ -110,28 +110,68 @@ describe("scorePaletteAction", () => {
   });
 });
 
+describe("scorePaletteAction ranking", () => {
+  it("an exact label prefix outranks a fuzzy description hit", () => {
+    const settings = action({
+      id: "settings",
+      label: "Settings",
+      group: "Settings",
+      description: "Theme and data",
+    });
+    const other = action({
+      id: "other",
+      label: "Reset screens",
+      description: "Settings are kept",
+    });
+    expect(scorePaletteAction(settings, "set", {})).toBeGreaterThan(
+      scorePaletteAction(other, "set", {}),
+    );
+    const sections = paletteSections([other, settings], "set", {});
+    expect(sections.flatMap((s) => s.items)[0].id).toBe("settings");
+  });
+});
+
 describe("paletteSections", () => {
-  it("opens with Presets — Start simple first — then grouped sections", () => {
+  it("opens with Presets — Start simple first — Recent before Actions (#76)", () => {
     const sections = paletteSections(ACTIONS, "", {});
     expect(sections.map((s) => s.group)).toEqual([
       "Presets",
-      "Actions",
       "Recent",
+      "Actions",
       "Devices",
       "Export",
     ]);
     expect(sections[0].items[0].id).toBe("preset-start");
+    // Recent sites lead the catalogue groups; Clear all stays with them.
+    expect(sections[1].items.map((a) => a.id)).toEqual([
+      "recent-0",
+      "clear-recents",
+    ]);
   });
 
-  it("inserts Frequent after Presets and never tracks recent sites", () => {
+  it("inserts Frequent after Recent and never tracks recent sites", () => {
     const usage = {
       "copy-share": { n: 3, last: 10 },
       "recent-0": { n: 9, last: 99 },
     };
     const sections = paletteSections(ACTIONS, "", usage);
-    expect(sections[1].group).toBe("Frequent");
-    expect(sections[1].items.map((a) => a.id)).toEqual(["copy-share"]);
-    expect(sections[1].items[0].badges?.[0].label).toBe("×3");
+    expect(sections.map((s) => s.group)).toEqual([
+      "Presets",
+      "Recent",
+      "Frequent",
+      "Actions",
+      "Devices",
+      "Export",
+    ]);
+    const frequent = sections.find((s) => s.group === "Frequent");
+    expect(frequent?.items.map((a) => a.id)).toEqual(["copy-share"]);
+    expect(frequent?.items[0].badges?.[0].label).toBe("×3");
+  });
+
+  it("keeps every command reachable with no query (nothing dropped)", () => {
+    const sections = paletteSections(ACTIONS, "", {});
+    const ids = sections.flatMap((s) => s.items.map((a) => a.id)).sort();
+    expect(ids).toEqual(ACTIONS.map((a) => a.id).sort());
   });
 
   it("fuzzy-searches across groups, best group first", () => {
@@ -184,11 +224,20 @@ describe("matchSegments", () => {
     expect(segments.map((s) => s.text).join("")).toBe("Copy share link");
   });
 
-  it("leaves the label plain for multi-token or unmatched queries", () => {
-    expect(matchSegments("Copy share link", "shr lnk")).toEqual([
+  it("highlights every token of a multi-token query", () => {
+    const segments = matchSegments("Copy share link", "shr lnk");
+    expect(segments.filter((s) => s.match).map((s) => s.text).join("")).toBe("shrlnk");
+    expect(segments.map((s) => s.text).join("")).toBe("Copy share link");
+  });
+
+  it("leaves the label plain for unmatched queries", () => {
+    expect(matchSegments("Copy share link", "zzz")).toEqual([
       { text: "Copy share link", match: false },
     ]);
-    expect(matchSegments("Copy share link", "zzz")).toEqual([
+    expect(matchSegments("Copy share link", "shr zzz")).toEqual([
+      { text: "Copy share link", match: false },
+    ]);
+    expect(matchSegments("Copy share link", "")).toEqual([
       { text: "Copy share link", match: false },
     ]);
   });

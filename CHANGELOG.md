@@ -6,6 +6,34 @@ All notable changes to Everywidth are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Settings & Shortcuts shortcuts (⌘/Ctrl+, and ? / ⌘/Ctrl+/)**:
+  Settings now toggles with the platform convention **⌘,** (macOS) /
+  **Ctrl+,** (Windows/Linux), and the shortcut reference opens with
+  **?** (kept) or **⌘/Ctrl+/**, landing focused on the list. Both work
+  while typing (URL bar included) without altering text, never fire
+  during IME composition, and holding the keys doesn't flicker the
+  dialog. Dialogs switch instead of stacking, focus returns to the
+  invoking button, and the Settings/Shortcuts/palette buttons advertise
+  their shortcuts (`aria-keyshortcuts` + tooltips, platform-correct).
+  The palette gains matching Settings/Keyboard shortcuts rows. Guide's
+  shortcut card now lists the real bindings. Honest limit, documented
+  in Settings/Guide/Help: shortcuts can't fire while focus is inside a
+  preview frame (especially cross-origin).
+
+### Changed
+
+- **Calmer command palette (⌘K)**: compact one-line rows (more
+  commands per screen, 52px touch targets kept on phones), quieter
+  badges (only Current/On keep a pill; the noisy "Nothing" badges are
+  gone), count moved to the footer, and a calmer first-glance order —
+  Presets (Start simple first), then Recent sites and Frequent
+  commands before Actions/Devices/Export/Settings/Pages. Search ranks
+  exact label prefixes first and highlights every query token; recent
+  rows are terse with the full explanation for screen readers. Every
+  command is preserved, including recent-site × / Delete / Clear all.
+
 ### Fixed
 
 - **Closing the editor saves your edits + extension v0.3.10**: closing

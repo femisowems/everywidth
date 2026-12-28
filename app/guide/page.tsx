@@ -67,19 +67,22 @@ const STEPS: [string, ReactNode][] = [
 
 const CARDS: [string, ReactNode][] = [
   [
-    "Command palette — ⌘K",
+    "Command palette — ⌘K / Ctrl+K",
     <>
-      Presets, actions, recent sites, devices, export, settings and these pages in one
-      grouped, fuzzy-searchable list. Start simple is always first. Recent sites can be
-      removed one by one or cleared all at once.
+      Presets first (Start simple leads), then recent sites, frequent commands, actions,
+      devices, export, settings and these pages in one calm, grouped, fuzzy-searchable
+      list. Recent sites can be removed one by one (× or Delete) or cleared all at once.
     </>,
   ],
   [
     "Keyboard shortcuts",
     <>
-      <kbd>/</kbd> URL bar · <kbd>R</kbd> reload frames · <kbd>O</kbd> rotate ·{" "}
-      <kbd>G</kbd> grid · <kbd>L</kbd> device library · <kbd>M</kbd> preview mode ·{" "}
-      <kbd>P</kbd> capture · <kbd>?</kbd> full list. Shortcuts pause while you type.
+      <kbd>⌘K</kbd>/<kbd>Ctrl+K</kbd> palette · <kbd>⌘,</kbd>/<kbd>Ctrl+,</kbd> Settings ·{" "}
+      <kbd>?</kbd> or <kbd>⌘/</kbd>/<kbd>Ctrl+/</kbd> shortcut list · <kbd>R</kbd> rotate ·{" "}
+      <kbd>S</kbd> sweep · <kbd>M</kbd> preview mode · <kbd>C</kbd> share · <kbd>P</kbd>{" "}
+      capture · <kbd>[</kbd> <kbd>]</kbd> zoom. Modifier shortcuts work while you type and
+      never change your text; single keys pause while typing. Shortcuts can&apos;t fire
+      while focus is inside a preview frame — click back into Everywidth first.
     </>,
   ],
   [

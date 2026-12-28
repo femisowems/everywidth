@@ -90,6 +90,12 @@ Everywidth tab needed:
 - **Privacy pack**: cookie-free preview frames, per-site
   allowlist, session warning badge, Incognito preview.
 - Visible + full-page screenshots, share/export, settings.
+- **Keyboard-first**: `⌘K`/`Ctrl+K` command palette (calm grouped
+  list — presets, recents, frequent, actions, devices, export,
+  settings, pages), `⌘,`/`Ctrl+,` Settings, `?` or `⌘/`/`Ctrl+/`
+  shortcut list. Modifier shortcuts work while typing and never alter
+  text; single keys pause while typing; shortcuts can't fire while
+  focus is inside a cross-origin preview frame.
 - **Silent device capture in Everywidth**: with v0.3.7+, Capture uses
   the extension and crops to the device — no “Allow this site to see
   this tab?” screen-share prompt. Full page auto-scrolls and stitches.

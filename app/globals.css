@@ -412,15 +412,15 @@ dialog.app-dialog.share-dialog { width: min(440px, calc(100vw - 24px)); max-widt
 @media (max-width: 380px) { .share-actions { grid-template-columns: 1fr; } }
 /* Command palette — grouped, fuzzy, touch + keyboard; clamped to viewport. */
 dialog.app-dialog.cmdk {
-  width: min(640px, calc(100vw - 24px)); max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 24px); padding: 14px; overflow: hidden;
+  width: min(620px, calc(100vw - 24px)); max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px); padding: 12px; overflow: hidden;
 }
 dialog.app-dialog.cmdk[open] { display: flex; flex-direction: column; }
-.cmdk-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex: none; min-width: 0; }
-.cmdk-head h2 { font-size: 1.05rem; margin: 0; }
+.cmdk-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex: none; min-width: 0; }
+.cmdk-head h2 { font-size: 0.98rem; margin: 0; flex: 1; min-width: 0; }
 .cmdk-count { color: var(--muted); font-size: 0.85rem; flex: 1; min-width: 0; }
 .cmdk-close {
-  flex: none; width: 40px; height: 40px; min-height: 40px; border-radius: 11px;
+  flex: none; width: 44px; height: 44px; min-height: 44px; border-radius: 11px;
   border: 1px solid var(--line); background: var(--surface); color: var(--muted);
   font-size: 1.2rem; line-height: 1;
 }
@@ -431,7 +431,7 @@ dialog.app-dialog.cmdk[open] { display: flex; flex-direction: column; }
   color: var(--muted); pointer-events: none;
 }
 .cmdk input {
-  width: 100%; font-size: 16px; padding: 13px 76px 13px 44px;
+  width: 100%; font-size: 16px; padding: 11px 76px 11px 44px;
   border-radius: 13px; background: var(--bg);
 }
 .cmdk input:focus { border-color: var(--violet); }
@@ -442,48 +442,59 @@ dialog.app-dialog.cmdk[open] { display: flex; flex-direction: column; }
 }
 .cmdk-clear:hover { color: var(--red); border-color: var(--red); }
 .cmdk-list {
-  margin-top: 8px; overflow: auto; overscroll-behavior: contain; min-width: 0; min-height: 0;
-  max-height: min(58dvh, 560px); padding: 2px; scroll-padding-block: 44px;
+  margin-top: 6px; overflow: auto; overscroll-behavior: contain; min-width: 0; min-height: 0;
+  max-height: min(60dvh, 560px); padding: 2px; scroll-padding-block: 40px;
 }
-.cmdk-group { margin: 0 0 4px; }
+.cmdk-group { margin: 0 0 2px; }
 .cmdk-group > h3 {
-  position: sticky; top: -2px; z-index: 2; margin: 0; padding: 10px 12px 5px;
-  font-size: 0.74rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase;
+  position: sticky; top: -2px; z-index: 2; margin: 0; padding: 9px 10px 3px;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase;
   color: var(--muted); background: var(--surface);
   display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
 }
-.cmdk-group > h3 span { letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 0.78rem; }
+.cmdk-group > h3 span { letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 0.76rem; }
+/* Calm density (#76): compact one-line rows — more commands per screen,
+   description ellipsizes (full text in the row title + aria-label). */
 .cmdk-row {
-  display: flex; align-items: center; gap: 11px; width: 100%; min-width: 0; min-height: 54px;
-  border: 1px solid transparent; background: transparent; border-radius: 12px;
-  padding: 8px 10px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 48px;
+  border: 1px solid transparent; background: transparent; border-radius: 10px;
+  padding: 5px 8px 5px 10px; text-align: left; cursor: pointer;
+  box-shadow: inset 3px 0 0 transparent;
 }
-.cmdk-row[aria-selected="true"] { background: var(--violet-soft); border-color: var(--violet); }
+.cmdk-row:hover { background: var(--surface-2); }
+.cmdk-row[aria-selected="true"] {
+  background: var(--violet-soft); box-shadow: inset 3px 0 0 var(--violet);
+}
 .cmdk-row:active { background: var(--violet-soft); }
 .cmdk-ico {
-  flex: none; width: 36px; height: 36px; border-radius: 10px;
+  flex: none; width: 32px; height: 32px; border-radius: 9px;
   display: flex; align-items: center; justify-content: center;
   background: var(--surface-2); color: var(--violet); border: 1px solid var(--line);
 }
+.cmdk-ico svg { width: 17px; height: 17px; }
 .cmdk-row[aria-selected="true"] .cmdk-ico { background: var(--surface); border-color: var(--violet); }
 .cmdk-main { flex: 1 1 auto; min-width: 0; }
-.cmdk-label { display: block; font-weight: 700; font-size: 0.95rem; line-height: 1.3; overflow-wrap: anywhere; }
+.cmdk-label {
+  display: block; font-weight: 700; font-size: 0.92rem; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .cmdk-label mark {
   background: transparent; color: var(--violet);
   text-decoration: underline; text-underline-offset: 3px; padding: 0;
 }
 .cmdk-desc {
-  color: var(--muted); font-size: 0.83rem; line-height: 1.35; margin-top: 1px;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; overflow-wrap: anywhere;
+  display: block; color: var(--muted); font-size: 0.81rem; line-height: 1.3; margin-top: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .cmdk-meta { flex: none; display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Quieter badges (#76): only live state (Current/On) keeps a pill;
+   counts and Off read as plain muted text. */
 .cmdk-badge {
-  font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 2px 9px; white-space: nowrap;
-  color: var(--green); background: var(--green-soft); border: 1px solid var(--green);
+  font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+  color: var(--green); background: var(--green-soft); border: 1px solid transparent;
 }
-.cmdk-badge.neutral { color: var(--violet); background: var(--violet-soft); border-color: var(--violet); }
-.cmdk-badge.off { color: var(--muted); background: var(--surface-2); border-color: var(--line); }
+.cmdk-badge.neutral { color: var(--muted); background: transparent; border-color: transparent; padding-inline: 2px; }
+.cmdk-badge.off { color: var(--muted); background: transparent; border-color: transparent; padding-inline: 2px; font-weight: 700; }
 .cmdk-keys { display: inline-flex; gap: 3px; flex: none; }
 .cmdk-keys kbd { padding: 1px 6px; font-size: 0.76rem; white-space: nowrap; }
 .cmdk-remove {
@@ -497,20 +508,31 @@ dialog.app-dialog.cmdk[open] { display: flex; flex-direction: column; }
 .cmdk-empty .btnrow { justify-content: center; }
 .cmdk-foot {
   flex: none; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
-  margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line);
+  justify-content: space-between;
+  margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line);
   color: var(--muted); font-size: 0.82rem;
+}
+.cmdk-count { margin-left: auto; white-space: nowrap; }
+.cmdk-close:focus-visible, .cmdk-clear:focus-visible, .cmdk-remove:focus-visible {
+  outline: 2px solid var(--violet); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmdk-row, .cmdk-ico { transition: none; }
 }
 @media (max-width: 560px) {
   dialog.app-dialog.cmdk {
     width: calc(100vw - 16px); max-width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px); padding: 12px;
   }
-  .cmdk-list { max-height: min(62dvh, 560px); }
-  .cmdk-row { gap: 9px; padding: 8px 6px 8px 8px; }
-  .cmdk-ico { width: 34px; height: 34px; }
+  .cmdk-list { max-height: min(64dvh, 560px); }
+  /* Touch keeps a 52px target even at the calmer density. */
+  .cmdk-row { gap: 9px; padding: 6px 4px 6px 8px; min-height: 52px; }
+  .cmdk-ico { width: 32px; height: 32px; }
   .cmdk-keys { display: none; }
-  .cmdk-badge { padding: 2px 7px; }
+  .cmdk-badge { padding: 2px 6px; }
+  .cmdk-badge.neutral, .cmdk-badge.off { padding-inline: 2px; }
   .cmdk-foot .cmdk-hint-keys { display: none; }
+  .cmdk-count { margin-left: 0; }
 }
 .settings-grid { display: grid; gap: 16px; min-width: 0; max-width: 100%; }
 .settings-grid .rowline { display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap; min-width: 0; }
@@ -526,6 +548,18 @@ kbd {
 .shortcut-table td { padding: 8px 6px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .shortcut-table td:first-child { width: 42%; }
 .shortcut-table kbd { white-space: normal; overflow-wrap: anywhere; }
+.settings-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.settings-head h2 { margin: 0; outline: none; }
+.dialog-close {
+  flex: none; width: 44px; height: 44px; min-height: 44px; border-radius: 11px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+  font-size: 1.2rem; line-height: 1;
+}
+.dialog-close:hover { color: var(--ink); border-color: var(--violet); }
+.dialog-close:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.settings-shortcuts { scroll-margin-top: 8px; }
+.settings-shortcuts [data-shortcuts-heading] { outline: none; }
+.settings-shortcuts-note { margin: 4px 0 2px; color: var(--muted); font-size: 0.88rem; line-height: 1.55; }
 .toast-region {
   position: fixed; left: 50%;
   bottom: calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
