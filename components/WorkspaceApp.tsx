@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { DEVICES, PRESETS, deviceById, frameDims } from "@/lib/devices";
 import { recentLabel } from "@/lib/palette";
 import { loadWorkspaceWithMigration, saveWorkspace } from "@/lib/persistence";
-import { matchShortcut } from "@/lib/shortcuts";
+import { isTypingTarget, matchShortcut } from "@/lib/shortcuts";
 import { decodeShareQuery, decodeShareState } from "@/lib/share-state";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import { normalizeUrl } from "@/lib/url";
@@ -17,7 +17,7 @@ import { CommandPalette, type PaletteAction } from "./CommandPalette";
 import { CustomViewportPanel } from "./CustomViewportPanel";
 import { DeviceLibrary } from "./DeviceLibrary";
 import { PresetBar } from "./PresetBar";
-import { SettingsPanel } from "./SettingsPanel";
+import { SettingsPanel, type SettingsView } from "./SettingsPanel";
 import { ShareDialog } from "./ShareDialog";
 import { ToastProvider, useToasts } from "./Toasts";
 import { UrlBar } from "./UrlBar";
@@ -74,6 +74,15 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsView, setSettingsView] = useState<SettingsView>("settings");
+  const [settingsNonce, setSettingsNonce] = useState(0);
+  // Platform-correct modifier label for button hints (⌘ vs Ctrl).
+  const [modLabel, setModLabel] = useState("⌘");
+  useEffect(() => {
+    if (!/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "")) {
+      setModLabel("Ctrl");
+    }
+  }, []);
   const [sweepCommand, setSweepCommand] = useState(0);
   const hydratedRef = useRef(false);
 
@@ -177,23 +186,79 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
   }, [reduceMotion]);
 
   // ---- keyboard shortcuts ----
+  // Mirror dialog state for the (stable) key handler.
+  const dialogsRef = useRef({ paletteOpen, settingsOpen, settingsView, shareOpen });
+  dialogsRef.current = { paletteOpen, settingsOpen, settingsView, shareOpen };
   useEffect(() => {
+    const openSettings = (view: SettingsView) => {
+      setPaletteOpen(false);
+      setShareOpen(false);
+      setSettingsView(view);
+      setSettingsNonce((value) => value + 1);
+      setSettingsOpen(true);
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       const action = matchShortcut(event);
       if (!action) return;
       const store = useEverywidthStore.getState();
+      const dialogs = dialogsRef.current;
+      // Another modal (capture, blocked-site, confirm…) owns the
+      // keyboard: dialog shortcuts never stack a second dialog on it.
+      const otherModalOpen = [...document.querySelectorAll("dialog[open]")].some(
+        (dialog) =>
+          !dialog.classList.contains("cmdk") &&
+          !dialog.classList.contains("settings-dialog") &&
+          !dialog.classList.contains("share-dialog"),
+      );
+      // While any dialog is open, single-key workspace shortcuts
+      // (R rotate, P capture…) must not act behind it.
+      const anyDialogOpen =
+        otherModalOpen || dialogs.paletteOpen || dialogs.settingsOpen || dialogs.shareOpen;
+      if (
+        anyDialogOpen &&
+        !["palette", "settings", "shortcuts", "undo", "redo", "escape"].includes(action)
+      ) {
+        return;
+      }
       switch (action) {
         case "palette":
+          if (otherModalOpen) return;
           event.preventDefault();
-          setPaletteOpen((value) => !value);
+          if (dialogs.paletteOpen) {
+            setPaletteOpen(false);
+          } else {
+            // Switch, never stack: close Settings/Share first.
+            setSettingsOpen(false);
+            setShareOpen(false);
+            setPaletteOpen(true);
+          }
+          break;
+        case "settings":
+          if (otherModalOpen) return;
+          event.preventDefault();
+          // ⌘/Ctrl+, toggles Settings (from either view).
+          if (dialogs.settingsOpen) setSettingsOpen(false);
+          else openSettings("settings");
+          break;
+        case "shortcuts":
+          if (otherModalOpen) return;
+          event.preventDefault();
+          // ? / ⌘/Ctrl+/ toggles the shortcut reference; from the
+          // Settings view it switches to the list instead of closing.
+          if (dialogs.settingsOpen && dialogs.settingsView === "shortcuts") {
+            setSettingsOpen(false);
+          } else {
+            openSettings("shortcuts");
+          }
           break;
         case "undo":
-          event.preventDefault();
-          store.undo();
-          break;
         case "redo":
+          // In a text field, ⌘/Ctrl+Z is the field's own text undo —
+          // never swallow it for layout undo.
+          if (isTypingTarget(event.target)) return;
           event.preventDefault();
-          store.redo();
+          if (action === "undo") store.undo();
+          else store.redo();
           break;
         case "zoom-in":
           store.cycleZoom(1);
@@ -235,9 +300,6 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         case "capture-fullpage":
           captureRef.current.captureFullPageFocused();
           break;
-        case "help":
-          setSettingsOpen(true);
-          break;
         default:
           break;
       }
@@ -247,8 +309,8 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
   }, [toast]);
 
   // ---- command palette actions ----
-  // Grouped Presets → Actions → Recent → Devices → Export → Settings
-  // (the palette inserts Frequent and fuzzy-ranks; see lib/palette.ts).
+  // Grouped Presets → Recent → Frequent → Actions → Devices → Export →
+  // Settings → Pages (see lib/palette.ts for order + fuzzy ranking).
   // Start simple is always the first preset. Recent websites are
   // removable rows (× / Delete) plus Clear all, and are never tracked.
   const paletteActions = useMemo<PaletteAction[]>(() => {
@@ -445,7 +507,6 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         icon: "undo",
         description: pastLength ? "Step back one layout change" : "Nothing to undo yet",
         keywords: "undo back revert history",
-        badges: pastLength ? [] : [{ label: "Nothing", tone: "off" as const }],
         keys: [mod, "Z"],
         run: () => store().undo(),
       },
@@ -456,7 +517,6 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         icon: "redo",
         description: futureLength ? "Step forward one layout change" : "Nothing to redo yet",
         keywords: "redo forward history",
-        badges: futureLength ? [] : [{ label: "Nothing", tone: "off" as const }],
         keys: [mod, "⇧", "Z"],
         run: () => store().redo(),
       },
@@ -484,7 +544,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         label,
         group: "Recent",
         icon: "clock",
-        description: "Preview this recent website again · × or Del removes it",
+        ariaLabel: `${label}. Recent website — Enter previews it again, Delete or the × button removes it.`,
         keywords: `recent website history site ${label}`,
         badges: mode === "url" && url === item ? [{ label: "Current" }] : [],
         noTrack: true,
@@ -498,7 +558,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         label: "Clear all recent websites",
         group: "Recent",
         icon: "trash",
-        description: `Remove all ${recent.length} saved site${recent.length === 1 ? "" : "s"} from this browser — current preview stays`,
+        description: "Current preview stays",
         keywords: "clear remove delete all recent websites history forget privacy",
         badges: [{ label: String(recent.length), tone: "neutral" }],
         noTrack: true,
@@ -746,13 +806,31 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       },
       {
         id: "settings",
-        label: "Open settings & shortcuts",
+        label: "Settings",
         group: "Settings",
         icon: "gear",
-        description: "Theme, density, export/import state, every shortcut",
-        keywords: "settings preferences options reset data keyboard shortcuts keys help hotkeys",
-        keys: ["?"],
-        run: () => setSettingsOpen(true),
+        description: "Theme, motion, export/import or reset your setup",
+        keywords: "settings preferences options reset data theme motion",
+        keys: [mod, ","],
+        run: () => {
+          setSettingsView("settings");
+          setSettingsNonce((value) => value + 1);
+          setSettingsOpen(true);
+        },
+      },
+      {
+        id: "shortcuts",
+        label: "Keyboard shortcuts",
+        group: "Settings",
+        icon: "keyboard",
+        description: "Every shortcut — also press ? anywhere",
+        keywords: "keyboard shortcuts keys help hotkeys bindings",
+        keys: [mod, "/"],
+        run: () => {
+          setSettingsView("shortcuts");
+          setSettingsNonce((value) => value + 1);
+          setSettingsOpen(true);
+        },
       },
     );
 
@@ -818,11 +896,43 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
           <span className="pill">Exact CSS viewports</span>
         </div>
         <div className="btnrow no-print">
-          <button type="button" className="btn ghost small" onClick={() => setPaletteOpen(true)}>
-            Command palette <kbd>⌘K</kbd>
+          <button
+            type="button"
+            id="palette-button"
+            className="btn ghost small"
+            aria-keyshortcuts="Meta+K Control+K"
+            title={`Command palette (${modLabel}${modLabel === "⌘" ? "" : "+"}K)`}
+            onClick={() => setPaletteOpen(true)}
+          >
+            Command palette <kbd>{modLabel === "⌘" ? "⌘K" : "Ctrl+K"}</kbd>
           </button>
-          <button type="button" className="btn ghost small" onClick={() => setSettingsOpen(true)}>
-            Settings &amp; shortcuts
+          <button
+            type="button"
+            id="settings-button"
+            className="btn ghost small"
+            aria-keyshortcuts="Meta+, Control+,"
+            title={`Settings (${modLabel}${modLabel === "⌘" ? "" : "+"},)`}
+            onClick={() => {
+              setSettingsView("settings");
+              setSettingsNonce((value) => value + 1);
+              setSettingsOpen(true);
+            }}
+          >
+            Settings <kbd>{modLabel === "⌘" ? "⌘," : "Ctrl+,"}</kbd>
+          </button>
+          <button
+            type="button"
+            id="shortcuts-button"
+            className="btn ghost small"
+            aria-keyshortcuts="? Meta+/ Control+/"
+            title={`Keyboard shortcuts (? or ${modLabel}${modLabel === "⌘" ? "" : "+"}/)`}
+            onClick={() => {
+              setSettingsView("shortcuts");
+              setSettingsNonce((value) => value + 1);
+              setSettingsOpen(true);
+            }}
+          >
+            Shortcuts <kbd>?</kbd>
           </button>
         </div>
       </section>
@@ -853,7 +963,12 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
           toast("Removed from recent websites.");
         }}
       />
-      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsPanel
+        open={settingsOpen}
+        view={settingsView}
+        openNonce={settingsNonce}
+        onClose={() => setSettingsOpen(false)}
+      />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} />
     </div>
   );

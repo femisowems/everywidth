@@ -11,6 +11,18 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 27, 2026 · Web app",
+    "Settings & Shortcuts shortcuts + a calmer command palette",
+    <>
+      <b>⌘,</b> / <b>Ctrl+,</b> now toggles Settings and <b>?</b> or{" "}
+      <b>⌘/</b> / <b>Ctrl+/</b> opens the shortcut list — both work while
+      you type and never change your text. The <b>⌘K</b> palette is
+      calmer too: compact one-line rows, quieter badges, recent sites
+      and frequent commands up front, and sharper search. Every command
+      is still there, recent-site removal included.
+    </>,
+  ],
+  [
     "Dec 27, 2026 · Web app + Extension v0.3.10",
     "Closing the editor saves your edits",
     <>

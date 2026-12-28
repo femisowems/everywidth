@@ -20,11 +20,17 @@ export type PaletteGroup =
   | "Settings"
   | "Pages";
 
+/**
+ * Calm first-glance order (#76): Presets (Start simple first, the
+ * established default), then your Recent sites and Frequent commands —
+ * the things you reopen the palette for — before the full Actions,
+ * Devices, Export, Settings and Pages catalogues.
+ */
 export const PALETTE_GROUP_ORDER: PaletteGroup[] = [
   "Presets",
+  "Recent",
   "Frequent",
   "Actions",
-  "Recent",
   "Devices",
   "Export",
   "Settings",
@@ -41,6 +47,8 @@ export interface PaletteAction {
   label: string;
   group: PaletteGroup;
   description?: string;
+  /** Screen-reader label when the visible row stays terse (recents). */
+  ariaLabel?: string;
   keywords?: string;
   /** Icon name understood by CommandPalette's inline icon set. */
   icon?: string;
@@ -151,6 +159,10 @@ export function scorePaletteAction(
     if (best < 0) return -1;
     total += best;
   }
+  // An exact label prefix ("set…" → "Settings") outranks fuzzy hits.
+  const labelLower = action.label.toLowerCase();
+  if (tokens.some((token) => labelLower.startsWith(token))) total += 90;
+  else if (tokens.some((token) => labelLower.includes(` ${token}`))) total += 40;
   const used = usage[action.id];
   if (used?.n) total += Math.min(used.n, 6) * 5;
   if (action.id === "preset-start") total += 6;
@@ -192,8 +204,8 @@ export function frequentActions(
 
 /**
  * Order actions into display sections. With no query: Presets first
- * (Start simple is the first row), then Frequent, Actions, Recent,
- * Devices, Export, Settings — each in authored order. With a query:
+ * (Start simple is the first row), then Recent, Frequent, Actions,
+ * Devices, Export, Settings, Pages — each in authored order. With a query:
  * fuzzy-ranked, grouped by each group's best hit.
  */
 export function paletteSections(
@@ -233,24 +245,36 @@ export function paletteSections(
   return sections;
 }
 
-/** Label split into matched/unmatched segments for <mark> highlighting. */
+/** Label split into matched/unmatched segments for <mark> highlighting.
+ *  Multi-token queries highlight each token's letters in turn; if any
+ *  token does not appear in the label, the label stays plain. */
 export function matchSegments(
   label: string,
   query: string,
 ): { text: string; match: boolean }[] {
-  const q = query.trim().toLowerCase();
-  if (!q || /\s/.test(q)) return [{ text: label, match: false }];
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [{ text: label, match: false }];
   const t = label.toLowerCase();
-  const segments: { text: string; match: boolean }[] = [];
-  let qi = 0;
-  for (let i = 0; i < label.length; i++) {
-    const match = qi < q.length && t[i] === q[qi];
-    if (match) qi++;
-    const last = segments[segments.length - 1];
-    if (last && last.match === match) last.text += label[i];
-    else segments.push({ text: label[i], match });
+  const marked = new Array<boolean>(label.length).fill(false);
+  for (const token of tokens) {
+    let qi = 0;
+    const hits: number[] = [];
+    for (let i = 0; i < label.length && qi < token.length; i++) {
+      if (t[i] === token[qi]) {
+        hits.push(i);
+        qi++;
+      }
+    }
+    if (qi < token.length) return [{ text: label, match: false }];
+    for (const i of hits) marked[i] = true;
   }
-  return qi === q.length ? segments : [{ text: label, match: false }];
+  const segments: { text: string; match: boolean }[] = [];
+  for (let i = 0; i < label.length; i++) {
+    const last = segments[segments.length - 1];
+    if (last && last.match === marked[i]) last.text += label[i];
+    else segments.push({ text: label[i], match: marked[i] });
+  }
+  return segments;
 }
 
 /** Parse stored usage defensively; anything malformed becomes empty. */
