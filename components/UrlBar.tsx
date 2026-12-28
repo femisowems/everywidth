@@ -62,7 +62,7 @@ export function UrlBar({ onShare }: { onShare: () => void }) {
   };
 
   return (
-    <section className="urlbar" aria-label="Preview target">
+    <section className="urlbar" aria-label="Preview target" data-tour="url">
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -100,7 +100,7 @@ export function UrlBar({ onShare }: { onShare: () => void }) {
         </button>
         <button
           type="button"
-          className="btn ghost share-btn"
+          className="btn ghost share-btn" data-tour="share"
           onClick={onShare}
           aria-haspopup="dialog"
           aria-label="Share this setup — short link and QR code"

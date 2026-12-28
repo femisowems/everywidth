@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 interface HomePageProps {
-  searchParams: Promise<{ preset?: string; add?: string; url?: string; pm?: string; guided?: string }>;
+  searchParams: Promise<{ preset?: string; add?: string; url?: string; pm?: string; guided?: string; tour?: string }>;
 }
 
 /**
@@ -29,6 +29,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         initialUrl={params.url}
         initialRouterMode={params.pm}
         initialGuided={params.guided === "1"}
+        initialTour={params.tour === "1"}
       />
     </Suspense>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BlockedSites } from "@/components/BlockedSites";
 import { DocPage } from "@/components/DocPage";
 import { UnblockHelp } from "@/components/UnblockHelp";
@@ -34,6 +35,12 @@ export default function HelpPage() {
           </a>
         ))}
       </nav>
+      <p className="doc-tour-cta">
+        New to Everywidth?{" "}
+        <Link className="btn" href="/?tour=1">
+          Take the 30-second tour
+        </Link>
+      </p>
       <div className="help-body">
         <UnblockHelp />
         <BlockedSites />

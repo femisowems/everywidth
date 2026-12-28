@@ -8,6 +8,19 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **30-second guided tour**: first-time visitors get a slim
+  "New here? 30-second tour" pill (Take tour / Maybe later / ×);
+  dismissal and completion are remembered in this browser, so it
+  never nags twice. Six spotlight steps — enter a site, the calm
+  Desktop + iPhone start and device library, Sync scroll, Capture +
+  ✏️ Edit image, Share link + QR, and quiet Unblock for blocked
+  sites — with Back / Next / Skip, progress dots, ←/→/Esc keyboard
+  control, and a bottom-sheet card on phones. Replay anytime from
+  the footer **Tour** link, Guide, Help, or ⌘K ("Take the 30-second
+  tour").
+
+### Added
+
 - **Settings & Shortcuts shortcuts (⌘/Ctrl+, and ? / ⌘/Ctrl+/)**:
   Settings now toggles with the platform convention **⌘,** (macOS) /
   **Ctrl+,** (Windows/Linux), and the shortcut reference opens with
