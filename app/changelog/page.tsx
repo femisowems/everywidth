@@ -11,6 +11,21 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 28, 2026 · Web app",
+    "30-second guided tour",
+    <>
+      New here? A slim <b>New here? 30-second tour</b> pill now offers six
+      spotlight steps — enter a site, the calm Desktop + iPhone start,
+      Sync scroll, Capture + <b>✏️ Edit image</b>, Share link + QR, and a
+      quiet extension check. That last step branches: <b>Check now</b>{" "}
+      shows the detected Unblock version or offers <b>Get extension</b>{" "}
+      (no prompt if it is absent), while <b>Continue without</b> explains
+      what already works without it. Dismissal and completion are
+      remembered; replay anytime from the footer <b>Tour</b> link, Guide,
+      Help, or <b>⌘K</b>.
+    </>,
+  ],
+  [
     "Dec 27, 2026 · Web app",
     "Settings & Shortcuts shortcuts + a calmer command palette",
     <>
