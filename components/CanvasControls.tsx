@@ -125,6 +125,7 @@ export function CanvasControls() {
               className="chip"
               aria-pressed={toggle.value}
               title={toggle.title}
+              data-tour={toggle.flag === "sync" ? "sync" : undefined}
               onClick={() => toggleCanvasFlag(toggle.flag)}
             >
               {toggle.label}

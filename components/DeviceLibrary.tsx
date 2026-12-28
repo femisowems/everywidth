@@ -54,7 +54,7 @@ export function DeviceLibrary() {
   }, [visible]);
 
   return (
-    <section className="card library-card" aria-label="Device library">
+    <section className="card library-card" aria-label="Device library" data-tour="devices">
       <h2 className="library-heading">
         <button
           type="button"

@@ -2922,6 +2922,7 @@ export function CaptureMenu() {
   return (
     <div
       className="ctl-group capture-menu"
+      data-tour="capture"
       ref={rootRef}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);

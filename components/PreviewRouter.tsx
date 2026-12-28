@@ -226,7 +226,7 @@ export function PreviewRouter() {
           : `${host} · live${extensionDetected ? "" : " — Why? if frames stay blank"}`;
 
   return (
-    <div className="router" id="router-panel" aria-labelledby="router-title">
+    <div className="router" id="router-panel" aria-labelledby="router-title" data-tour="extension">
       <div className="router-head">
         <strong id="router-title" className="sr-only">
           Preview mode
