@@ -6,7 +6,8 @@ import { SITE_PAGES } from "@/lib/pages";
 
 /**
  * Compact site footer on every page: brand line plus Guide / Help /
- * Changelog / Contact / GitHub / Privacy / StarterDev. On phones the
+ * Changelog / Contact / Tour (replays the guided tour) / GitHub /
+ * Privacy / StarterDev. On phones the
  * links become a 3-column grid of full-width tap targets.
  */
 export function SiteFooter() {
@@ -29,6 +30,7 @@ export function SiteFooter() {
             {page.label}
           </Link>
         ))}
+        <Link href="/?tour=1">Tour</Link>
         <a href="https://github.com/femisowems/everywidth" target="_blank" rel="noopener noreferrer">
           GitHub
         </a>

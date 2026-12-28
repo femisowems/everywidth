@@ -16,6 +16,7 @@ import { CanvasControls } from "./CanvasControls";
 import { CommandPalette, type PaletteAction } from "./CommandPalette";
 import { CustomViewportPanel } from "./CustomViewportPanel";
 import { DeviceLibrary } from "./DeviceLibrary";
+import { GuidedTour } from "./GuidedTour";
 import { PresetBar } from "./PresetBar";
 import { SettingsPanel, type SettingsView } from "./SettingsPanel";
 import { ShareDialog } from "./ShareDialog";
@@ -33,6 +34,8 @@ export interface WorkspaceAppProps {
   initialRouterMode?: string;
   /** Arrived from a Help guided-capture route (?guided=1). */
   initialGuided?: boolean;
+  /** Replay the guided tour (?tour=1 from footer / Guide / Help). */
+  initialTour?: boolean;
 }
 
 /**
@@ -45,7 +48,7 @@ export interface WorkspaceAppProps {
  * saved local setup > defaults. Persistence is
  * debounced localStorage; theme/motion preferences apply to <html>.
  */
-function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRouterMode, initialGuided }: WorkspaceAppProps) {
+function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRouterMode, initialGuided, initialTour }: WorkspaceAppProps) {
   const router = useRouter();
   const customEnabled = useEverywidthStore((s) => s.customEnabled);
   const theme = useEverywidthStore((s) => s.theme);
@@ -84,6 +87,10 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
     }
   }, []);
   const [sweepCommand, setSweepCommand] = useState(0);
+  const [tourNonce, setTourNonce] = useState(0);
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourOpenRef = useRef(false);
+  tourOpenRef.current = tourOpen;
   const hydratedRef = useRef(false);
 
   // ---- initial hydration (once) ----
@@ -127,6 +134,12 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       initialRouterMode === "proxy"
     ) {
       useEverywidthStore.getState().setRouterMode(initialRouterMode);
+    }
+    if (initialTour) {
+      const params = new URLSearchParams(window.location.search);
+      params.delete("tour");
+      const query = params.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
     }
     if (initialGuided) {
       toast(
@@ -198,6 +211,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       setSettingsOpen(true);
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (tourOpenRef.current) return;
       const action = matchShortcut(event);
       if (!action) return;
       const store = useEverywidthStore.getState();
@@ -378,6 +392,15 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
           input?.focus();
           input?.select();
         },
+      },
+      {
+        id: "guided-tour",
+        label: "Take the 30-second tour",
+        group: "Actions",
+        icon: "help",
+        description: "Six spotlight steps — URL, devices, sync, capture, share, Unblock",
+        keywords: "tour guide new here onboarding walkthrough help start learn replay",
+        run: () => setTourNonce((value) => value + 1),
       },
       {
         id: "demo",
@@ -970,6 +993,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
         onClose={() => setSettingsOpen(false)}
       />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} />
+      <GuidedTour startNonce={tourNonce} autoStart={initialTour} onOpenChange={setTourOpen} />
     </div>
   );
 }

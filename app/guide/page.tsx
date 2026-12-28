@@ -109,8 +109,13 @@ export default function GuidePage() {
       current="guide"
       kicker="Guide"
       title="How Everywidth works"
-      lede="Paste a URL, see it at every width. Free, no account, nothing gated — this is the short tour."
+      lede="Paste a URL, see it at every width. Free, no account, nothing gated — read the short version here, or take the 30-second guided tour in the workspace."
     >
+      <p className="doc-tour-cta">
+        <Link className="btn" href="/?tour=1">
+          Take the 30-second tour
+        </Link>
+      </p>
       <ol className="doc-steps">
         {STEPS.map(([title, body]) => (
           <li key={title}>

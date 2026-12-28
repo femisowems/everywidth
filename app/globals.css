@@ -1464,3 +1464,103 @@ dialog.app-dialog.capture-dialog:has(.capture-editor) {
 }
 .router-options > summary:hover { border-color: var(--violet); background: var(--violet-soft); }
 .router-options[open] > summary { border-color: var(--violet); background: var(--violet-soft); }
+
+/* ---------- guided tour ---------- */
+/* Slim first-visit pill, fixed bottom-centre above the workspace;
+   never blocks content and wraps cleanly on narrow phones. */
+.tour-pill {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 70;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  justify-content: center;
+  width: max-content; max-width: calc(100vw - 24px);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 999px;
+  box-shadow: var(--shadow); padding: 7px 8px 7px 14px;
+}
+.tour-pill-icon {
+  flex: none; display: grid; place-items: center;
+  width: 34px; height: 34px; border-radius: 999px;
+  background: var(--violet-soft); color: var(--violet);
+}
+.tour-pill-text { font-weight: 700; white-space: nowrap; }
+.tour-pill-take {
+  border: 1px solid var(--violet); background: var(--violet); color: var(--violet-ink);
+  border-radius: 999px; padding: 8px 18px; font-weight: 800; min-height: 44px;
+  white-space: nowrap;
+}
+.tour-pill-take:hover { filter: brightness(1.09); }
+.tour-pill-later {
+  border: 0; background: transparent; color: var(--muted);
+  font-weight: 700; padding: 8px 6px; min-height: 44px; white-space: nowrap;
+}
+.tour-pill-later:hover { color: var(--ink); }
+.tour-pill-close {
+  flex: none; width: 44px; height: 44px; min-height: 44px;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font-size: 1.25rem; line-height: 1;
+}
+.tour-pill-close:hover { color: var(--ink); background: var(--surface-2); }
+@media (max-width: 480px) {
+  .tour-pill { border-radius: 22px; padding: 8px 10px; }
+  .tour-pill-text { white-space: normal; text-align: center; flex: 1 1 100%; }
+}
+/* Spotlight layer: dim everything except a ring around the target.
+   The huge box-shadow does the dimming; the layer itself never
+   intercepts clicks meant for the card. */
+.tour-layer { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.tour-spotlight {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  border: 3px solid var(--violet);
+  box-shadow: 0 0 0 9999px rgba(18, 16, 22, 0.55);
+  transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease;
+}
+.tour-card {
+  position: fixed; pointer-events: auto;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow); padding: 18px;
+  max-height: calc(100dvh - 24px); overflow: auto;
+}
+.tour-card:focus { outline: none; }
+.tour-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.tour-progress-label {
+  margin: 0 0 4px; font-size: 0.76rem; font-weight: 800;
+  letter-spacing: 0.05em; text-transform: uppercase; color: var(--violet);
+}
+.tour-card h2 { margin: 0 0 6px; font-size: 1.12rem; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.tour-card p#tour-body { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.tour-dots { display: flex; gap: 6px; margin: 14px 0 4px; }
+.tour-dot {
+  width: 8px; height: 8px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.tour-dot.is-done { background: var(--violet-soft); border-color: var(--violet); }
+.tour-dot.is-current { background: var(--violet); border-color: var(--violet); width: 22px; }
+.tour-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.tour-actions .spacer { flex: 1; }
+.tour-actions .btn { min-height: 44px; }
+/* Phones: the card docks as a bottom sheet (placement maths in
+   lib/tour.ts); keep it clear of the home indicator. */
+@media (max-width: 640px) {
+  .tour-card-sheet {
+    /* Anchor to the bottom edge itself: card height varies by step,
+       so a computed top can drift past the viewport. */
+    top: auto !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 20px 20px 14px 14px;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.doc-tour-cta { margin: 0 0 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tour-extension { margin-top: 12px; display: grid; gap: 8px; }
+.tour-extension-status {
+  margin: 0; border: 1px solid var(--line); background: var(--surface-2);
+  border-radius: 12px; padding: 10px 12px; font-size: 0.92rem; overflow-wrap: anywhere;
+}
+.tour-extension-status.is-on {
+  color: var(--green); border-color: var(--green); background: var(--green-soft);
+  font-weight: 700;
+}
+.tour-extension-without { margin: 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
+.tour-extension-without b { color: var(--ink); }

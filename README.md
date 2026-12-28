@@ -90,6 +90,10 @@ Everywidth tab needed:
 - **Privacy pack**: cookie-free preview frames, per-site
   allowlist, session warning badge, Incognito preview.
 - Visible + full-page screenshots, share/export, settings.
+- **30-second guided tour**: a slim first-visit pill offers six
+  spotlight steps (URL, devices, sync scroll, capture/edit, share
+  QR, Unblock); dismissal/completion are remembered, and it replays
+  from the footer, Guide, Help or ⌘K.
 - **Keyboard-first**: `⌘K`/`Ctrl+K` command palette (calm grouped
   list — presets, recents, frequent, actions, devices, export,
   settings, pages), `⌘,`/`Ctrl+,` Settings, `?` or `⌘/`/`Ctrl+/`
