@@ -124,6 +124,11 @@ describe("matchShortcut — existing bindings unchanged", () => {
     expect(byId.get("settings")?.keys).toContain("Ctrl+,");
     expect(byId.get("shortcuts")?.keys).toContain("?");
     expect(byId.get("shortcuts")?.keys).toContain("Ctrl+/");
+    // ⌘S/Ctrl+S is listed for the editor but never fires workspace-wide.
+    expect(byId.get("editor-save-close")?.keys).toContain("⌘S");
+    expect(byId.get("editor-save-close")?.label).toContain("Save & close");
+    expect(matchShortcut(ev({ key: "s", metaKey: true }))).toBeNull();
+    expect(matchShortcut(ev({ key: "s", ctrlKey: true, target: textarea }))).toBeNull();
     // No duplicate ids.
     expect(new Set(SHORTCUTS.map((s) => s.id)).size).toBe(SHORTCUTS.length);
   });

@@ -52,7 +52,11 @@ export default function HelpPage() {
             <kbd>⌘/</kbd> / <kbd>Ctrl+/</kbd> shows the full shortcut list. Those three
             work while you type (including in the URL bar) and never change your text;
             single-key shortcuts like <kbd>R</kbd> rotate and <kbd>P</kbd> capture pause
-            while typing. Pressing a dialog shortcut again closes it, and{" "}
+            while typing. Inside the capture editor, <kbd>⌘S</kbd> /{" "}
+            <kbd>Ctrl+S</kbd> is <b>Save &amp; close</b> — it keeps your edits
+            on the capture (watch for the Edits saved ✓ pill) and never opens
+            the browser Save dialog, even while typing a label. Pressing a
+            dialog shortcut again closes it, and{" "}
             <kbd>Esc</kbd> always closes.
           </p>
           <p>

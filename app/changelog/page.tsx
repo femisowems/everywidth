@@ -11,17 +11,39 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
-    "Dec 29, 2026 · Web app + Extension v0.3.11",
-    "Save & close you can actually see",
+    "Dec 29, 2026 · Extension v0.3.12",
+    "Update checker — never silently stale again",
     <>
-      Closing the capture editor already saved your edits, but nothing
-      said so obviously. The editor now has a primary{" "}
-      <b>Save &amp; close</b> button, a visible <b>✓ Edits saved</b>{" "}
-      pill while you edit, <b>Download edited</b> in the header too,
-      and <b>⌘S / Ctrl+S</b> saves and closes. The tour and Help also
-      warn if your extension is older than v0.3.11 — on pre-v0.3.10
-      installs, editor edits don&apos;t save on close, so update
-      (replace the permanent folder, reload the extension).
+      An unpacked install can&apos;t update itself, so the extension now
+      checks GitHub&apos;s latest release once a day (a{" "}
+      <span className="mono">chrome.alarms</span> timer plus a throttled
+      install/startup check; ETag-cached, rate-limit backoff,
+      offline-silent, no identifiers or tracking, opt-out in Settings) —
+      and on demand via <b>Check for updates</b> in the popup, options
+      and capture page. A newer release puts a <b>!</b> badge on the
+      toolbar icon and a banner in the popup and capture page with the
+      version, direct release + zip links, <b>Dismiss this version</b>{" "}
+      and <b>Remind me in 7 days</b>. Installing stays manual — download
+      the zip, replace your permanent folder&apos;s contents, reload at{" "}
+      <span className="mono">chrome://extensions</span> — nothing
+      auto-installs. Save &amp; close from v0.3.11 is unchanged.
+    </>,
+  ],
+  [
+    "Dec 29, 2026 · Web app + Extension v0.3.11",
+    "Save & close you can see",
+    <>
+      The capture editor now has an explicit primary{" "}
+      <b>Save &amp; close</b> button in its header — and in the
+      extension capture top bar while editing — instead of a plain
+      ghost Close. <b>⌘S / Ctrl+S</b> saves &amp; closes too (never
+      the browser Save dialog, even mid-label), an{" "}
+      <b>Edits saved ✓</b> pill sits by the title while you edit, and{" "}
+      <b>Download edited</b> is right there in the header; the
+      extension top download flips to Download edited as soon as an
+      annotation exists. Still on v0.3.9 or older? Editor edits
+      won&apos;t save on close until v0.3.10+ — the capture sheet,
+      Help and the tour check now warn you and link the update.
     </>,
   ],
   [
@@ -277,11 +299,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.11"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.12"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.11 ↗
+          Latest release · v0.3.12 ↗
         </a>
         <a
           className="btn ghost small"

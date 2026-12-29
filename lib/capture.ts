@@ -620,9 +620,11 @@ export function isSameOrigin(url: string, origin: string): boolean {
  * Everything else (including localhost on another port) -> tab capture.
  */
 export const EXTENSION_CAPTURE_MIN_VERSION = "0.3.5";
-export const EXTENSION_LATEST_VERSION = "0.3.11";
-/** First version where closing the capture editor saves edits. */
-export const EXTENSION_EDITOR_PERSISTENCE_MIN_VERSION = "0.3.10";
+/** First extension whose capture editor saves edits on close. */
+export const EXTENSION_EDITOR_SAVE_MIN_VERSION = "0.3.10";
+export const EXTENSION_LATEST_VERSION = "0.3.12";
+export const EXTENSION_RELEASE_URL =
+  "https://github.com/femisowems/everywidth/releases/tag/v0.3.12";
 
 /** Numeric semver-ish compare; invalid versions sort below valid ones. */
 export function compareExtensionVersions(a: string, b: string): number {
@@ -648,44 +650,66 @@ export function extensionCaptureSupported(version: string): boolean {
   return compareExtensionVersions(version, EXTENSION_CAPTURE_MIN_VERSION) >= 0;
 }
 
-export function extensionEditorPersistenceSupported(version: string): boolean {
-  return (
-    compareExtensionVersions(
-      version,
-      EXTENSION_EDITOR_PERSISTENCE_MIN_VERSION,
-    ) >= 0
-  );
-}
+export type ExtensionUpdateAdvice =
+  | "current"
+  | "update-checker"
+  | "save-and-close"
+  | "edits-wont-save";
 
 /**
- * Update warning for a detected extension older than the latest, or
- * null when current/unknown. Pre-v0.3.10 installs (e.g. v0.3.9) do
- * NOT save capture-editor edits on close — say so plainly.
+ * What a detected extension version means for the capture editor.
+ * Pre-v0.3.10 installs (e.g. v0.3.9, whose capture page shows a plain
+ * "Download original / Close editor") lose editor edits from the
+ * preview/download when the editor closes — that must be said out
+ * loud before the user annotates, not discovered after. v0.3.10
+ * already saves on close; v0.3.11 makes it explicit (Save & close,
+ * ⌘S / Ctrl+S, Edits saved ✓, Download edited while editing);
+ * v0.3.12 adds the update checker (banner/badge, dismiss/remind
+ * later, manual install only).
+ * An empty/unparseable version from a detected install sorts below
+ * every release, so it gets the strongest warning.
  */
-export function extensionUpdateWarning(version: string): string | null {
-  if (!version) return null;
-  if (compareExtensionVersions(version, EXTENSION_LATEST_VERSION) >= 0) {
-    return null;
-  }
-  if (!extensionEditorPersistenceSupported(version)) {
+export function extensionUpdateAdvice(
+  version: string,
+): ExtensionUpdateAdvice {
+  if (compareExtensionVersions(version, EXTENSION_LATEST_VERSION) >= 0)
+    return "current";
+  if (compareExtensionVersions(version, "0.3.11") >= 0)
+    return "update-checker";
+  if (
+    compareExtensionVersions(version, EXTENSION_EDITOR_SAVE_MIN_VERSION) >= 0
+  )
+    return "save-and-close";
+  return "edits-wont-save";
+}
+
+/** Plain-language update warning for a detected install, or null. */
+export function extensionUpdateMessage(version: string): string | null {
+  const advice = extensionUpdateAdvice(version);
+  if (advice === "current") return null;
+  const detected = version ? `detected v${version}` : "detected an old copy";
+  if (advice === "edits-wont-save")
     return (
-      `Update the extension to v${EXTENSION_LATEST_VERSION}: on ` +
-      `v${version}, capture-editor edits won't save when you close ` +
-      `the editor — saving on close arrived in ` +
-      `v${EXTENSION_EDITOR_PERSISTENCE_MIN_VERSION}, and ` +
-      `v${EXTENSION_LATEST_VERSION} adds an explicit Save & close ` +
-      `button (⌘S / Ctrl+S) with a visible “✓ Edits saved” pill. ` +
-      `Replace the permanent folder with the new zip, reload the ` +
-      `extension, then reload this tab.`
+      `Update extension — ${detected}. Editor edits won't save on ` +
+      `close until v${EXTENSION_EDITOR_SAVE_MIN_VERSION}+: on this ` +
+      `copy, closing the extension capture editor drops annotations ` +
+      `from the preview and download. Update to ` +
+      `v${EXTENSION_LATEST_VERSION} for explicit Save & close ` +
+      `(⌘S / Ctrl+S), an Edits saved ✓ indicator, Download ` +
+      `edited while editing and the update checker.`
     );
-  }
+  if (advice === "update-checker")
+    return (
+      `Update extension — ${detected}. Save & close already works; ` +
+      `v${EXTENSION_LATEST_VERSION} adds the update checker ` +
+      `(Check for updates, newer-version banner/badge, ` +
+      `dismiss/remind later, manual install only).`
+    );
   return (
-    `Update the extension to v${EXTENSION_LATEST_VERSION} for the ` +
-    `explicit Save & close button (⌘S / Ctrl+S) and visible ` +
-    `“✓ Edits saved” pill in the capture editor. Your v${version} ` +
-    `already saves edits when the editor closes. Replace the ` +
-    `permanent folder with the new zip, reload the extension, then ` +
-    `reload this tab.`
+    `Update extension — ${detected}. Edits already save on close; ` +
+    `v${EXTENSION_LATEST_VERSION} includes explicit Save & close ` +
+    `(⌘S / Ctrl+S), an Edits saved ✓ indicator, Download edited ` +
+    `while editing and the update checker.`
   );
 }
 

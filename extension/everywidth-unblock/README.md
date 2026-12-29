@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.11)
+# Everywidth — Preview & Unblock (standalone v0.3.12)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -95,8 +95,13 @@ are handled, read or sent.
    share that one). **Device mockup is explicit** — phone, tablet,
    laptop or browser frame, chosen by you, and only for
    visible-area or cropped captures; full-page stays plain by
-   default, so crop first, then add a mockup. **Closing the editor
-   saves your edits** (v0.3.10): they autosave as a small vector doc
+   default, so crop first, then add a mockup. **Save & close saves
+   your edits** (persistence v0.3.10, explicit primary **Save &
+   close** button + **⌘S / Ctrl+S** in v0.3.11 — watch for the
+   **Edits saved ✓** pill by the editor title and **Download
+   edited** in the header/top bar while editing; on v0.3.9 and
+   older, closing the editor drops edits from preview/download):
+   they autosave as a small vector doc
    in session storage keyed by capture id (never a rendered image,
    so tall captures stay quota-safe), the capture page then previews
    the edited image with **Download edited** primary and Download
@@ -113,6 +118,20 @@ are handled, read or sent.
    never read), cookie-free preview frames, per-site allowlist,
    Incognito preview, clear site data (confirmed, profile-wide), and a
    profile-wide third-party-cookie toggle. See the privacy section below.
+6b. **Update checker (new in v0.3.12)** — an unpacked install cannot
+   update itself, so a daily `chrome.alarms` check (plus a throttled
+   install/startup check) asks GitHub's latest-release API for
+   femisowems/everywidth: at most one attempt a day, ETag-cached in
+   local storage, 403/429 backoff, offline-silent, credentials
+   omitted, no identifiers/tracking, opt-out in Settings.
+   **Check for updates** in the popup, options and capture page
+   checks on demand. A newer release shows a **!** toolbar badge and
+   a popup/capture banner with the version, direct release + zip
+   links, **Dismiss this version** and **Remind me in 7 days**
+   (7-day snooze per version). Installing stays manual — download
+   the zip, replace the permanent folder's contents, reload at
+   `chrome://extensions` — never auto-installed. Tests:
+   `node --test tests/update-check.test.js` (mocked fetch/alarms).
 7. **Share/export + settings/privacy centre** — open the same setup in the web app
    with the same URL/widths, copy a Markdown QA checklist, export
    setup/settings JSON; options page controls default preset, theme,
@@ -197,7 +216,8 @@ wholesale for frames that origin initiates.
    and unzip it — one folder with `manifest.json`, `rules.json`,
    `background.js`, `devices.js`, `content.js`, `ew.css`,
    `popup.html/js`, `preview.html/js`, `sidepanel.html/js`,
-   `scroll-together.js`, `options.html/js`, `capture.html/js`,
+   `scroll-together.js`, `update-check.js`, `options.html/js`,
+   `capture.html/js`,
    `editor.js`, `editor-core.js`, `editor.css`,
    `icons/`, `README.md`,
    `PRIVACY.md`, `CHANGELOG.md`.
@@ -206,11 +226,15 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.11.)
+   (Reloading Everywidth online also works — Auto detects v0.3.12.)
 
-Updating an unpacked install: replace the folder contents, then
-`chrome://extensions` → Everywidth → reload icon. Settings survive.
-Store installs update automatically (see packaging below).
+Updating an unpacked install: from v0.3.12 the extension tells you
+when a newer release exists (**!** badge + banner, or **Check for
+updates**). Download the zip from the banner, replace the permanent
+folder's contents (keep the same folder), then `chrome://extensions`
+→ Everywidth → reload icon, and reload open Everywidth tabs.
+Settings survive. Store installs update automatically (see
+packaging below).
 
 ## Permissions, justified
 
@@ -220,15 +244,18 @@ Store installs update automatically (see packaging below).
 | `activeTab` | Current tab URL on your click / menu / shortcut. |
 | `contextMenus`, commands | Right-click preview + `Alt+Shift+E/W`. |
 | `sidePanel` | Quick-check panel (Chrome 114+). |
+| `alarms` | Daily update-check timer (v0.3.12). The GitHub latest-release request rides the existing `<all_urls>` host access — no new host permission. |
 | `storage` | Settings (local) + current capture (session). |
 | `scripting` | Scroll together, sync scroll, and full-page capture scrolling the exact frame/tab. |
 | `cookies` (optional) | Privacy pack: cookie-presence badge only — values/names never read, shown or stored. |
 | `browsingData` (optional) | Privacy pack: clear site data for a host you approve (profile-wide). |
 | `privacy` (optional) | Privacy pack: profile-wide third-party-cookie toggle in Settings. |
 
-No analytics, no accounts, no network calls of our own, no remote
-code, system fonts only. URLs stored only with recents opted in.
-See `PRIVACY.md`.
+No analytics, no accounts, no remote code, system fonts only. The
+only network call of our own is the update check: a daily (opt-out
+in Settings) GET to GitHub's latest-release API for this repo,
+credentials omitted, no identifiers/tracking, ETag-cached locally.
+URLs stored only with recents opted in. See `PRIVACY.md`.
 
 ## Limits (unchanged, honest)
 

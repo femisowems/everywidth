@@ -14,7 +14,7 @@ th{background:var(--surface2)}
 </style></head><body>
 <div class="wrap">
   <h1><span class="wm">Every<em>width</em></span> — Preview &amp; Unblock · settings, scope &amp; privacy</h1>
-  <p class="muted">Standalone v0.3.8. Preview any page at every width from the toolbar,
+  <p class="muted">Standalone v0.3.12. Preview any page at every width from the toolbar,
   side panel, right-click menu or <span class="mono">Alt+Shift+E</span> — no Everywidth
   web tab needed. The web app still works too: Auto detects this extension silently.</p>
 
@@ -161,6 +161,45 @@ th{background:var(--surface2)}
     <code>chrome://settings/cookies</code>.</p>
   </div>
 
+  <h2>Updates — manual install, never auto-installed</h2>
+  <div class="card">
+<div class="update-banner" id="updateBanner" role="alert" hidden>
+  <p id="updateBannerText"></p>
+  <p class="update-manual">Manual install — this unpacked copy can't update
+  itself: download the zip, unzip it, replace the contents of your permanent
+  Everywidth folder (keep the same folder), then reload it at
+  chrome://extensions and reload open Everywidth tabs. Settings survive;
+  nothing is ever auto-installed.</p>
+  <div class="update-actions">
+    <a class="btn small" id="updateGetBtn" target="_blank" rel="noreferrer"
+      href="https://github.com/femisowems/everywidth/releases">Get update ↗</a>
+    <button class="btn ghost small" id="updateRemindBtn" type="button">Remind me in 7 days</button>
+    <button class="btn ghost small" id="updateDismissBtn" type="button">Dismiss this version</button>
+  </div>
+</div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="updateCheckChk">
+        <span>Check for updates once a day
+        <span class="muted" style="display:block;font-weight:400">Once a day
+        (a <code>chrome.alarms</code> timer, plus a throttled check when the browser
+        starts or the extension is installed/updated) Everywidth asks GitHub's
+        latest-release API for this repo — the only network call of our own,
+        credentials omitted, no tab URL, identifiers or tracking sent, and the
+        answer is cached on this machine (ETag) so repeat checks are tiny.
+        A newer release shows a <b>!</b> toolbar badge and a banner in the popup
+        and capture page, with direct release + zip links, <b>Dismiss this
+        version</b> and <b>Remind me in 7 days</b>. Installing stays manual:
+        download the zip, replace your permanent folder's contents, reload at
+        <code>chrome://extensions</code> — nothing is ever auto-installed.
+        Turn this off for no automatic checks, badge or banner; the
+        <b>Check for updates</b> button below still checks when you tap it.</span></span></label>
+    </div>
+    <div class="btnrow">
+      <button class="btn ghost small" id="updateCheckBtn" type="button">Check for updates</button>
+      <span class="muted" id="updateStatus" role="status"></span>
+    </div>
+  </div>
+
   <h2>Exactly what it does (scope)</h2>
   <ul>
     <li><b>Standalone workspace + side panel:</b> while either is open, a session rule removes
@@ -179,6 +218,13 @@ th{background:var(--surface2)}
     <li>Any http/https site can be framed this way — generic, not a site allowlist.
     <b>Top-level browsing is never touched</b> and no credentials are handled, read or sent.</li>
     <li>The handshake content script runs only on Everywidth pages and announces the version.</li>
+    <li><b>Update checker (v0.3.12):</b> a daily <code>chrome.alarms</code> timer
+    (plus a throttled install/startup check) asks GitHub's latest-release API for
+    this repo — at most one attempt a day, ETag-cached locally, rate-limit
+    backoff, offline-silent. A newer release shows a <b>!</b> badge and a
+    popup/capture banner with direct release + zip links, Dismiss this version
+    and Remind me in 7 days. Installing is manual (replace the folder, reload);
+    nothing auto-installs. Turn it off above for no automatic checks.</li>
     <li>Sync scroll, Scroll together and full-page capture ask for the optional
     <code>scripting</code> permission on the click that needs it — decline and
     everything else still works. While Scroll together is on, a participant script
@@ -205,6 +251,9 @@ th{background:var(--surface2)}
     <tr><td><code>contextMenus</code> / commands</td><td>“Preview this page/link at every
       width” and <span class="mono">Alt+Shift+E</span> / <span class="mono">Alt+Shift+W</span>.</td></tr>
     <tr><td><code>sidePanel</code></td><td>The quick-check panel beside the real tab.</td></tr>
+    <tr><td><code>alarms</code></td><td>Daily update-check timer (v0.3.12). The GitHub
+      latest-release request rides the existing host access above — no new host
+      permission, credentials omitted, no identifiers sent.</td></tr>
     <tr><td><code>storage</code></td><td>Settings above (local) and the current capture
       (session, cleared on browser close).</td></tr>
     <tr><td><code>scripting</code></td><td>Only on request: sync-scroll and
@@ -220,7 +269,7 @@ th{background:var(--surface2)}
 
   <h2>Privacy</h2>
   <ul>
-    <li>No analytics, no accounts, no network calls of our own, no remote code.</li>
+    <li>No analytics, no accounts, no remote code. The only network call of our own is the update check above (GitHub latest-release version, at most daily, credentials omitted, opt-out in Settings).</li>
     <li>URLs are stored only if recents are opted in above; captures only in session storage.</li>
     <li>Header stripping is declarative — the extension never sees response bodies.</li>
     <li>Full text: <code>PRIVACY.md</code> in the package.</li>
@@ -240,5 +289,6 @@ th{background:var(--surface2)}
   </ul>
 </div>
 <script src="devices.js"></script>
+<script src="update-check.js"></script>
 <script src="options.js"></script>
 </body></html>

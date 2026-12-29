@@ -7,8 +7,9 @@ import { createZipBlob } from "@/lib/zip";
 import { probeExtensionVersion } from "@/lib/extension-capture";
 import {
   extensionCaptureSupported,
-  extensionUpdateWarning,
-  EXTENSION_LATEST_VERSION,
+  extensionUpdateAdvice,
+  extensionUpdateMessage,
+  EXTENSION_RELEASE_URL,
 } from "@/lib/capture";
 
 function downloadBlob(filename: string, blob: Blob) {
@@ -25,7 +26,7 @@ const SURFACES = [
     id: "popup",
     label: "Popup",
     caption:
-      "Popup: the front door. It reads only the active tab's URL on your click, previews it at every width, opens the side panel, screenshots, or pauses unblock. Paste any URL (localhost included) to preview something else.",
+      "Popup: the front door. It reads only the active tab's URL on your click, previews it at every width, opens the side panel, screenshots, or pauses unblock. Paste any URL (localhost included) to preview something else. Since v0.3.12 it also checks for updates (at most once a day, opt-out in Settings): a newer release shows a banner + ! toolbar badge with direct release/zip links, Dismiss this version and Remind me in 7 days — manual install only, never auto-installed. Daily chrome.alarms check plus Check for updates in the popup, options and capture page; opt-out in Settings.",
   },
   {
     id: "panel",
@@ -51,37 +52,37 @@ const FEATURES: [string, string, string][] = [
   [
     "1 · Preview current tab at every width",
     "Popup, right-click page/link (“Preview this page/link at every width”) and Alt+Shift+E open the standalone workspace (preview.html) with exact-viewport frames for the current tab or any pasted URL. No Everywidth tab needed — this is the standalone core.",
-    "In zip v0.3.0, carried in v0.3.11",
+    "In zip v0.3.0, carried in v0.3.12",
   ],
   [
     "2 · Side panel quick check",
     "Alt+Shift+W opens a panel beside the real tab: 360/393/768/1024/1280 widths, follows tab switches (pausable), reload, screenshot, jump to the full workspace. Scope drops when the panel closes.",
-    "In zip v0.3.0, carried in v0.3.11",
+    "In zip v0.3.0, carried in v0.3.12",
   ],
   [
     "3 · Presets, custom widths & breakpoint sweep",
     "Core trio / Launch check / Mobile only / Tablet + desktop / Breakpoint edges, custom 240–2560px frames, rotate, remove — plus a 320→1920 sweep slider with play and pin-this-width, mirroring the web workspace.",
-    "In zip v0.3.0, carried in v0.3.11",
+    "In zip v0.3.0, carried in v0.3.12",
   ],
   [
     "4 · Sync scroll",
-    "Mirrors scroll position across frames via a relay in the background worker. Scripting is included in v0.3.11 so Scroll together and full-page capture can scroll the exact frame. Best-effort: some sites refuse injection.",
+    "Mirrors scroll position across frames via a relay in the background worker. Scripting is included in v0.3.12 so Scroll together and full-page capture can scroll the exact frame. Best-effort: some sites refuse injection.",
     "In zip · optional permission",
   ],
   [
     "5 · Screenshots — visible + full-page",
-    "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch. In Everywidth, v0.3.11 captures a device silently — no screen-share prompt — and crops in the extension; full page scrolls that exact frame and restores scroll. A visible result can download as a plain screenshot or a device mockup; a full-page result stays plain. Either can open the ✏️ Edit image editor (text, crop, shapes, blur/redact, pins); closing the editor saves the edits onto the capture — preview, Download edited and Copy edited use them, reopening restores them, and only Discard edits removes them. Download PNG or copy image.",
-    "In zip v0.3.0, carried in v0.3.11",
+    "Visible-area capture of the tab or workspace, and full-page scroll-and-stitch. In Everywidth, v0.3.12 captures a device silently — no screen-share prompt — and crops in the extension; full page scrolls that exact frame and restores scroll. A visible result can download as a plain screenshot or a device mockup; a full-page result stays plain. Either can open the ✏️ Edit image editor (text, crop, shapes, blur/redact, pins); Save & close (⌘S / Ctrl+S) keeps the edits on the capture — an Edits saved ✓ pill shows while editing, Download edited is available without closing, preview/Copy edited use them after, reopening restores them, and only Discard edits removes them. (Pre-v0.3.10 installs lose edits on close — update first.) Download PNG or copy image.",
+    "In zip v0.3.0, carried in v0.3.12",
   ],
   [
     "6 · Privacy pack — same-profile session controls",
     "Session warning badge (known account sites + opt-in cookie-presence check, values never read), cookie-free preview frames, per-site allowlist, Incognito preview, clear site data (confirmed, profile-wide), and a profile-wide third-party-cookie toggle. Details below — this answers “why am I logged into Google in the MacBook frame?”",
-    "In zip v0.3.0, carried in v0.3.11",
+    "In zip v0.3.0, carried in v0.3.12",
   ],
   [
     "7 · Share/export + settings & privacy centre",
     "Copy a web-app link with the same URL/widths, copy a Markdown QA checklist, export setup/settings JSON. Options page: default preset, theme, unblock on/off, opt-in recents (off by default, local only), clear stored data, permissions justified in plain language.",
-    "In zip v0.3.0, carried in v0.3.11",
+    "In zip v0.3.0, carried in v0.3.12",
   ],
 ];
 
@@ -132,22 +133,34 @@ export function UnblockHelp() {
     <>
       <section className="unblock-install" id="install" aria-labelledby="unblock-help-title">
         <h2 id="unblock-help-title">
-          Everywidth — Preview &amp; Unblock v0.3.11 (standalone) — install once, then it
+          Everywidth — Preview &amp; Unblock v0.3.12 (standalone) — install once, then it
           just works
         </h2>
         <p role="status">
           {extensionDetected ? (
             <>
               <b>
-                Detected{extensionVersion ? ` · v${extensionVersion}` : ""} — you are
-                done.
+                Detected{extensionVersion ? ` · v${extensionVersion}` : ""}
+                {extensionUpdateAdvice(extensionVersion) === "current"
+                  ? " — you are done."
+                  : " — please update below."}
               </b>{" "}
               Blocked sites load live automatically; the workspace just shows a small
               “Unblock on” pill. {!extensionCaptureSupported(extensionVersion)
-                ? `This copy is too old for silent Capture and has no ✏️ Edit image editor: update to v${EXTENSION_LATEST_VERSION} below (replace the permanent folder, reload the extension, then reload this tab if it was already open). Capture will ask you to update first — it will not start Chrome tab sharing unless you explicitly choose it.`
-                : extensionUpdateWarning(extensionVersion)
-                  ? extensionUpdateWarning(extensionVersion)
-                  : "Device Capture is silent too — no screen-share prompt — and ✏️ Edit image is on every capture result, with Save & close (⌘S / Ctrl+S) and a visible “✓ Edits saved” pill."}
+                ? "This copy is too old for silent Capture and has no ✏️ Edit image editor: update to v0.3.12 below (replace the permanent folder, reload the extension, then reload this tab if it was already open). Editor edits won't save on close until v0.3.10+; v0.3.11 added explicit Save & close (⌘S / Ctrl+S) and v0.3.12 adds the update checker. Capture will ask you to update first — it will not start Chrome tab sharing unless you explicitly choose it."
+                : extensionUpdateAdvice(extensionVersion) !== "current"
+                  ? <>
+                      <b>⚠ {extensionUpdateMessage(extensionVersion)}</b>{" "}
+                      Download v0.3.12 below (replace the permanent folder,
+                      reload the extension, then reload this tab), or get it
+                      from the{" "}
+                      <a href={EXTENSION_RELEASE_URL} target="_blank" rel="noopener noreferrer">
+                        GitHub Release v0.3.12 ↗
+                      </a>
+                      . Device Capture stays silent either way — no
+                      screen-share prompt.
+                    </>
+                  : "Device Capture is silent too — no screen-share prompt — ✏️ Edit image with Save & close (⌘S / Ctrl+S) is on every capture result, and the popup/capture page check for updates (banner/badge, dismiss/remind later, manual install only)." }
             </>
           ) : (
             <>
@@ -180,15 +193,15 @@ export function UnblockHelp() {
         </ol>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.11 (.zip)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.12 (.zip)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.11"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.12"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.11 ↗
+            GitHub Release v0.3.12 ↗
           </a>
           <button type="button" className="btn ghost small" onClick={checkAgain}>
             Check again
@@ -209,7 +222,7 @@ export function UnblockHelp() {
           the handshake now proves it silently, and the explanations live here in Help.
           The only confirmations left are the ones Chrome itself requires — installing
           the extension and granting its permission. Capture used the tab-share
-          prompt because a web page cannot screenshot a cross-origin frame; v0.3.11
+          prompt because a web page cannot screenshot a cross-origin frame; v0.3.12
           moves that job into the extension, so the prompt is gone when it is
           detected. Guided capture remains the no-extension fallback. Without the extension, a small <b>Why?</b> button
           explains a blocked site instead of a popup interrupting you.
@@ -243,10 +256,10 @@ export function UnblockHelp() {
       </section>
 
       <article className="standalone" id="standalone-extension">
-        <span className="pill ok">Standalone v0.3.11 · in the zip now</span>
+        <span className="pill ok">Standalone v0.3.12 · in the zip now</span>
         <h3>Making the plugin standalone — what it took, and 7 new features</h3>
         <p className="sub">
-          <b>Short answer: yes, and v0.3.11 in the download above already is
+          <b>Short answer: yes, and v0.3.12 in the download above already is
           standalone.</b> v0.2.0 was a companion: it only stripped framing headers for
           frames this web page created, so without an Everywidth tab it did nothing.
           Standalone needed three things the companion never had: <b>its own surfaces</b>{" "}
@@ -276,7 +289,22 @@ export function UnblockHelp() {
             <h4>Toolbar popup</h4>
             <p>Current tab, one tap to every width.</p>
             <span className="pill ok">● Unblock on</span>{" "}
-            <span className="pill warn">⚠ Same profile · may be logged in</span>
+            <span className="pill warn">⚠ Same profile · may be logged in</span>{" "}
+            <span className="pill">v0.3.12</span>
+            <div className="sa-update-banner" role="note" aria-label="Update checker mockup">
+              <b>⬆ Update available v0.3.13 — you&apos;re on v0.3.12.</b>
+              <span>
+                Manual install: download the zip, replace your permanent
+                folder&apos;s contents, reload at chrome://extensions — never
+                auto-installed.
+              </span>
+              <span className="sa-update-actions">
+                <span className="sa-btn primary">Download v0.3.13 zip ↓</span>
+                <span className="sa-btn">Release notes ↗</span>
+                <span className="sa-btn">Remind me in 7 days</span>
+                <span className="sa-btn">Dismiss this version</span>
+              </span>
+            </div>
             <span className="sa-btn primary">Preview this page at every width</span>
             <div className="sa-grid2">
               <span className="sa-btn">Side panel</span>
@@ -286,7 +314,11 @@ export function UnblockHelp() {
             </div>
             <p style={{ marginTop: 9 }}>
               Right-click page/link and <span className="mono">Alt+Shift+E</span> do the
-              same.
+              same. <b>Check for updates</b> sits in the popup footer (also
+              in options and on the capture page); a daily check runs on
+              its own, and a newer release puts a <b>! badge</b> on the
+              toolbar icon until you update, dismiss that version, or
+              snooze it for 7 days. Opt out in Settings.
             </p>
           </div>
           <div className={`sa-surface${surface === "panel" ? " active" : ""}`}>
@@ -342,7 +374,7 @@ export function UnblockHelp() {
         </p>
 
         <h4 className="standalone-subhead">
-          The 7 new features — implemented in v0.3.0, carried in the v0.3.11 zip
+          The 7 new features — implemented in v0.3.0, carried in the v0.3.12 zip
         </h4>
         <ol className="fix-list">
           {FEATURES.map(([title, body, status]) => (
@@ -444,6 +476,10 @@ export function UnblockHelp() {
                   <td>Quick-check panel; settings (local) + capture (session).</td>
                 </tr>
                 <tr>
+                  <td><span className="mono">alarms</span></td>
+                  <td>Daily update check timer (v0.3.12). The GitHub latest-release request itself rides the existing host access above — no new host permission.</td>
+                </tr>
+                <tr>
                   <td><span className="mono">scripting</span></td>
                   <td>Scroll together, sync scroll, and full-page capture scrolling the exact frame/tab.</td>
                 </tr>
@@ -454,8 +490,10 @@ export function UnblockHelp() {
               </tbody>
             </table>
             <p className="sub">
-              No analytics, no accounts, no network calls of our own. URLs stored only
-              with recents opted in. Full text ships as{" "}
+              No analytics, no accounts. The only network call of our own is
+              the daily update check to GitHub&apos;s latest-release API
+              (credentials omitted, no identifiers, opt-out in Settings).
+              URLs stored only with recents opted in. Full text ships as{" "}
               <span className="mono">PRIVACY.md</span> in the zip.
             </p>
           </div>
@@ -504,7 +542,7 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.11 (.zip)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.12 (.zip)
           </button>
           {docButtons}
         </div>
@@ -544,7 +582,7 @@ export function UnblockHelp() {
         </p>
         <ol>
           <li>
-            Install/update the v0.3.11 zip above (replace the unpacked folder, then
+            Install/update the v0.3.12 zip above (replace the unpacked folder, then
             reload it at <span className="mono">chrome://extensions</span> — settings
             survive).
           </li>
@@ -633,15 +671,15 @@ export function UnblockHelp() {
         </ul>
         <div className="btnrow">
           <button type="button" className="btn small" onClick={downloadZip}>
-            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.11 (.zip)
+            ⬇ Download Everywidth — Preview &amp; Unblock v0.3.12 (.zip)
           </button>
           <a
             className="btn ghost small"
-            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.11"
+            href="https://github.com/femisowems/everywidth/releases/tag/v0.3.12"
             target="_blank"
             rel="noopener noreferrer"
           >
-            GitHub Release v0.3.11 ↗
+            GitHub Release v0.3.12 ↗
           </a>
           {docButtons}
         </div>

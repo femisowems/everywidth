@@ -1,14 +1,53 @@
 # Changelog
 
-## v0.3.11 — Dec 29, 2026 (explicit Save & close)
+## v0.3.12 — Dec 29, 2026 (update checker: never silently stale again)
 
-- **Save & close you can see**: the capture editor header now has a
-  primary **Save & close** button, a visible **✓ Edits saved** pill
-  while editing, **Download edited PNG** in the header as well as
-  the export bar, and **⌘S / Ctrl+S** saves and closes
-  (`preventDefault`, works while typing). Closing already saved
-  edits since v0.3.10; Discard edits and persistence are unchanged.
-  The capture page's editor toggle now reads **✓ Save & close** too.
+- **Daily update check**: a `chrome.alarms` timer (24h period) plus a
+  throttled check on install/startup ask GitHub's latest-release API
+  for femisowems/everywidth — at most one attempt a day, ETag-cached
+  in `chrome.storage.local` (304s after the first), 403/429 backoff
+  honouring Retry-After/rate-limit reset, offline checks silent.
+  **Check for updates** in the popup, options and capture page checks
+  on demand. The only network call of our own: credentials omitted,
+  no identifiers, no tracking; opt out in Settings (manual button
+  still works).
+- **Newer release = "!" toolbar badge + banner** in the popup and
+  capture page: version, direct release-notes and zip links,
+  **Dismiss this version**, **Remind me in 7 days** (7-day snooze per
+  version; a still-newer release re-shows). Installing stays manual —
+  download the zip, replace the permanent folder's contents, reload
+  at `chrome://extensions`, reload open Everywidth tabs. Nothing
+  auto-installs, and the banner says so.
+- Editor Save & close (v0.3.11), autosave persistence, confirmed
+  Discard and full-page-plain unchanged. New permission: `alarms`
+  only — the existing `<all_urls>` host access already covers
+  `api.github.com`, so no new host permission.
+
+## v0.3.11 — Dec 29, 2026 (Save & close you can see)
+
+- **Explicit primary Save & close** in the editor's sticky header
+  and in the capture top bar while the editor is open, replacing the
+  plain ghost "Close editor — edits saved". **⌘S / Ctrl+S** saves &
+  closes too — never the browser Save dialog, works while typing a
+  label (the label is committed first), and a shortcut hint sits by
+  both buttons.
+- **Edits saved ✓ pill** by the editor title while editing
+  (Autosave on → Saving edits… → Edits saved ✓), mirrored in the
+  capture top-bar note.
+- **Download edited while editing**: in the editor header, and the
+  capture top-bar download flips from Download original to
+  Download edited the moment an annotation exists (live dirty
+  signal, not the autosave debounce). Top-bar Download/Copy/Share
+  flush the autosave first so the last mark is never missed. The
+  hidden edited preview no longer re-flattens on every autosave
+  while editing — it regenerates once on Save & close.
+- Capture page header shows the installed version as a prominent
+  pill. Reminder: editor edits only save on close from v0.3.10+ —
+  v0.3.9 and older drop them from preview/download on close, which
+  the web app now warns about when it detects an old install.
+- Autosave persistence, confirmed Discard edits and
+  full-page-plain-by-default unchanged. No new permissions, no
+  network.
 
 ## v0.3.10 — Dec 27, 2026 (closing the editor saves your edits)
 

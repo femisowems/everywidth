@@ -112,8 +112,8 @@ async function loadBackground() {
   return { listeners, registered, injected };
 }
 
-test("manifest/content bridge: v0.3.11 sync-scroll capability, no new permission", () => {
-  assert.strictEqual(manifest.version, "0.3.11");
+test("manifest/content bridge: v0.3.12 sync-scroll capability", () => {
+  assert.strictEqual(manifest.version, "0.3.12");
   assert.ok(!manifest.permissions.includes("debugger"));
   const content = fs.readFileSync(path.join(root, "content.js"), "utf8");
   assert.match(content, /"sync-scroll"/);

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BLOCKED_FIXES, BLOCKED_SITES } from "../blocked-sites";
 import {
@@ -28,7 +30,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.3.11");
+      expect(site.extensionNote).toContain("v0.3.12");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,9 +61,9 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
+describe("Everywidth standalone extension MV3 package (v0.3.12)", () => {
   it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
-    expect(EXTENSION_VERSION).toBe("0.3.11");
+    expect(EXTENSION_VERSION).toBe("0.3.12");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
@@ -84,6 +86,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
       "editor.js",
       "editor.css",
       "scroll-together.js",
+      "update-check.js",
       "README.md",
       "PRIVACY.md",
       "CHANGELOG.md",
@@ -93,13 +96,14 @@ describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
       "tests/web-capture.test.js",
       "tests/web-sync.test.js",
       "tests/editor.test.js",
+      "tests/update-check.test.js",
     ]);
     const manifest = JSON.parse(EXTENSION_FILES[0].content) as Record<
       string,
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.3.11");
+    expect(manifest.version).toBe("0.3.12");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
     expect(manifest.short_name).toBe("Everywidth — Preview & Unblock");
     expect(
@@ -114,7 +118,12 @@ describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
       "sidePanel",
       "activeTab",
       "scripting",
+      // v0.3.12 update checker: daily timer only. The GitHub
+      // latest-release request rides the existing <all_urls> host
+      // access — no new host permission.
+      "alarms",
     ]);
+    expect(manifest.host_permissions).toEqual(["<all_urls>"]);
     // Privacy permissions remain optional + click-requested only.
     expect(manifest.optional_permissions).toEqual([
       "cookies",
@@ -174,7 +183,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
     expect(all).toContain("netflix.com");
     expect(all).toContain("mobile Chrome/Safari");
     expect(all).toContain("any http/https site");
-    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.11");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.12");
     expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
     expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
     // v0.3.1 other preview tools: opt-in origin list, rule 2002 scoped
@@ -212,6 +221,30 @@ describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
     expect(all).toContain("everywidth-unblock:capture");
     expect(all).toContain("captureVisibleTab");
     expect(manifest.permissions).not.toContain("debugger");
+    // v0.3.12 update checker: daily alarm + throttled wake check,
+    // ETag/backoff, banner + "!" badge, manual install only.
+    expect(all).toContain("ew-update-check");
+    expect(all).toContain("chrome.alarms.create");
+    expect(all).toContain("periodInMinutes: 24 * 60");
+    expect(all).toContain(
+      "api.github.com/repos/femisowems/everywidth/releases/latest",
+    );
+    expect(all).toContain("If-None-Match");
+    expect(all).toContain("updateCheckDaily");
+    expect(all).toContain("Check for updates");
+    expect(all).toContain("Remind me in 7 days");
+    expect(all).toContain("Dismiss this version");
+    expect(all).toContain("never auto-installed");
+  });
+
+  it("embedded package is byte-identical to extension/everywidth-unblock/", () => {
+    for (const file of EXTENSION_FILES) {
+      const onDisk = readFileSync(
+        join(process.cwd(), "extension/everywidth-unblock", file.filename),
+        "utf8",
+      );
+      expect(onDisk, file.filename).toBe(file.content);
+    }
   });
 
   it("zip entries include README + 4 PNG icons and form a valid zip", () => {

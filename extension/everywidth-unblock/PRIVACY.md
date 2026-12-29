@@ -1,6 +1,6 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.11 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.12 draft)
 
-_Last updated: Dec 25, 2026. Host this file at a public URL before a
+_Last updated: Dec 29, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._
 
 ## What the extension does
@@ -26,8 +26,18 @@ No stealth is attempted.
 ## Data collection: none
 
 - No analytics, telemetry, accounts, ads or tracking.
-- No network calls of our own and no remote code. The only requests
-  are the pages you choose to preview, loaded by your browser.
+- No remote code. The only network call of our own is the update
+  check (v0.3.12): once a day (a `chrome.alarms` timer plus a
+  throttled install/startup check; opt out in Settings) — or when
+  you tap **Check for updates** — the extension sends a GET to
+  `api.github.com/repos/femisowems/everywidth/releases/latest` with
+  credentials omitted and no referrer. It sends no identifiers, no
+  tab URL, no page content and no settings; GitHub sees only that
+  some client asked for the latest release version (plus your IP,
+  as with any request). The result (latest version, release/zip
+  links, ETag, last-check time, dismiss/remind choices) is cached
+  in local extension storage on this machine only. Everything else
+  is the pages you choose to preview, loaded by your browser.
 - Header modification is declarative (`declarativeNetRequest`); the
   extension never sees response bodies, page content, form data or
   credentials, and never handles sign-in.
@@ -37,8 +47,11 @@ No stealth is attempted.
 ## Data stored on your machine
 
 - Settings (default preset, theme, unblock on/off, Scroll together
-  on/off, and any preview-tool origins you enable) in local
-  extension storage.
+  on/off, update-check on/off, and any preview-tool origins you
+  enable) in local extension storage.
+- Update-check cache (latest known version, release/zip links, ETag,
+  last-check time, dismissed/snoozed version) in local extension
+  storage. Clearable via Settings → Clear stored data.
 - Recent preview URLs **only if you opt in** in Settings (off by
   default, last 8, local only, clearable anytime).
 - The most recent screenshot in session storage, cleared when the

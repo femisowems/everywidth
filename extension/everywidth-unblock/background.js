@@ -42,11 +42,127 @@
  *     toolbar badge + an inactive capture tab; cancel from either
  *     the popup or that tab. Scroll position is always restored.
  *
- * No analytics, no network calls of our own, no credentials, no page
- * content stored. Settings live in chrome.storage.local; the current
- * capture lives in chrome.storage.session and dies with the browser.
+ * 5. Update checker (v0.3.12): an unpacked install cannot update
+ *    itself, so a daily chrome.alarms check (plus a throttled
+ *    install/startup check) asks GitHub's latest-release API for
+ *    femisowems/everywidth — the only network call of our own, no
+ *    identifiers/credentials, ETag-cached, rate-limit backoff,
+ *    opt-out in Settings. A newer release sets a "!" badge and the
+ *    popup/capture banner; installing stays manual (replace the
+ *    folder + reload). See update-check.js.
+ *
+ * No analytics, no credentials, no page content stored. Settings
+ * live in chrome.storage.local; the current capture lives in
+ * chrome.storage.session and dies with the browser.
  */
-importScripts("devices.js", "capture-core.js");
+importScripts("devices.js", "capture-core.js", "update-check.js");
+
+/* ---- update checker (v0.3.12) ---- */
+var ewUpdateChecker = EwUpdateCheck.createChecker({
+  fetchFn: typeof fetch === "function" ? fetch.bind(self) : null,
+  currentVersion: chrome.runtime.getManifest
+    ? chrome.runtime.getManifest().version : "",
+  readState: function () {
+    return new Promise(function (resolve) {
+      chrome.storage.local.get([EwUpdateCheck.STORAGE_KEY], function (got) {
+        void chrome.runtime.lastError;
+        resolve((got && got[EwUpdateCheck.STORAGE_KEY]) || {});
+      });
+    });
+  },
+  writeState: function (state) {
+    return new Promise(function (resolve) {
+      var payload = {};
+      payload[EwUpdateCheck.STORAGE_KEY] = state;
+      chrome.storage.local.set(payload, function () {
+        void chrome.runtime.lastError;
+        resolve();
+      });
+    });
+  },
+  isEnabled: function () {
+    return new Promise(function (resolve) {
+      ewLoadSettings(function (s) {
+        resolve(s.updateCheckDaily !== false);
+      });
+    });
+  }
+});
+/* "!" badge while a newer, undismissed, unsnoozed release exists and
+   automatic checks are on. Global badge, so per-tab capture progress
+   still overrides it on the capturing tab; tab badges we may have
+   set are reconciled too (except a tab mid-capture). */
+function refreshUpdateBadge() {
+  if (!chrome.action || !chrome.action.setBadgeText) return;
+  ewUpdateChecker.status().then(function (out) {
+    var show = !!out.newer;
+    try {
+      chrome.action.setBadgeText({ text: show ? "!" : "" });
+      if (show && chrome.action.setBadgeBackgroundColor)
+        chrome.action.setBadgeBackgroundColor({ color: "#6d28d9" });
+      if (chrome.action.setTitle)
+        chrome.action.setTitle({ title: show
+          ? "Everywidth — Preview & Unblock · update v" +
+            out.latestVersion + " available (manual install)"
+          : "Everywidth — Preview & Unblock" });
+    } catch (e) { /* badge is decoration; never break the worker */ }
+    if (chrome.tabs && chrome.tabs.query) {
+      try {
+        chrome.tabs.query({}, function (tabs) {
+          void chrome.runtime.lastError;
+          (tabs || []).forEach(function (tab) {
+            if (!tab || typeof tab.id !== "number") return;
+            if (typeof activeCaptureByTab !== "undefined" &&
+                activeCaptureByTab[tab.id]) return;
+            try {
+              chrome.action.setBadgeText(
+                { tabId: tab.id, text: show ? "!" : "" });
+            } catch (e) { /* decoration only */ }
+          });
+        });
+      } catch (e) { /* decoration only */ }
+    }
+  }).catch(function () { /* badge is decoration */ });
+}
+function runUpdateCheck(manual) {
+  return ewUpdateChecker.check({ manual: !!manual })
+    .then(function (out) { refreshUpdateBadge(); return out; })
+    .catch(function () { return null; });
+}
+/* Daily alarm while automatic checks are on; cleared on opt-out.
+   The install/startup check below covers "first run today"; the
+   alarm covers browsers left open for days. Both are throttled to
+   one attempt per 24h inside the checker. */
+function ensureUpdateAlarm() {
+  if (!chrome.alarms) return;
+  ewLoadSettings(function (s) {
+    if (s.updateCheckDaily === false) {
+      chrome.alarms.clear(EwUpdateCheck.ALARM_NAME, function () {
+        void chrome.runtime.lastError;
+      });
+      refreshUpdateBadge();
+      return;
+    }
+    chrome.alarms.get(EwUpdateCheck.ALARM_NAME, function (existing) {
+      void chrome.runtime.lastError;
+      if (!existing)
+        chrome.alarms.create(EwUpdateCheck.ALARM_NAME, {
+          delayInMinutes: 24 * 60,
+          periodInMinutes: 24 * 60
+        });
+    });
+  });
+}
+if (chrome.alarms && chrome.alarms.onAlarm)
+  chrome.alarms.onAlarm.addListener(function (alarm) {
+    if (alarm && alarm.name === EwUpdateCheck.ALARM_NAME)
+      runUpdateCheck(false);
+  });
+function updateCheckOnWake() {
+  ensureUpdateAlarm();
+  refreshUpdateBadge(); /* cached answer first, no waiting on network */
+  runUpdateCheck(false); /* throttled: at most one attempt a day */
+}
 
 var SESSION_RULE_TAB = 1001;
 var SESSION_RULE_EXT = 1002;
@@ -251,13 +367,23 @@ function reinjectBridgeIntoOpenTabs() {
 chrome.runtime.onStartup.addListener(function () {
   refreshSessionRules();
   reinjectBridgeIntoOpenTabs();
+  updateCheckOnWake();
 });
 chrome.storage.onChanged.addListener(function (changes, area) {
-  if (area === "local" && changes.ewSettings) refreshSessionRules();
+  if (area !== "local") return;
+  if (changes.ewSettings) {
+    refreshSessionRules();
+    /* Opt-out clears the alarm + badge; opting back in re-arms and
+       checks (still throttled to one attempt a day). */
+    ensureUpdateAlarm();
+    runUpdateCheck(false);
+  }
+  if (changes[EwUpdateCheck.STORAGE_KEY]) refreshUpdateBadge();
 });
 chrome.runtime.onInstalled.addListener(function () {
   refreshSessionRules();
   reinjectBridgeIntoOpenTabs();
+  updateCheckOnWake();
   chrome.contextMenus.removeAll(function () {
     chrome.contextMenus.create({
       id: "ew-preview-page", title: "Preview this page at every width",
@@ -784,6 +910,7 @@ function finishCaptureJob(job, payload) {
   job.finished = true;
   delete activeCaptureByTab[job.snapshot.tabId];
   setCaptureBadge(job, "");
+  refreshUpdateBadge(); /* "!" returns if an update is waiting */
   return setStoredCapture(payload)
     .then(function () { focusCaptureTab(job); })
     .catch(function (err) {
@@ -1689,5 +1816,30 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     sendResponse(answer);
     return true;
   }
-  if (msg.type === "ew-ping") { sendResponse({ version: "0.3.8" }); return true; }
+  if (msg.type === "ew-update-status" || msg.type === "ew-update-check" ||
+      msg.type === "ew-update-dismiss" || msg.type === "ew-update-remind") {
+    /* Extension surfaces only (popup/options/capture/side panel) —
+       never a web page or content script. */
+    if (!/^chrome-extension:\/\//.test(String(sender.url || ""))) {
+      sendResponse(null);
+      return true;
+    }
+    var pending = msg.type === "ew-update-status"
+      ? ewUpdateChecker.status()
+      : msg.type === "ew-update-check"
+        ? ewUpdateChecker.check({ manual: true })
+        : msg.type === "ew-update-dismiss"
+          ? ewUpdateChecker.dismiss(msg.version)
+          : ewUpdateChecker.remindLater(msg.version);
+    pending.then(function (out) {
+      refreshUpdateBadge();
+      sendResponse(out);
+    }).catch(function () { sendResponse(null); });
+    return true;
+  }
+  if (msg.type === "ew-ping") {
+    sendResponse({ version: chrome.runtime.getManifest
+      ? chrome.runtime.getManifest().version : "0.3.12" });
+    return true;
+  }
 });

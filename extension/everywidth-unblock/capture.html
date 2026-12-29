@@ -17,8 +17,16 @@ img.shot.actual{max-width:none}
 .warn{color:var(--amber);font-size:.9rem}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .head .spacer{flex:1}
-.extver{font-size:.85rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.extver{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:.95rem;font-weight:800;color:var(--ink);white-space:nowrap;
+  border:2px solid var(--violet);background:var(--violet-soft);
+  border-radius:999px;padding:6px 14px}
 .extver a{color:var(--violet)}
+.save-hint{display:inline-flex;align-items:center;gap:5px;font-weight:700;
+  color:var(--muted);white-space:nowrap}
+.save-hint kbd{background:var(--surface2);border:1px solid var(--line);
+  border-bottom-width:2px;border-radius:5px;padding:0 5px;
+  font-family:ui-monospace,Menlo,monospace;font-size:.85em}
 .btn.edit-prominent{font-size:1.02rem;padding:11px 22px;min-height:48px;
   box-shadow:0 6px 18px rgba(109,40,217,.35)}
 </style></head><body>
@@ -26,10 +34,24 @@ img.shot.actual{max-width:none}
   <div class="head">
     <h1><span class="wm">Every<em>width</em></span> — Preview &amp; Unblock · capture</h1>
     <span class="spacer"></span>
-    <span class="extver"><span id="extVersion">Extension</span> ·
-      <a href="https://github.com/femisowems/everywidth/releases"
-         target="_blank" rel="noreferrer">Check for updates ↗</a></span>
+    <span class="extver"><span id="extVersion">Extension v0.3.12</span> ·
+      <button class="update-check" id="updateCheckBtn" type="button">Check for updates</button></span>
   </div>
+<div class="update-banner" id="updateBanner" role="alert" hidden>
+  <p id="updateBannerText"></p>
+  <p class="update-manual">Manual install — this unpacked copy can't update
+  itself: download the zip, unzip it, replace the contents of your permanent
+  Everywidth folder (keep the same folder), then reload it at
+  chrome://extensions and reload open Everywidth tabs. Settings survive;
+  nothing is ever auto-installed.</p>
+  <div class="update-actions">
+    <a class="btn small" id="updateGetBtn" target="_blank" rel="noreferrer"
+      href="https://github.com/femisowems/everywidth/releases">Get update ↗</a>
+    <button class="btn ghost small" id="updateRemindBtn" type="button">Remind me in 7 days</button>
+    <button class="btn ghost small" id="updateDismissBtn" type="button">Dismiss this version</button>
+  </div>
+</div>
+  <p id="updateStatus" class="muted" role="status"></p>
   <p id="meta" class="muted" role="status">Loading capture…</p>
   <div class="progress" id="progressWrap" hidden
        role="progressbar" aria-label="Capture progress"
@@ -40,7 +62,8 @@ img.shot.actual{max-width:none}
   <p id="editsNote" role="status" style="color:var(--green,#067647);font-weight:600" hidden></p>
   <div class="btnrow" style="margin:12px 0">
     <button class="btn" id="downloadBtn" type="button" disabled>Download original</button>
-    <button class="btn edit-prominent" id="editBtn" type="button" disabled aria-expanded="false" aria-controls="editor" title="Annotate, crop, blur or redact locally — closing the editor saves your edits onto this capture; the original stays downloadable">✏️ Edit image</button>
+    <button class="btn edit-prominent" id="editBtn" type="button" disabled aria-expanded="false" aria-controls="editor" aria-keyshortcuts="Meta+S Control+S" title="Annotate, crop, blur or redact locally — Save &amp; close (⌘S / Ctrl+S) keeps edits on this capture; the original stays downloadable">✏️ Edit image</button>
+    <span class="save-hint" id="saveHint" hidden><kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> saves &amp; closes</span>
     <button class="btn ghost" id="originalBtn" type="button" hidden>Download original</button>
     <button class="btn ghost" id="copyBtn" type="button" disabled>Copy original</button>
     <button class="btn ghost" id="shareBtn" type="button" hidden>Share edited…</button>
@@ -57,12 +80,13 @@ img.shot.actual{max-width:none}
   account UI. Full-page captures are bound to the tab you clicked on and verified
   throughout: switching tabs or navigating stops them instead of photographing the
   wrong site, and this page only ever shows the capture named in its address —
-  never a previous one. Editing is local too: <b>closing the editor saves your edits</b> onto this capture — the preview above, Download, Copy and Share then use the edited image (…-edited files), reopening restores annotations, crop and undo history, and only <b>Discard edits</b> removes them. Edits autosave as a small vector doc in session storage (never a rendered image, so tall full-page captures stay quota-safe) and are flattened on this machine on demand; the original download never changes. Sticky/fixed elements are hidden after the first segment;
+  never a previous one. Editing is local too: <b>Save &amp; close</b> (the primary button, or <b>⌘S / Ctrl+S</b>) <b>saves your edits</b> onto this capture — while editing, watch for the <b>Edits saved ✓</b> pill and the top <b>Download edited</b> button; after closing, the preview above, Download, Copy and Share use the edited image (…-edited files), reopening restores annotations, crop and undo history, and only <b>Discard edits</b> removes them. The version pill at the top shows your installed extension — editor edits only save on close from v0.3.10+, and Save &amp; close arrived in v0.3.11, so update if it shows anything older. Edits autosave as a small vector doc in session storage (never a rendered image, so tall full-page captures stay quota-safe) and are flattened on this machine on demand; the original download never changes. Sticky/fixed elements are hidden after the first segment;
   DRM video never appears.</p>
 </div>
 <script src="devices.js"></script>
 <script src="capture-core.js"></script>
 <script src="editor-core.js"></script>
 <script src="editor.js"></script>
+<script src="update-check.js"></script>
 <script src="capture.js"></script>
 </body></html>

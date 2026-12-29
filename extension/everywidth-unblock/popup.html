@@ -50,12 +50,26 @@ form .btn{min-height:42px;padding:8px 15px}
   <h1><span class="wm">Every<em>width</em></span> — Preview &amp; Unblock</h1>
   <span class="pill ok small" id="unblockPill">● Unblock on</span>
   <span class="spacer"></span>
-  <span class="version" id="extVersion">v0.3.11</span>
+  <span class="version" id="extVersion">v0.3.12</span>
   <button class="icon-btn" id="optionsBtn" type="button" title="Settings &amp; privacy" aria-label="Settings and privacy">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
   </button>
 </div>
 
+<div class="update-banner" id="updateBanner" role="alert" hidden>
+  <p id="updateBannerText"></p>
+  <p class="update-manual">Manual install — this unpacked copy can't update
+  itself: download the zip, unzip it, replace the contents of your permanent
+  Everywidth folder (keep the same folder), then reload it at
+  chrome://extensions and reload open Everywidth tabs. Settings survive;
+  nothing is ever auto-installed.</p>
+  <div class="update-actions">
+    <a class="btn small" id="updateGetBtn" target="_blank" rel="noreferrer"
+      href="https://github.com/femisowems/everywidth/releases">Get update ↗</a>
+    <button class="btn ghost small" id="updateRemindBtn" type="button">Remind me in 7 days</button>
+    <button class="btn ghost small" id="updateDismissBtn" type="button">Dismiss this version</button>
+  </div>
+</div>
 <div class="tab">
   <p id="current">Current tab</p>
   <p id="currentUrl">Reading tab…</p>
@@ -98,12 +112,13 @@ form .btn{min-height:42px;padding:8px 15px}
 <button class="btn ghost small" id="captureCancelBtn" type="button" hidden
   style="width:100%;margin-top:8px">Cancel capture</button>
 
-<p class="update"><a href="https://github.com/femisowems/everywidth/releases"
-  target="_blank" rel="noreferrer">Check for updates ↗</a></p>
+<p class="update"><button class="update-check" id="updateCheckBtn" type="button">Check for updates</button>
+<span id="updateStatus" role="status"></span></p>
 <div class="foot">
   <button class="btn ghost small" id="toggleBtn" type="button">Pause unblock</button>
   <a class="btn ghost small" href="https://everywidth.starterdev.com" target="_blank" rel="noreferrer">Open web app ↗</a>
 </div>
 <script src="devices.js"></script>
+<script src="update-check.js"></script>
 <script src="popup.js"></script>
 </body></html>

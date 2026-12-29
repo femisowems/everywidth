@@ -163,11 +163,11 @@ test("fit zoom: tall scene fits width readably, whole fits height", () => {
   assert.ok(core.clampZoom(0.0001) >= 0.02);
 });
 
-test("manifest: v0.3.11, editor adds no permission and no network", () => {
+test("manifest: v0.3.12, editor adds no permission and no network", () => {
   const manifest = JSON.parse(read("manifest.json"));
-  assert.strictEqual(manifest.version, "0.3.11");
+  assert.strictEqual(manifest.version, "0.3.12");
   assert.deepStrictEqual(manifest.permissions.slice().sort(),
-    ["activeTab", "contextMenus", "declarativeNetRequest",
+    ["activeTab", "alarms", "contextMenus", "declarativeNetRequest",
      "scripting", "sidePanel", "storage"]);
   assert.deepStrictEqual(manifest.optional_permissions,
     ["cookies", "browsingData", "privacy"]);
@@ -203,7 +203,7 @@ test("capture page: Edit button, editor assets, original retained", () => {
     "full-page mockup gate is wired");
 });
 
-test("v0.3.10: prominent Edit image second, version + updates visible", () => {
+test("v0.3.11: prominent Edit image second, version + updates visible", () => {
   const html = read("capture.html");
   const dl = html.indexOf('id="downloadBtn"');
   const ed = html.indexOf('id="editBtn"');
@@ -214,13 +214,12 @@ test("v0.3.10: prominent Edit image second, version + updates visible", () => {
   assert.match(html, /✏️ Edit image<\/button>/);
   assert.doesNotMatch(html, /id="editBtn"[^>]*>Edit<\/button>/);
   assert.match(html, /id="extVersion"/);
-  assert.match(html,
-    /github\.com\/femisowems\/everywidth\/releases"[^>]*>\s*Check for updates/);
+  assert.match(html, /id="updateCheckBtn"[^>]*>Check for updates</);
   const js = read("capture.js");
   assert.match(js, /chrome\.runtime\.getManifest\(\)\.version/);
   assert.match(js, /"✏️ Edit image"/);
   const popup = read("popup.html");
-  assert.match(popup, /id="extVersion">v0\.3\.11</);
+  assert.match(popup, /id="extVersion">v0\.3\.12</);
   assert.match(popup, /Check for updates/);
   assert.match(read("popup.js"), /getManifest\(\)\.version/);
   assert.match(read("sidepanel.js"), /✏️ Edit image to annotate/);
@@ -295,22 +294,57 @@ test("persistence wiring: close saves, edited primary, discard only removal", ()
     "Download original stays secondary");
   assert.match(html, /id="originalBtn"[^>]*hidden/);
   assert.match(html, /id="discardBtn"[^>]*hidden/);
-  assert.match(html, /closing the editor saves your edits/i);
+  assert.match(html, /Save &amp; close[\s\S]*saves your edits/i);
   assert.match(capture, /clearDoc\(wantedId\)/,
     "replaced capture clears the old doc");
   assert.match(editor, /Save &amp; close/);
-  assert.match(editor, /⌘S \/ Ctrl\+S saves &amp; closes/);
-  assert.match(editor, /aria-keyshortcuts="Meta\+S Control\+S"/);
-  assert.match(editor, /edDownloadTop/);
-  assert.match(capture, /✓ Save & close/);
   assert.match(editor, /scheduleSave\(\)/);
   assert.match(editor, /flushSave\(\)/);
   assert.match(editor, /Discard edits/);
-  assert.match(editor, /✓ Edits saved/);
-  assert.match(editor, /Edits save automatically/);
+  assert.match(editor, /Edits saved ✓/);
   assert.match(editor, /previewBlob/);
   assert.match(editor, /exportFor/);
   assert.doesNotMatch(editor, /Edits live only on this page/);
   assert.match(read("background.js"), /ewEditorDoc:/,
     "new capture clears previous doc in the worker too");
+});
+
+test("v0.3.11: Save & close primary, saved pill, top Download edited, Cmd+S", () => {
+  const capture = read("capture.js");
+  const editor = read("editor.js");
+  const html = read("capture.html");
+  const css = read("editor.css");
+  // Editor header: primary Save & close (not ghost), pill, download, hint.
+  assert.match(editor, /id="edClose"[^>]*Save &amp; close|Save &amp; close/);
+  assert.match(editor, /class="btn small" id="edClose"/,
+    "Save & close is primary, not ghost");
+  assert.doesNotMatch(editor, /Close editor — edits saved/);
+  assert.match(editor, /ed-saved-pill/);
+  assert.match(editor, /Autosave on/);
+  assert.match(editor, /Saving edits…/);
+  assert.match(editor, /Edits saved ✓/);
+  assert.match(editor, /id="edDownloadTop"[^>]*Download edited PNG|Download edited PNG/);
+  assert.match(editor, /⌘S/);
+  assert.match(editor, /Ctrl\+S/);
+  assert.match(editor, /aria-keyshortcuts="Meta\+S Control\+S"/);
+  // Cmd/Ctrl+S: capture-phase window listener, preventDefault, close.
+  assert.match(editor, /window\.addEventListener\("keydown", function \(e\) \{[\s\S]*?isOpen[\s\S]*?preventDefault\(\)[\s\S]*?close\(true\)[\s\S]*?\}, true\)/);
+  // Sticky header keeps Save & close visible on tall captures.
+  assert.match(css, /\.ed-head\{[^}]*position:sticky/);
+  assert.match(css, /overflow:clip/);
+  assert.match(css, /\.ed-saved-pill\.is-saved/);
+  // Capture top bar while open: Save & close + hint + live download flip.
+  assert.match(capture, /editBtn\.textContent = open\s*\? "Save & close"/);
+  assert.match(capture, /onDirty/);
+  assert.match(capture, /liveEdits/);
+  assert.match(capture, /Download edited PNG/);
+  assert.match(capture, /Edits saved ✓ — Download edited \(top\)/);
+  assert.match(capture, /flushEditor\(\)/,
+    "top-bar edited actions flush autosave first");
+  assert.match(html, /id="saveHint"[^>]*hidden/);
+  assert.match(html, /saves &amp; closes/);
+  // Prominent installed-version pill in the capture header.
+  assert.match(html, /\.extver\{[^}]*border:2px solid var\(--violet\)/);
+  assert.match(html, /id="extVersion">Extension v0\.3\.12</);
+  assert.match(html, /only save on close from v0\.3\.10\+/);
 });

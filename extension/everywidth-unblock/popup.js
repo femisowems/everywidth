@@ -1,7 +1,10 @@
 /* Everywidth popup — standalone entry point.
    Reads only the active tab's URL/title (activeTab + host access),
    opens the preview workspace or side panel, and toggles unblock.
-   Nothing is stored unless recents are opted in (Settings). */
+   Nothing is stored unless recents are opted in (Settings). The
+   update checker (v0.3.12) runs in the background worker (daily
+   alarm); this popup only renders its banner and can trigger a
+   manual check — see update-check.js. */
 (function () {
   var currentTab = null;
   var hint = document.getElementById("hint");
@@ -16,6 +19,10 @@
     renderToggle(s.unblockEnabled);
     renderCookieFree(s.cookieFreePreview);
     renderScroll(s.scrollTogether);
+    /* Update checker (v0.3.12): render cached banner; manual check
+       button messages the background worker. */
+    if (window.EwUpdateCheck)
+      EwUpdateCheck.wireUpdateUi();
   });
 
   function renderTab(tab) {
