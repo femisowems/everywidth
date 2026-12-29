@@ -74,7 +74,7 @@ import { useToasts } from "./Toasts";
  * is never uploaded, and the original capture stays untouched and
  * downloadable as "Download original".
  *
- * Closing the editor SAVES (v0.3.10): every edit autosaves the vector
+ * Closing the editor SAVES (v0.3.10; explicit Save & close + ⌘/Ctrl+S in v0.3.11): every edit autosaves the vector
  * doc (annotations + crop + mockup + undo history) to the capture
  * result and sessionStorage, the closed preview/download/copy/share
  * use the edited composite, and reopening restores the doc. Only the
@@ -194,8 +194,8 @@ export function CaptureEditor({
   );
   const [savedNote, setSavedNote] = useState(
     initialDoc && hasEditorEdits(initialDoc.state, initialDoc.mockup.on)
-      ? "Edits saved ✓"
-      : "",
+      ? "✓ Edits saved"
+      : "Edits save automatically",
   );
   const [spacePan, setSpacePan] = useState(false);
 
@@ -279,10 +279,10 @@ export function CaptureEditor({
   }, []);
   useEffect(() => {
     if (discardedRef.current) return;
-    setSavedNote(hasEdits ? "Saving edits…" : "");
+    setSavedNote(hasEdits ? "Saving edits…" : "Edits save automatically");
     const timer = window.setTimeout(() => {
       flushDoc();
-      setSavedNote(hasEdits ? "Edits saved ✓" : "");
+      setSavedNote(hasEdits ? "✓ Edits saved" : "Edits save automatically");
     }, 250);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1063,7 +1063,7 @@ export function CaptureEditor({
     setCropDraft(null);
     setDraft(null);
     setTextDraft(null);
-    setSavedNote("");
+    setSavedNote("Edits save automatically");
     onDiscardEdits();
     // Later edits save again from a clean doc.
     window.setTimeout(() => { discardedRef.current = false; }, 0);
@@ -1079,6 +1079,20 @@ export function CaptureEditor({
     const handler = () => void goBackRef.current();
     window.addEventListener("ew-capture-editor-back", handler);
     return () => window.removeEventListener("ew-capture-editor-back", handler);
+  }, []);
+
+  // Cmd/Ctrl+S saves and closes (never the browser save-page dialog),
+  // including while typing in the text box or a form control.
+  useEffect(() => {
+    const onSaveKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        event.stopPropagation();
+        void goBackRef.current();
+      }
+    };
+    window.addEventListener("keydown", onSaveKey, true);
+    return () => window.removeEventListener("keydown", onSaveKey, true);
   }, []);
 
   const zoomPercent = Math.round(view.scale * 100);
@@ -1098,12 +1112,33 @@ export function CaptureEditor({
           <p className="editor-sub">
             {deviceName} · {source.width} × {source.height} px · local only,
             nothing is uploaded
-            {savedNote ? <> · <span role="status">{savedNote}</span></> : null}
           </p>
         </div>
-        <button type="button" className="btn ghost small" onClick={goBack}>
-          Close editor — edits saved
-        </button>
+        <div className="editor-head-actions">
+          <span className="editor-saved-pill" role="status" aria-live="polite">
+            {savedNote}
+          </span>
+          <button
+            type="button"
+            className="btn ghost small"
+            disabled={busy !== null}
+            onClick={() => void downloadEdited()}
+          >
+            {busy === "download"
+              ? "Preparing…"
+              : `Download edited ${captureFormatLabel(format)}`}
+          </button>
+          <button
+            type="button"
+            className="btn small editor-save-close"
+            onClick={goBack}
+            aria-keyshortcuts="Meta+S Control+S"
+            title="Save your edits and close the editor (⌘S / Ctrl+S)"
+          >
+            Save &amp; close
+          </button>
+          <span className="editor-save-hint">⌘S / Ctrl+S saves &amp; closes</span>
+        </div>
       </div>
 
       <div className="editor-toolbar" role="toolbar" aria-label="Editor tools">

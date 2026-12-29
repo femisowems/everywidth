@@ -1283,6 +1283,25 @@ dialog.app-dialog.capture-dialog:has(.capture-editor) {
 }
 .capture-editor { display: grid; gap: 10px; min-width: 0; }
 .editor-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.editor-head-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  justify-content: flex-end; min-width: 0;
+}
+.editor-head-actions .btn { min-height: 48px; }
+.editor-saved-pill {
+  display: inline-flex; align-items: center; min-height: 40px;
+  padding: 6px 12px; border-radius: 999px; font-weight: 700;
+  font-size: 0.88rem; color: var(--green, #067647);
+  background: var(--green-soft, #e6f4ea); border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.editor-save-close { font-size: 1rem; padding: 10px 20px; }
+.editor-save-hint { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
+@media (max-width: 560px) {
+  .editor-head-actions { justify-content: flex-start; width: 100%; }
+  .editor-head-actions .btn { flex: 1 1 140px; }
+  .editor-save-hint { flex-basis: 100%; }
+}
 .editor-toolbar {
   display: flex; flex-wrap: wrap; gap: 6px;
 }
@@ -1561,6 +1580,11 @@ dialog.app-dialog.capture-dialog:has(.capture-editor) {
 .tour-extension-status.is-on {
   color: var(--green); border-color: var(--green); background: var(--green-soft);
   font-weight: 700;
+}
+.tour-extension-status.is-warn {
+  color: var(--amber, #b54708); background: var(--amber-soft, #fffaeb);
+  border: 1px solid currentColor; border-radius: 12px; padding: 10px 12px;
+  font-weight: 600;
 }
 .tour-extension-without { margin: 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
 .tour-extension-without b { color: var(--ink); }

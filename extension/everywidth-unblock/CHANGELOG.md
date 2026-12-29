@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.11 — Dec 29, 2026 (explicit Save & close)
+
+- **Save & close you can see**: the capture editor header now has a
+  primary **Save & close** button, a visible **✓ Edits saved** pill
+  while editing, **Download edited PNG** in the header as well as
+  the export bar, and **⌘S / Ctrl+S** saves and closes
+  (`preventDefault`, works while typing). Closing already saved
+  edits since v0.3.10; Discard edits and persistence are unchanged.
+  The capture page's editor toggle now reads **✓ Save & close** too.
+
 ## v0.3.10 — Dec 27, 2026 (closing the editor saves your edits)
 
 - **Closing the editor saves**: annotations, crop, mockup choice and

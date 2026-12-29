@@ -6,6 +6,15 @@
   padding:12px 14px;border-bottom:1px solid var(--line)}
 .ed-head h2{margin:0;font-size:1.02rem}
 .ed-head .spacer{flex:1}
+.ed-head .btn{min-height:48px}
+.ed-saved-pill{display:inline-flex;align-items:center;min-height:40px;
+  padding:6px 12px;border-radius:999px;font-weight:700;font-size:.88rem;
+  color:var(--green,#067647);background:var(--green-soft,#e6f4ea);
+  border:1px solid currentColor;white-space:nowrap}
+.ed-save-close{font-size:1rem;padding:10px 20px}
+.ed-save-hint{color:var(--muted);font-size:.82rem;white-space:nowrap}
+@media (max-width:560px){.ed-head .btn{flex:1 1 140px}
+  .ed-save-hint{flex-basis:100%}}
 .ed-bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 4px;
   align-items:center}
 .ed-bar .sep{width:1px;align-self:stretch;background:var(--line);

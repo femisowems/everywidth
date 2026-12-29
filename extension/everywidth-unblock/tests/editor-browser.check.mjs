@@ -383,11 +383,37 @@ try {
     framed.width + "x" + framed.height);
   await shot("ew-editor-crop-mockup.png");
 
+  /* v0.3.11 save UX: explicit Save & close, saved pill, hint,
+     header Download edited — all visible while editing. */
+  const saveUx = await page.eval(`({
+    close: document.getElementById("edClose").textContent.trim(),
+    pill: document.getElementById("edSaved").textContent.trim(),
+    hint: document.querySelector(".ed-save-hint").textContent.trim(),
+    downloadTop: document.getElementById("edDownloadTop").textContent.trim(),
+    toggle: document.getElementById("editBtn").textContent.trim(),
+    keyshortcuts: document.getElementById("edClose")
+      .getAttribute("aria-keyshortcuts") })`);
+  check("save UX: Save & close + pill + hint + header download",
+    saveUx.close === "Save & close" &&
+    saveUx.pill.includes("Edits saved") &&
+    saveUx.hint.includes("Ctrl+S saves & closes") &&
+    saveUx.downloadTop === "Download edited PNG" &&
+    saveUx.toggle.includes("Save & close") &&
+    saveUx.keyshortcuts.includes("Meta+S"),
+    JSON.stringify(saveUx));
+  await shot("ew-editor-save-close-desktop.png");
+
   /* v0.3.10 regression: closing the editor SAVES. The closed page
      must preview the edited composite, Download edited primary,
      and reopening/reloading must restore the doc. */
   const itemsBeforeClose = state.doc.items.length;
-  await page.eval("document.getElementById('edClose').click()");
+  const ctrlS = await page.eval(`(() => {
+    const e = new KeyboardEvent("keydown", { key: "s", ctrlKey: true,
+      bubbles: true, cancelable: true });
+    document.dispatchEvent(e);
+    return e.defaultPrevented;
+  })()`);
+  check("Ctrl+S saves + closes with preventDefault", ctrlS === true);
   await until(() => page.eval(
     "!EwEditor.isOpen() && " +
     "document.getElementById('downloadBtn').textContent.includes('Download edited') && " +

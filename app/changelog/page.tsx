@@ -11,6 +11,20 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
+    "Dec 29, 2026 · Web app + Extension v0.3.11",
+    "Save & close you can actually see",
+    <>
+      Closing the capture editor already saved your edits, but nothing
+      said so obviously. The editor now has a primary{" "}
+      <b>Save &amp; close</b> button, a visible <b>✓ Edits saved</b>{" "}
+      pill while you edit, <b>Download edited</b> in the header too,
+      and <b>⌘S / Ctrl+S</b> saves and closes. The tour and Help also
+      warn if your extension is older than v0.3.11 — on pre-v0.3.10
+      installs, editor edits don&apos;t save on close, so update
+      (replace the permanent folder, reload the extension).
+    </>,
+  ],
+  [
     "Dec 28, 2026 · Web app",
     "30-second guided tour",
     <>
@@ -263,11 +277,11 @@ export default function ChangelogPage() {
       <div className="btnrow doc-actions">
         <a
           className="btn small"
-          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.10"
+          href="https://github.com/femisowems/everywidth/releases/tag/v0.3.11"
           target="_blank"
           rel="noopener noreferrer"
         >
-          Latest release · v0.3.10 ↗
+          Latest release · v0.3.11 ↗
         </a>
         <a
           className="btn ghost small"
