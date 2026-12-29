@@ -8,6 +8,22 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
+- **Explicit Save & close in the capture editor + extension
+  v0.3.11**: closing already saved edits (v0.3.10), but nothing in
+  the editor said so obviously. The editor header now has a primary
+  **Save & close** button, a visible **✓ Edits saved** pill while
+  editing (Saving edits… / Edits save automatically before the first
+  edit), **Download edited** in the header as well as the export
+  bar, and a **⌘S / Ctrl+S saves & closes** hint — the shortcut
+  saves and closes with `preventDefault`, including while typing.
+  Discard edits (confirmed) and persistence are unchanged. The
+  guided tour's extension check and Help now warn detected
+  extensions older than v0.3.11 to update, and say plainly that on
+  pre-v0.3.10 installs (e.g. v0.3.9) capture-editor edits won't
+  save when the editor closes.
+
+### Added
+
 - **30-second guided tour**: first-time visitors get a slim
   "New here? 30-second tour" pill (Take tour / Maybe later / ×);
   dismissal and completion are remembered in this browser, so it

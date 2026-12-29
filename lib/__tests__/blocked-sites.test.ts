@@ -28,7 +28,7 @@ describe("10 blocked sites · EOD fixes", () => {
       expect(site.xFrameOptions).not.toBe("");
       expect(site.screenshotNote).toContain("Guided tab capture");
       expect(site.screenshotNote).toContain("server-rendered");
-      expect(site.extensionNote).toContain("v0.3.10");
+      expect(site.extensionNote).toContain("v0.3.11");
       expect(site.proxyNote).toContain("Gated experimental, off");
     }
     // Exact Dec 17 headers spot-checks.
@@ -59,9 +59,9 @@ describe("10 blocked sites · EOD fixes", () => {
   });
 });
 
-describe("Everywidth standalone extension MV3 package (v0.3.10)", () => {
+describe("Everywidth standalone extension MV3 package (v0.3.11)", () => {
   it("ships standalone surfaces, scoped session/dynamic unblock, privacy pack", () => {
-    expect(EXTENSION_VERSION).toBe("0.3.10");
+    expect(EXTENSION_VERSION).toBe("0.3.11");
     const names = EXTENSION_FILES.map((file) => file.filename);
     expect(names).toEqual([
       "manifest.json",
@@ -99,7 +99,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.10)", () => {
       unknown
     >;
     expect(manifest.manifest_version).toBe(3);
-    expect(manifest.version).toBe("0.3.10");
+    expect(manifest.version).toBe("0.3.11");
     expect(manifest.name).toBe("Everywidth — Preview & Unblock");
     expect(manifest.short_name).toBe("Everywidth — Preview & Unblock");
     expect(
@@ -174,7 +174,7 @@ describe("Everywidth standalone extension MV3 package (v0.3.10)", () => {
     expect(all).toContain("netflix.com");
     expect(all).toContain("mobile Chrome/Safari");
     expect(all).toContain("any http/https site");
-    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.10");
+    expect(BLOCKED_FIXES[4].status).toBe("Standalone v0.3.11");
     expect(BLOCKED_FIXES[4].body).toContain("Alt+Shift+E");
     expect(BLOCKED_FIXES[4].body).toContain("privacy pack");
     // v0.3.1 other preview tools: opt-in origin list, rule 2002 scoped

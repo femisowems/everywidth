@@ -97,7 +97,7 @@ import { CaptureEditor } from "./CaptureEditor";
  * with the result preview, so both surfaces always agree.
  *
  * Method honesty (see lib/capture.ts): demo/same-origin frames render
- * directly; with Everywidth — Preview & Unblock v0.3.10 the extension
+ * directly; with Everywidth — Preview & Unblock v0.3.11 the extension
  * captures silently and crops in the worker. Without it the sheet
  * says Update/Get the extension first — Chrome tab capture (the
  * screen-share prompt) runs only after an explicit fallback choice,
@@ -669,7 +669,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     (input) => {
       if (method() === "tab") {
         toast(
-          "Update Everywidth — Preview & Unblock to v0.3.10 for silent capture and the ✏️ Edit image editor, or use a device Capture button and explicitly choose Chrome tab capture there.",
+          "Update Everywidth — Preview & Unblock to v0.3.11 for silent capture and the ✏️ Edit image editor, or use a device Capture button and explicitly choose Chrome tab capture there.",
         );
         return;
       }
@@ -992,8 +992,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       // capture choice) is the only way forward.
       toast(
         store.extensionDetected
-          ? `Update Everywidth extension (detected v${store.extensionVersion || "old"}) to v0.3.10 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.`
-          : "Get Everywidth — Preview & Unblock v0.3.10 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.",
+          ? `Update Everywidth extension (detected v${store.extensionVersion || "old"}) to v0.3.11 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.`
+          : "Get Everywidth — Preview & Unblock v0.3.11 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.",
       );
       return;
     }
@@ -1107,7 +1107,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Full-page capture for every frame needs rendered frames or Everywidth — Preview & Unblock v0.3.10. Without it, use guided full-page capture one frame at a time.",
+        "Full-page capture for every frame needs rendered frames or Everywidth — Preview & Unblock v0.3.11. Without it, use guided full-page capture one frame at a time.",
       );
       setStatus("Full-page all-frames unavailable for cross-origin sites; guided per-frame capture is available.");
       return;
@@ -1141,7 +1141,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     const store = useEverywidthStore.getState();
     if (method() === "tab") {
       toast(
-        "Update Everywidth — Preview & Unblock to v0.3.10 for silent capture. Chrome tab capture is only in a device sheet, after you explicitly choose it.",
+        "Update Everywidth — Preview & Unblock to v0.3.11 for silent capture. Chrome tab capture is only in a device sheet, after you explicitly choose it.",
       );
       captureFocused();
       return;
@@ -1237,7 +1237,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "A contact sheet needs rendered frames or Everywidth — Preview & Unblock v0.3.10. Update the extension, or capture cross-origin frames one by one.",
+        "A contact sheet needs rendered frames or Everywidth — Preview & Unblock v0.3.11. Update the extension, or capture cross-origin frames one by one.",
       );
       captureFocused();
       return;
@@ -1302,7 +1302,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     }
     if (method() === "tab") {
       toast(
-        "Individual images for a cross-origin site need Everywidth — Preview & Unblock v0.3.10 for silent capture, or one tab-capture permission per frame. Use each frame's Capture button.",
+        "Individual images for a cross-origin site need Everywidth — Preview & Unblock v0.3.11 for silent capture, or one tab-capture permission per frame. Use each frame's Capture button.",
       );
       setStatus("Individual capture unavailable for cross-origin sites without per-frame permission.");
       return;
@@ -1469,7 +1469,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           event.preventDefault();
           // While the editor is open, Escape/backdrop close the
           // editor first — closing SAVES its edits onto the capture
-          // result (v0.3.10), it never discards them.
+          // result (v0.3.11), it never discards them.
           if (dialogRef.current?.querySelector(".capture-editor")) {
             window.dispatchEvent(new Event("ew-capture-editor-back"));
           } else {
@@ -1765,12 +1765,12 @@ function DeviceCaptureSheet({
         };
       case "extension-update":
         return {
-          line: <><b>Update Everywidth extension</b>{extensionVersion ? <> (detected v{extensionVersion})</> : null} — v0.3.10 captures silently (no screen-share prompt) and its capture page has the ✏️ Edit image editor (annotate, crop, blur/redact) — closing the editor saves your edits onto the capture. Older installs lose edits from the preview when the editor closes. Reload the extension, then this tab if it was already open.</>,
+          line: <><b>Update Everywidth extension</b>{extensionVersion ? <> (detected v{extensionVersion})</> : null} — v0.3.11 captures silently (no screen-share prompt) and its capture page has the ✏️ Edit image editor (annotate, crop, blur/redact) — closing the editor saves your edits onto the capture. Older installs lose edits from the preview when the editor closes. Reload the extension, then this tab if it was already open.</>,
           why: <>Older versions unblock sites but cannot capture devices. Chrome also leaves the old copy running in tabs that were open during an update, so this tab can still report the old version until it reloads. Everywidth will not fall back to Chrome tab sharing unless you explicitly choose it below.</>,
         };
       case "extension-absent":
         return {
-          line: <><b>Get Everywidth — Preview &amp; Unblock v0.3.10</b> — silent capture, no screen-share prompt.</>,
+          line: <><b>Get Everywidth — Preview &amp; Unblock v0.3.11</b> — silent capture, no screen-share prompt.</>,
           why: <>A web page cannot screenshot a cross-origin frame silently. The extension can, locally, and crops to this device before anything returns to the page. Everywidth will not use Chrome tab sharing unless you explicitly choose it below.</>,
         };
       case "extension-full":
@@ -1784,12 +1784,12 @@ function DeviceCaptureSheet({
       case "tab-full":
         return {
           line: <><b>Chrome tab capture chosen:</b> Chrome asks once — <b>Allow</b> this tab, scroll screen by screen, Everywidth crops to this device and stops.</>,
-          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: update Everywidth — Preview & Unblock to v0.3.10 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
+          why: <>No web page can screenshot or scroll a cross-origin frame silently, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, nothing is uploaded, and sharing stops when you finish or cancel. Sticky headers repeat per segment. Alternatives: update Everywidth — Preview & Unblock to v0.3.11 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
         };
       default:
         return {
           line: <><b>Chrome tab capture chosen:</b> Chrome asks once — <b>Allow</b> this tab, Everywidth crops to this device, sharing stops.</>,
-          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: update Everywidth — Preview & Unblock to v0.3.10 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
+          why: <>No web page can silently screenshot a cross-origin frame, and Chrome&apos;s prompt cannot be bypassed — it asks once per capture. Only this device frame is kept, the rest is discarded, nothing is uploaded. Only the part visible in the tab is captured, so focus or zoom out if the frame is cut off. Alternatives: update Everywidth — Preview & Unblock to v0.3.11 for silent extension capture, open the original, or capture the demo / a same-origin page.</>,
         };
     }
   })();
@@ -2044,7 +2044,7 @@ function CapturePreview({
   onRetake: () => void;
 }) {
   const { toast, confirm } = useToasts();
-  /* Editor docs (v0.3.10): closing the editor saves annotations +
+  /* Editor docs (v0.3.11): closing the editor saves annotations +
      crop onto this capture. The doc is vector JSON bound to the
      capture identity (autosaved to sessionStorage, never a rendered
      image — tall captures stay quota-safe); the composite preview
@@ -3005,7 +3005,7 @@ export function CaptureMenu() {
                   : methodKind === "extension"
                     ? "Extension capture: Everywidth — Preview & Unblock photographs the device frame and crops it in the extension — no screen-share prompt. Full page auto-scrolls the frame and stitches. Downloads: PNG, JPG, WebP or PDF."
                     : tabCaptureSupported()
-                    ? "Cross-origin site: update Everywidth — Preview & Unblock to v0.3.10 for silent capture. Without it, a device Capture sheet offers Chrome tab capture only after you explicitly choose it — it never starts the screen-share prompt by default."
+                    ? "Cross-origin site: update Everywidth — Preview & Unblock to v0.3.11 for silent capture. Without it, a device Capture sheet offers Chrome tab capture only after you explicitly choose it — it never starts the screen-share prompt by default."
                     : "Cross-origin site, and this browser has no tab-capture API. Try Chrome/Edge on desktop, or capture the demo / a same-origin page, which renders directly."}
           </p>
         </div>

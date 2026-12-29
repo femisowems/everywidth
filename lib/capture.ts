@@ -620,7 +620,9 @@ export function isSameOrigin(url: string, origin: string): boolean {
  * Everything else (including localhost on another port) -> tab capture.
  */
 export const EXTENSION_CAPTURE_MIN_VERSION = "0.3.5";
-export const EXTENSION_LATEST_VERSION = "0.3.10";
+export const EXTENSION_LATEST_VERSION = "0.3.11";
+/** First version where closing the capture editor saves edits. */
+export const EXTENSION_EDITOR_PERSISTENCE_MIN_VERSION = "0.3.10";
 
 /** Numeric semver-ish compare; invalid versions sort below valid ones. */
 export function compareExtensionVersions(a: string, b: string): number {
@@ -644,6 +646,47 @@ export function compareExtensionVersions(a: string, b: string): number {
 
 export function extensionCaptureSupported(version: string): boolean {
   return compareExtensionVersions(version, EXTENSION_CAPTURE_MIN_VERSION) >= 0;
+}
+
+export function extensionEditorPersistenceSupported(version: string): boolean {
+  return (
+    compareExtensionVersions(
+      version,
+      EXTENSION_EDITOR_PERSISTENCE_MIN_VERSION,
+    ) >= 0
+  );
+}
+
+/**
+ * Update warning for a detected extension older than the latest, or
+ * null when current/unknown. Pre-v0.3.10 installs (e.g. v0.3.9) do
+ * NOT save capture-editor edits on close — say so plainly.
+ */
+export function extensionUpdateWarning(version: string): string | null {
+  if (!version) return null;
+  if (compareExtensionVersions(version, EXTENSION_LATEST_VERSION) >= 0) {
+    return null;
+  }
+  if (!extensionEditorPersistenceSupported(version)) {
+    return (
+      `Update the extension to v${EXTENSION_LATEST_VERSION}: on ` +
+      `v${version}, capture-editor edits won't save when you close ` +
+      `the editor — saving on close arrived in ` +
+      `v${EXTENSION_EDITOR_PERSISTENCE_MIN_VERSION}, and ` +
+      `v${EXTENSION_LATEST_VERSION} adds an explicit Save & close ` +
+      `button (⌘S / Ctrl+S) with a visible “✓ Edits saved” pill. ` +
+      `Replace the permanent folder with the new zip, reload the ` +
+      `extension, then reload this tab.`
+    );
+  }
+  return (
+    `Update the extension to v${EXTENSION_LATEST_VERSION} for the ` +
+    `explicit Save & close button (⌘S / Ctrl+S) and visible ` +
+    `“✓ Edits saved” pill in the capture editor. Your v${version} ` +
+    `already saves edits when the editor closes. Replace the ` +
+    `permanent folder with the new zip, reload the extension, then ` +
+    `reload this tab.`
+  );
 }
 
 /** Highest version from a handshake burst (duplicate/orphaned copies). */

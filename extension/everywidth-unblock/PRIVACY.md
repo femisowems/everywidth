@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock: Privacy Policy (v0.3.10 draft)
+# Everywidth — Preview & Unblock: Privacy Policy (v0.3.11 draft)
 
 _Last updated: Dec 25, 2026. Host this file at a public URL before a
 Chrome Web Store / Edge Add-ons submission and link it in the listing._

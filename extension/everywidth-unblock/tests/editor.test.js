@@ -163,9 +163,9 @@ test("fit zoom: tall scene fits width readably, whole fits height", () => {
   assert.ok(core.clampZoom(0.0001) >= 0.02);
 });
 
-test("manifest: v0.3.10, editor adds no permission and no network", () => {
+test("manifest: v0.3.11, editor adds no permission and no network", () => {
   const manifest = JSON.parse(read("manifest.json"));
-  assert.strictEqual(manifest.version, "0.3.10");
+  assert.strictEqual(manifest.version, "0.3.11");
   assert.deepStrictEqual(manifest.permissions.slice().sort(),
     ["activeTab", "contextMenus", "declarativeNetRequest",
      "scripting", "sidePanel", "storage"]);
@@ -220,7 +220,7 @@ test("v0.3.10: prominent Edit image second, version + updates visible", () => {
   assert.match(js, /chrome\.runtime\.getManifest\(\)\.version/);
   assert.match(js, /"✏️ Edit image"/);
   const popup = read("popup.html");
-  assert.match(popup, /id="extVersion">v0\.3\.10</);
+  assert.match(popup, /id="extVersion">v0\.3\.11</);
   assert.match(popup, /Check for updates/);
   assert.match(read("popup.js"), /getManifest\(\)\.version/);
   assert.match(read("sidepanel.js"), /✏️ Edit image to annotate/);
@@ -298,11 +298,16 @@ test("persistence wiring: close saves, edited primary, discard only removal", ()
   assert.match(html, /closing the editor saves your edits/i);
   assert.match(capture, /clearDoc\(wantedId\)/,
     "replaced capture clears the old doc");
-  assert.match(editor, /Close editor — edits saved/);
+  assert.match(editor, /Save &amp; close/);
+  assert.match(editor, /⌘S \/ Ctrl\+S saves &amp; closes/);
+  assert.match(editor, /aria-keyshortcuts="Meta\+S Control\+S"/);
+  assert.match(editor, /edDownloadTop/);
+  assert.match(capture, /✓ Save & close/);
   assert.match(editor, /scheduleSave\(\)/);
   assert.match(editor, /flushSave\(\)/);
   assert.match(editor, /Discard edits/);
-  assert.match(editor, /Edits saved ✓/);
+  assert.match(editor, /✓ Edits saved/);
+  assert.match(editor, /Edits save automatically/);
   assert.match(editor, /previewBlob/);
   assert.match(editor, /exportFor/);
   assert.doesNotMatch(editor, /Edits live only on this page/);
