@@ -1,5 +1,5 @@
 /* Everywidth capture editor (v0.3.8, issue #74; persistence
-   v0.3.10) — calm local editor on the capture page. Annotations are
+   v0.3.10, explicit Save & close v0.3.11) — calm local editor on the capture page. Annotations are
    vectors in original image pixels (editor-core.js), so a
    2606×16384 full-page stitch pans/zooms without a second
    full-size canvas; flattening happens on demand at export/preview.
@@ -59,9 +59,13 @@
   section.innerHTML =
     '<div class="ed-head"><h2>Edit capture</h2>' +
     '<span class="muted" id="edDims"></span>' +
-    '<span class="muted" id="edSaved" role="status"></span>' +
+    '<span class="ed-saved-pill" id="edSaved" role="status" aria-live="polite">Edits save automatically</span>' +
     '<span class="spacer"></span>' +
-    '<button type="button" class="btn ghost small" id="edClose">Close editor — edits saved</button></div>' +
+    '<button type="button" class="btn ghost small" id="edDownloadTop">Download edited PNG</button>' +
+    '<button type="button" class="btn small ed-save-close" id="edClose" ' +
+    'aria-keyshortcuts="Meta+S Control+S" ' +
+    'title="Save your edits and close the editor (⌘S / Ctrl+S)">Save &amp; close</button>' +
+    '<span class="ed-save-hint">⌘S / Ctrl+S saves &amp; closes</span></div>' +
     '<div class="ed-bar" role="toolbar" aria-label="Editor tools" id="edTools"></div>' +
     '<div class="ed-row">' +
       '<div class="ed-group" role="group" aria-label="Colour">' +
@@ -127,7 +131,7 @@
     "<p>Tools: " + C.TOOLS.map(function (t) {
         return "<kbd>" + t.key.toUpperCase() + "</kbd> " + t.label;
       }).join(" · ") + ".</p>" +
-    "<p><kbd>Ctrl/⌘ Z</kbd> undo · <kbd>Ctrl/⌘ ⇧ Z</kbd> redo · " +
+    "<p><kbd>Ctrl/⌘ S</kbd> save &amp; close · <kbd>Ctrl/⌘ Z</kbd> undo · <kbd>Ctrl/⌘ ⇧ Z</kbd> redo · " +
     "<kbd>[</kbd> <kbd>]</kbd> select annotation · arrows move it " +
     "(<kbd>⇧</kbd> faster) · <kbd>Delete</kbd> removes it · " +
     "<kbd>Enter</kbd> edits selected text · <kbd>+</kbd>/<kbd>−</kbd> zoom · " +
@@ -226,7 +230,7 @@
     var bundle = currentBundle();
     if (bundle) onDocChange(bundle);
     var el = $("edSaved");
-    if (el) el.textContent = C.isDirty(doc) ? "Edits saved ✓" : "";
+    if (el) el.textContent = C.isDirty(doc) ? "✓ Edits saved" : "Edits save automatically";
   }
   function scheduleSave() {
     if (discarded || !cap || !cap.id) return;
@@ -1180,6 +1184,14 @@
   });
 
   /* ---------- keyboard ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (!isOpen) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    }
+  }, true);
   section.addEventListener("keydown", function (e) {
     var tag = (e.target && e.target.tagName) || "";
     var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
@@ -1422,6 +1434,9 @@
   $("edPng").addEventListener("click", function () {
     runExport("png", "download");
   });
+  $("edDownloadTop").addEventListener("click", function () {
+    runExport("png", "download");
+  });
   $("edJpg").addEventListener("click", function () {
     runExport("jpg", "download");
   });
@@ -1448,7 +1463,7 @@
     if (notify) onDiscard(cap && cap.id);
     syncCropInputs(); syncChrome(); render();
     var el = $("edSaved");
-    if (el) el.textContent = "";
+    if (el) el.textContent = "Edits save automatically";
     status("Edits discarded — back to the original capture.");
     discarded = false;
   }
@@ -1495,7 +1510,7 @@
       fitView("open");
       var restored = C.isDirty(doc);
       var savedEl = $("edSaved");
-      if (savedEl) savedEl.textContent = restored ? "Edits saved ✓" : "";
+      if (savedEl) savedEl.textContent = restored ? "✓ Edits saved" : "Edits save automatically";
       status(restored
         ? "Edits restored — closing the editor keeps them saved. " +
           "Discard edits is the only way to remove them."

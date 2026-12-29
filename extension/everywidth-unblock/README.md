@@ -1,4 +1,4 @@
-# Everywidth — Preview & Unblock (standalone v0.3.10)
+# Everywidth — Preview & Unblock (standalone v0.3.11)
 
 Live app: https://everywidth.starterdev.com
 (everywidth-xi.vercel.app remains as a fallback; detection and
@@ -206,7 +206,7 @@ wholesale for frames that origin initiates.
    Edge: `edge://extensions`; Brave: `brave://extensions` — same flow.
 3. Click the Everywidth toolbar icon on any page →
    **Preview this page at every width**. That's standalone.
-   (Reloading Everywidth online also works — Auto detects v0.3.10.)
+   (Reloading Everywidth online also works — Auto detects v0.3.11.)
 
 Updating an unpacked install: replace the folder contents, then
 `chrome://extensions` → Everywidth → reload icon. Settings survive.

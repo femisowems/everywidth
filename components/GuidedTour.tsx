@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { probeExtensionVersion } from "@/lib/extension-capture";
+import { extensionUpdateWarning } from "@/lib/capture";
 import { useEverywidthStore } from "@/lib/store";
 import {
   TOUR_STEPS,
@@ -273,11 +274,19 @@ export function GuidedTour({ startNonce, autoStart, onOpenChange }: GuidedTourPr
             {step.id === "extension" && (
               <div className="tour-extension">
                 {extensionDetected ? (
-                  <p className="tour-extension-status is-on" role="status">
-                    ● Extension detected{extensionVersion ? ` — v${extensionVersion}` : ""}.
-                    Blocked sites load live, capture is silent, and cross-origin
-                    frames sync scroll. Nothing else to install.
-                  </p>
+                  extensionUpdateWarning(extensionVersion) ? (
+                    <p className="tour-extension-status is-warn" role="alert">
+                      ⚠ Extension detected
+                      {extensionVersion ? ` — v${extensionVersion}` : ""}.{" "}
+                      {extensionUpdateWarning(extensionVersion)}
+                    </p>
+                  ) : (
+                    <p className="tour-extension-status is-on" role="status">
+                      ● Extension detected{extensionVersion ? ` — v${extensionVersion}` : ""}.
+                      Blocked sites load live, capture is silent, and cross-origin
+                      frames sync scroll. Nothing else to install.
+                    </p>
+                  )
                 ) : (
                   <>
                     <p className="tour-extension-status" role="status">
@@ -338,6 +347,17 @@ export function GuidedTour({ startNonce, autoStart, onOpenChange }: GuidedTourPr
                   </Link>
                 </>
               )}
+              {step.id === "extension" &&
+                extensionDetected &&
+                extensionUpdateWarning(extensionVersion) && (
+                  <Link
+                    className="btn ghost small"
+                    href="/help#install"
+                    onClick={() => finish("completed")}
+                  >
+                    Update extension
+                  </Link>
+                )}
               {step.id === "extension" && extensionDetected && (
                 <button
                   type="button"

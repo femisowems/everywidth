@@ -1,5 +1,5 @@
 /* Capture viewer (v0.3.3, editor v0.3.8, prominent Edit image
-   v0.3.9, editor persistence v0.3.10) — bound to the capture id in
+   v0.3.9, editor persistence v0.3.10, explicit Save & close v0.3.11) — bound to the capture id in
    this page's URL (?id=…). A stored record with a different id is
    reported as replaced, never shown; progress/cancel/error states
    render live via storage.onChanged; the image element is cleared
@@ -154,7 +154,7 @@
     onToggle: function (open) {
       editBtn.setAttribute("aria-expanded", open ? "true" : "false");
       editBtn.textContent = open
-        ? "✕ Close editor — edits saved"
+        ? "✓ Save & close"
         : hasEdits() ? "✏️ Edit image (edits saved)" : "✏️ Edit image";
       shotScroll.hidden = open;
       fitBtn.disabled = open || !cap || !cap.dataUrl;
@@ -266,7 +266,7 @@
     fitBtn.disabled = !!(window.EwEditor && EwEditor.isOpen());
     editBtn.disabled = !window.EwEditor;
     editBtn.textContent = window.EwEditor && EwEditor.isOpen()
-      ? "✕ Close editor — edits saved"
+      ? "✓ Save & close"
       : hasEdits() ? "✏️ Edit image (edits saved)" : "✏️ Edit image";
     syncEditedUi();
   }
@@ -281,7 +281,7 @@
         syncEditedUi();
         if (cap && cap.dataUrl && hasEdits())
           editBtn.textContent = window.EwEditor && EwEditor.isOpen()
-            ? "✕ Close editor — edits saved"
+            ? "✓ Save & close"
             : "✏️ Edit image (edits saved)";
       }
     });
