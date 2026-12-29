@@ -122,6 +122,7 @@ describe("standalone extension + screenshot contract", () => {
       "editor.js",
       "editor.css",
       "scroll-together.js",
+      "update-check.js",
       "README.md",
       "PRIVACY.md",
       "CHANGELOG.md",
@@ -131,6 +132,7 @@ describe("standalone extension + screenshot contract", () => {
       "tests/web-capture.test.js",
       "tests/web-sync.test.js",
       "tests/editor.test.js",
+      "tests/update-check.test.js",
     ]);
     const rules = JSON.parse(EXTENSION_FILES[1].content) as {
       condition: { resourceTypes: string[]; initiatorDomains: string[] };

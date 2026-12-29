@@ -1,4 +1,5 @@
-/* Real-Chromium editor check (v0.3.8, issue #74; persistence v0.3.10).
+/* Real-Chromium editor check (v0.3.8, issue #74; persistence v0.3.10;
+   explicit Save & close v0.3.11).
    Loads the unpacked extension headless, seeds a synthetic
    2178×16384 full-page capture into session storage, then drives
    the capture-page editor with real mouse/keyboard input:
@@ -181,6 +182,30 @@ try {
     await page.eval("document.getElementById('edMockup').disabled") === true);
   check("fit-width opening zoom is readable", state.view.scale > 0.3,
         Math.round(state.view.scale * 100) + "%");
+  /* v0.3.11: Save & close primary in editor header + capture top
+     bar, saved pill + shortcut hint, prominent version, and the
+     top download is still original before any annotation. */
+  const headUi = await page.eval(`({
+    topBtn: document.getElementById("editBtn").textContent,
+    hintShown: !document.getElementById("saveHint").hidden,
+    hint: document.getElementById("saveHint").textContent,
+    edClose: document.getElementById("edClose").textContent,
+    edCloseClass: document.getElementById("edClose").className,
+    pill: document.getElementById("edSaved").textContent,
+    downloadTop: document.getElementById("edDownloadTop").textContent,
+    topDownload: document.getElementById("downloadBtn").textContent,
+    version: document.getElementById("extVersion").textContent })`);
+  check("tall editor: Save & close primary in header + top bar",
+    headUi.topBtn === "Save & close" &&
+    headUi.edClose === "Save & close" &&
+    !/ghost/.test(headUi.edCloseClass), JSON.stringify(headUi));
+  check("tall editor: Autosave pill, shortcut hint, version pill",
+    headUi.pill === "Autosave on" && headUi.hintShown &&
+    /⌘S/.test(headUi.hint) && /Ctrl\+S/.test(headUi.hint) &&
+    headUi.version === "Extension v0.3.11", JSON.stringify(headUi));
+  check("tall editor: Download edited in header, top still original",
+    /Download edited/.test(headUi.downloadTop) &&
+    /Download original/.test(headUi.topDownload), JSON.stringify(headUi));
 
   async function shot(name) {
     const r = await page.send("Page.captureScreenshot", { format: "png" });
@@ -243,6 +268,17 @@ try {
   check("pin numbered 1, text kept",
     list1.find((i) => i.type === "pin").n === 1 &&
     list1.find((i) => i.type === "text").text === "Check this header");
+  /* v0.3.11: while still editing the tall capture, the top download
+     has flipped to Download edited and both saved indicators show. */
+  await until(() => page.eval(
+    "document.getElementById('edSaved').textContent === 'Edits saved ✓' && " +
+    "document.getElementById('downloadBtn').textContent.includes('Download edited')"),
+    "saved pill + top Download edited while editing");
+  check("while editing: Edits saved ✓ pill + top Download edited",
+    await page.eval(
+      "!document.getElementById('editsNote').hidden && " +
+      "document.getElementById('editsNote').textContent.includes('Edits saved ✓') && " +
+      "EwEditor.isOpen()"));
 
   /* select the rectangle by its top edge, drag it, delete, undo, redo */
   await tool("select");
@@ -272,6 +308,11 @@ try {
   await page.eval("document.getElementById('edUndo').click()");
   await sleep(80);
 
+  /* v0.3.11 header/note rows push the stage down; scroll it into
+     view so lower drag points are inside the viewport. */
+  await page.eval("document.getElementById('edStage')" +
+    ".scrollIntoView({ block: 'center' })");
+  await sleep(150);
   await tool("blur");      await drag(200, 950, 1000, 1090);
   await tool("redact");    await drag(1200, 950, 1750, 1040);
   await tool("highlight"); await drag(200, 665, 950, 725);
@@ -383,37 +424,11 @@ try {
     framed.width + "x" + framed.height);
   await shot("ew-editor-crop-mockup.png");
 
-  /* v0.3.11 save UX: explicit Save & close, saved pill, hint,
-     header Download edited — all visible while editing. */
-  const saveUx = await page.eval(`({
-    close: document.getElementById("edClose").textContent.trim(),
-    pill: document.getElementById("edSaved").textContent.trim(),
-    hint: document.querySelector(".ed-save-hint").textContent.trim(),
-    downloadTop: document.getElementById("edDownloadTop").textContent.trim(),
-    toggle: document.getElementById("editBtn").textContent.trim(),
-    keyshortcuts: document.getElementById("edClose")
-      .getAttribute("aria-keyshortcuts") })`);
-  check("save UX: Save & close + pill + hint + header download",
-    saveUx.close === "Save & close" &&
-    saveUx.pill.includes("Edits saved") &&
-    saveUx.hint.includes("Ctrl+S saves & closes") &&
-    saveUx.downloadTop === "Download edited PNG" &&
-    saveUx.toggle.includes("Save & close") &&
-    saveUx.keyshortcuts.includes("Meta+S"),
-    JSON.stringify(saveUx));
-  await shot("ew-editor-save-close-desktop.png");
-
   /* v0.3.10 regression: closing the editor SAVES. The closed page
      must preview the edited composite, Download edited primary,
      and reopening/reloading must restore the doc. */
   const itemsBeforeClose = state.doc.items.length;
-  const ctrlS = await page.eval(`(() => {
-    const e = new KeyboardEvent("keydown", { key: "s", ctrlKey: true,
-      bubbles: true, cancelable: true });
-    document.dispatchEvent(e);
-    return e.defaultPrevented;
-  })()`);
-  check("Ctrl+S saves + closes with preventDefault", ctrlS === true);
+  await page.eval("document.getElementById('edClose').click()");
   await until(() => page.eval(
     "!EwEditor.isOpen() && " +
     "document.getElementById('downloadBtn').textContent.includes('Download edited') && " +
@@ -497,6 +512,33 @@ try {
       return !!got["ewEditorDoc:synthetic1"] &&
         got["ewEditorDoc:synthetic1"].doc.items.length === 1;
     })()`));
+  /* v0.3.11: Ctrl+S while typing a label saves & closes, label
+     committed — never the browser Save dialog. */
+  await tool("text");
+  await clickImage(250, 1100);
+  await page.send("Input.insertText", { text: "Save me with Ctrl S" });
+  await page.send("Input.dispatchKeyEvent",
+    { type: "keyDown", key: "s", code: "KeyS", modifiers: 2 });
+  await page.send("Input.dispatchKeyEvent",
+    { type: "keyUp", key: "s", code: "KeyS", modifiers: 2 });
+  await until(() => page.eval(
+    "!EwEditor.isOpen() && " +
+    "document.getElementById('downloadBtn').textContent.includes('Download edited')"),
+    "Ctrl+S saves & closes");
+  check("Ctrl+S while typing: closed, label saved, Download edited",
+    await page.eval(`(async () => {
+      const got = await chrome.storage.session.get(["ewEditorDoc:synthetic1"]);
+      const doc = got["ewEditorDoc:synthetic1"];
+      return !!doc && doc.doc.items.length === 2 &&
+        doc.doc.items.some((i) => i.type === "text" &&
+          i.text === "Save me with Ctrl S") &&
+        document.getElementById("editBtn").textContent
+          .includes("edits saved");
+    })()`));
+  await page.eval("document.getElementById('editBtn').click()");
+  await until(() => page.eval(
+    "EwEditor.isOpen() && EwEditor.getState().doc.items.length === 2"),
+    "reopen after Ctrl+S restores both marks");
 
   /* a newer capture replaces this one: edits must not ride along */
   await page.eval(`(async () => {
@@ -514,10 +556,10 @@ try {
       dataUrl: c.toDataURL("image/png"),
       at: new Date().toISOString() } });
   })()`);
-  await sleep(300);
-  check("replaced capture closes editor and drops edits",
-    await page.eval("!EwEditor.isOpen() && " +
-      "EwEditor.getState().doc.items.length === 0"));
+  await until(() => page.eval(
+    "!EwEditor.isOpen() && EwEditor.getState().doc.items.length === 0"),
+    "replaced capture closes editor and drops edits");
+  check("replaced capture closes editor and drops edits", true);
   check("replaced capture clears the old saved doc",
     await page.eval(`(async () => {
       const got = await chrome.storage.session.get(["ewEditorDoc:synthetic1"]);

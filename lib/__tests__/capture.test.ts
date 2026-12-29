@@ -7,6 +7,9 @@ import {
   compareExtensionVersions,
   decideCaptureMethod,
   extensionCaptureSupported,
+  extensionUpdateAdvice,
+  extensionUpdateMessage,
+  EXTENSION_LATEST_VERSION,
   highestExtensionVersion,
   formatTimestamp,
   frameFilename,
@@ -91,6 +94,35 @@ describe("capture method choice (browser security, honestly)", () => {
     expect(highestExtensionVersion(["0.3.6", "0.3.4"])).toBe("0.3.6");
     expect(compareExtensionVersions("0.3.4", "0.3.6")).toBeLessThan(0);
     expect(compareExtensionVersions("bad", "0.3.6")).toBeLessThan(0);
+  });
+
+  it("warns detected pre-v0.3.12 installs, esp. v0.3.9 edits won't save", () => {
+    expect(EXTENSION_LATEST_VERSION).toBe("0.3.12");
+    // v0.3.9 captures silently but its editor drops edits on close.
+    expect(extensionUpdateAdvice("0.3.9")).toBe("edits-wont-save");
+    expect(extensionUpdateAdvice("0.3.8")).toBe("edits-wont-save");
+    expect(extensionUpdateAdvice("0.3.5")).toBe("edits-wont-save");
+    expect(extensionUpdateAdvice("")).toBe("edits-wont-save");
+    expect(extensionUpdateAdvice("bad")).toBe("edits-wont-save");
+    const msg = extensionUpdateMessage("0.3.9") ?? "";
+    expect(msg).toContain("Update extension — detected v0.3.9");
+    expect(msg).toContain("won't save on close until v0.3.10+");
+    expect(msg).toContain("Save & close");
+    expect(msg).toContain("⌘S / Ctrl+S");
+    // v0.3.10 already saves; only the explicit affordance is missing.
+    expect(extensionUpdateAdvice("0.3.10")).toBe("save-and-close");
+    expect(extensionUpdateMessage("0.3.10")).toContain(
+      "Edits already save on close",
+    );
+    // v0.3.11 has Save & close; only the update checker is missing.
+    expect(extensionUpdateAdvice("0.3.11")).toBe("update-checker");
+    expect(extensionUpdateMessage("0.3.11")).toContain(
+      "Save & close already works",
+    );
+    expect(extensionUpdateMessage("0.3.11")).toContain("update checker");
+    expect(extensionUpdateAdvice("0.3.12")).toBe("current");
+    expect(extensionUpdateAdvice("0.4.0")).toBe("current");
+    expect(extensionUpdateMessage("0.3.12")).toBeNull();
   });
 
   it("labels methods honestly", () => {

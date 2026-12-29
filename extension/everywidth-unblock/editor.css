@@ -1,20 +1,23 @@
-/* Everywidth capture editor (v0.3.8) — calm, local-only.
-   Uses the ew.css tokens so light/dark match the capture page. */
+/* Everywidth capture editor (v0.3.8; Save & close header v0.3.11)
+   — calm, local-only. Uses the ew.css tokens so light/dark match
+   the capture page. overflow:clip (not hidden) so the sticky
+   header can stick while scrolling a tall capture's editor. */
 .ed{margin:14px 0;border:1px solid var(--line);border-radius:16px;
-  background:var(--surface);overflow:hidden}
+  background:var(--surface);overflow:clip}
 .ed-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-  padding:12px 14px;border-bottom:1px solid var(--line)}
+  padding:12px 14px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:6;background:var(--surface)}
 .ed-head h2{margin:0;font-size:1.02rem}
 .ed-head .spacer{flex:1}
-.ed-head .btn{min-height:48px}
-.ed-saved-pill{display:inline-flex;align-items:center;min-height:40px;
-  padding:6px 12px;border-radius:999px;font-weight:700;font-size:.88rem;
-  color:var(--green,#067647);background:var(--green-soft,#e6f4ea);
-  border:1px solid currentColor;white-space:nowrap}
-.ed-save-close{font-size:1rem;padding:10px 20px}
-.ed-save-hint{color:var(--muted);font-size:.82rem;white-space:nowrap}
-@media (max-width:560px){.ed-head .btn{flex:1 1 140px}
-  .ed-save-hint{flex-basis:100%}}
+.ed-saved-pill{display:inline-flex;align-items:center;min-height:28px;
+  padding:2px 11px;border-radius:999px;font-size:.82rem;font-weight:800;
+  color:var(--muted);border:1px solid var(--line);
+  background:var(--canvas);white-space:nowrap}
+.ed-saved-pill.is-saved{color:var(--green);border-color:var(--green);
+  background:var(--green-soft)}
+.ed-save-hint{white-space:nowrap;font-size:.88rem}
+#edClose{min-height:48px;padding:10px 22px;font-size:1rem}
+#edDownloadTop{min-height:48px}
 .ed-bar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px 4px;
   align-items:center}
 .ed-bar .sep{width:1px;align-self:stretch;background:var(--line);

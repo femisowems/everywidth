@@ -74,11 +74,15 @@ import { useToasts } from "./Toasts";
  * is never uploaded, and the original capture stays untouched and
  * downloadable as "Download original".
  *
- * Closing the editor SAVES (v0.3.10; explicit Save & close + ⌘/Ctrl+S in v0.3.11): every edit autosaves the vector
- * doc (annotations + crop + mockup + undo history) to the capture
- * result and sessionStorage, the closed preview/download/copy/share
- * use the edited composite, and reopening restores the doc. Only the
- * explicit Discard edits button removes edits.
+ * Closing the editor SAVES (v0.3.10; explicit Save & close v0.3.11):
+ * every edit autosaves the vector doc (annotations + crop + mockup +
+ * undo history) to the capture result and sessionStorage, the closed
+ * preview/download/copy/share use the edited composite, and reopening
+ * restores the doc. Only the explicit Discard edits button removes
+ * edits. The sticky header keeps the primary Save & close button, a
+ * visible Edits saved ✓ indicator and Download edited on screen while
+ * editing — tall captures included — and ⌘S / Ctrl+S saves & closes
+ * (never the browser's Save page dialog), even while typing a label.
  *
  * Tall full-page captures open fit-to-width with pan/zoom (wheel,
  * pinch, pan tool, space-drag); annotations are stored in source
@@ -189,13 +193,15 @@ export function CaptureEditor({
   const [busy, setBusy] = useState<string | null>(null);
   const [status, setStatus] = useState(
     initialDoc && hasEditorEdits(initialDoc.state, initialDoc.mockup.on)
-      ? "Edits restored — closing the editor keeps them saved. Discard edits is the only way to remove them."
-      : "Editing locally — nothing is uploaded. Edits save automatically; closing the editor keeps them.",
+      ? "Edits restored — Save & close (⌘S / Ctrl+S) keeps them saved. Discard edits is the only way to remove them."
+      : "Editing locally — nothing is uploaded. Edits save automatically; Save & close (⌘S / Ctrl+S) keeps them on the capture.",
   );
+  /* Always visible near the title while editing: Autosave on →
+     Saving edits… → Edits saved ✓, so saving is never a guess. */
   const [savedNote, setSavedNote] = useState(
     initialDoc && hasEditorEdits(initialDoc.state, initialDoc.mockup.on)
-      ? "✓ Edits saved"
-      : "Edits save automatically",
+      ? "Edits saved ✓"
+      : "Autosave on",
   );
   const [spacePan, setSpacePan] = useState(false);
 
@@ -279,10 +285,10 @@ export function CaptureEditor({
   }, []);
   useEffect(() => {
     if (discardedRef.current) return;
-    setSavedNote(hasEdits ? "Saving edits…" : "Edits save automatically");
+    setSavedNote(hasEdits ? "Saving edits…" : "Autosave on");
     const timer = window.setTimeout(() => {
       flushDoc();
-      setSavedNote(hasEdits ? "✓ Edits saved" : "Edits save automatically");
+      setSavedNote(hasEdits ? "Edits saved ✓" : "Autosave on");
     }, 250);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -827,26 +833,30 @@ export function CaptureEditor({
     setStatus("Crop reset — the whole capture is back.");
   };
 
-  const submitText = () => {
-    if (!textDraft) return;
+  /* Returns the committed state (or null) so Save & close can flush
+     a just-typed label synchronously instead of racing setState. */
+  const submitText = (): EditorState | null => {
+    if (!textDraft) return null;
     const value = textDraft.value.trim();
     if (!value) {
       setTextDraft(null);
-      return;
+      return null;
     }
+    let next: EditorState;
     if (textDraft.editingId) {
-      commit({
+      next = {
         ...history.present,
         annotations: history.present.annotations.map((ann) =>
           ann.id === textDraft.editingId && ann.kind === "text"
             ? { ...ann, text: value }
             : ann,
         ),
-      });
+      };
+      commit(next);
       setStatus("Text updated.");
     } else {
       const multiplier = textSize === "s" ? 0.75 : textSize === "l" ? 1.5 : 1;
-      addAnnotation({
+      const ann: Annotation = {
         id: nextAnnotationId(),
         kind: "text",
         x: textDraft.x,
@@ -855,9 +865,17 @@ export function CaptureEditor({
         fontSize: Math.round(defaultFontSize(source.width) * multiplier),
         color,
         strokeWidth,
-      });
+      };
+      next = {
+        ...history.present,
+        annotations: [...history.present.annotations, ann],
+      };
+      commit(next);
+      setSelectedId(ann.id);
+      setStatus(`${annotationLabel(ann)} added.`);
     }
     setTextDraft(null);
+    return next;
   };
 
   /* ---------------- keyboard ---------------- */
@@ -1033,18 +1051,30 @@ export function CaptureEditor({
     }
   };
 
-  /* Closing SAVES: flush the doc, keep the edits on the capture.
+  /* Save & close: flush the doc, keep the edits on the capture.
      There is no discard prompt here — Discard edits below is the
-     only destructive path, and it confirms. */
+     only destructive path, and it confirms. A label still being
+     typed is committed into the flushed doc synchronously, so
+     ⌘S / Ctrl+S mid-typing saves the label too. */
   const goBack = useCallback(() => {
-    if (textDraft && textDraft.value.trim()) submitText();
+    const submitted =
+      textDraft && textDraft.value.trim() ? submitText() : null;
+    if (submitted && docRef.current) {
+      docRef.current = {
+        ...docRef.current,
+        state: submitted,
+        past: [...history.past, history.present],
+        future: [],
+        updatedAt: Date.now(),
+      };
+    }
     flushDoc();
-    if (hasEdits) {
-      toast("Edits saved — the preview, Download and Copy now use the edited image.");
+    if (hasEdits || submitted) {
+      toast("Edits saved ✓ — the preview, Download edited and Copy now use the edited image.");
     }
     onBack();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [flushDoc, hasEdits, onBack, textDraft, toast]);
+  }, [flushDoc, hasEdits, history, onBack, textDraft, toast]);
 
   const discardEdits = async () => {
     const ok = await confirm({
@@ -1063,7 +1093,7 @@ export function CaptureEditor({
     setCropDraft(null);
     setDraft(null);
     setTextDraft(null);
-    setSavedNote("Edits save automatically");
+    setSavedNote("Autosave on");
     onDiscardEdits();
     // Later edits save again from a clean doc.
     window.setTimeout(() => { discardedRef.current = false; }, 0);
@@ -1081,18 +1111,25 @@ export function CaptureEditor({
     return () => window.removeEventListener("ew-capture-editor-back", handler);
   }, []);
 
-  // Cmd/Ctrl+S saves and closes (never the browser save-page dialog),
-  // including while typing in the text box or a form control.
+  /* ⌘S / Ctrl+S = Save & close while editing. Capture phase on
+     window, so it works wherever focus is — canvas, toolbar, or
+     mid-typing in a label/crop field — and always preventDefaults
+     the browser's Save page dialog. The editor only mounts while
+     editing, so the shortcut is never hijacked elsewhere. */
   useEffect(() => {
-    const onSaveKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+    const handler = (event: KeyboardEvent) => {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        event.key.toLowerCase() === "s"
+      ) {
         event.preventDefault();
         event.stopPropagation();
-        void goBackRef.current();
+        if (!event.repeat) goBackRef.current();
       }
     };
-    window.addEventListener("keydown", onSaveKey, true);
-    return () => window.removeEventListener("keydown", onSaveKey, true);
+    window.addEventListener("keydown", handler, true);
+    return () => window.removeEventListener("keydown", handler, true);
   }, []);
 
   const zoomPercent = Math.round(view.scale * 100);
@@ -1106,22 +1143,33 @@ export function CaptureEditor({
         if (event.key.startsWith("Arrow")) commitPreview();
       }}
     >
-      <div className="capture-head">
-        <div>
-          <h2 id="capture-title">Edit capture</h2>
+      <div className="capture-head editor-head">
+        <div className="editor-title-block">
+          <h2 id="capture-title">
+            Edit capture{" "}
+            <span
+              className={`editor-saved-pill${
+                savedNote === "Edits saved ✓" ? " is-saved" : ""
+              }`}
+              role="status"
+            >
+              {savedNote}
+            </span>
+          </h2>
           <p className="editor-sub">
             {deviceName} · {source.width} × {source.height} px · local only,
-            nothing is uploaded
+            nothing is uploaded ·{" "}
+            <span className="editor-shortcut-hint">
+              <kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> saves &amp; closes
+            </span>
           </p>
         </div>
         <div className="editor-head-actions">
-          <span className="editor-saved-pill" role="status" aria-live="polite">
-            {savedNote}
-          </span>
           <button
             type="button"
             className="btn ghost small"
             disabled={busy !== null}
+            title="Download the edited image now, without closing the editor"
             onClick={() => void downloadEdited()}
           >
             {busy === "download"
@@ -1131,13 +1179,12 @@ export function CaptureEditor({
           <button
             type="button"
             className="btn small editor-save-close"
-            onClick={goBack}
             aria-keyshortcuts="Meta+S Control+S"
-            title="Save your edits and close the editor (⌘S / Ctrl+S)"
+            title="Save & close (⌘S / Ctrl+S) — edits stay on the capture"
+            onClick={goBack}
           >
             Save &amp; close
           </button>
-          <span className="editor-save-hint">⌘S / Ctrl+S saves &amp; closes</span>
         </div>
       </div>
 
@@ -1234,7 +1281,7 @@ export function CaptureEditor({
           className="editor-stage"
           tabIndex={0}
           role="application"
-          aria-label={`Capture editor canvas. ${TOOLS.find((t) => t.id === tool)?.hint}. Keyboard: tool letters, arrow keys move the selected mark, Delete removes it, Ctrl Z undoes, plus and minus zoom, 0 fits.`}
+          aria-label={`Capture editor canvas. ${TOOLS.find((t) => t.id === tool)?.hint}. Keyboard: tool letters, arrow keys move the selected mark, Delete removes it, Ctrl Z undoes, plus and minus zoom, 0 fits, Command S or Control S saves and closes.`}
         >
           <canvas
             ref={canvasRef}

@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { probeExtensionVersion } from "@/lib/extension-capture";
-import { extensionUpdateWarning } from "@/lib/capture";
+import {
+  extensionUpdateAdvice,
+  extensionUpdateMessage,
+  EXTENSION_RELEASE_URL,
+} from "@/lib/capture";
 import { useEverywidthStore } from "@/lib/store";
 import {
   TOUR_STEPS,
@@ -274,17 +278,23 @@ export function GuidedTour({ startNonce, autoStart, onOpenChange }: GuidedTourPr
             {step.id === "extension" && (
               <div className="tour-extension">
                 {extensionDetected ? (
-                  extensionUpdateWarning(extensionVersion) ? (
-                    <p className="tour-extension-status is-warn" role="alert">
-                      ⚠ Extension detected
-                      {extensionVersion ? ` — v${extensionVersion}` : ""}.{" "}
-                      {extensionUpdateWarning(extensionVersion)}
-                    </p>
-                  ) : (
+                  extensionUpdateAdvice(extensionVersion) === "current" ? (
                     <p className="tour-extension-status is-on" role="status">
                       ● Extension detected{extensionVersion ? ` — v${extensionVersion}` : ""}.
                       Blocked sites load live, capture is silent, and cross-origin
                       frames sync scroll. Nothing else to install.
+                    </p>
+                  ) : (
+                    <p className="tour-extension-status is-update" role="alert">
+                      ⚠ Extension detected{extensionVersion ? ` — v${extensionVersion}` : ""}.{" "}
+                      {extensionUpdateMessage(extensionVersion)}{" "}
+                      <Link href="/help#install" onClick={() => finish("completed")}>
+                        Update extension in Help
+                      </Link>
+                      {" · "}
+                      <a href={EXTENSION_RELEASE_URL} target="_blank" rel="noreferrer">
+                        GitHub Release v0.3.12 ↗
+                      </a>
                     </p>
                   )
                 ) : (
@@ -347,26 +357,26 @@ export function GuidedTour({ startNonce, autoStart, onOpenChange }: GuidedTourPr
                   </Link>
                 </>
               )}
-              {step.id === "extension" &&
-                extensionDetected &&
-                extensionUpdateWarning(extensionVersion) && (
-                  <Link
-                    className="btn ghost small"
-                    href="/help#install"
-                    onClick={() => finish("completed")}
-                  >
-                    Update extension
-                  </Link>
-                )}
               {step.id === "extension" && extensionDetected && (
-                <button
-                  type="button"
-                  className="btn ghost small"
-                  onClick={() => void checkExtension()}
-                  disabled={checkingExtension}
-                >
-                  {checkingExtension ? "Checking…" : "Check now"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn ghost small"
+                    onClick={() => void checkExtension()}
+                    disabled={checkingExtension}
+                  >
+                    {checkingExtension ? "Checking…" : "Check now"}
+                  </button>
+                  {extensionUpdateAdvice(extensionVersion) !== "current" && (
+                    <Link
+                      className="btn ghost small"
+                      href="/help#install"
+                      onClick={() => finish("completed")}
+                    >
+                      Update extension
+                    </Link>
+                  )}
+                </>
               )}
               <button type="button" className="btn small" onClick={next}>
                 {step.id === "extension" && !extensionDetected

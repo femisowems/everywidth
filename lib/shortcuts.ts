@@ -3,6 +3,8 @@
  *
  * Modifier shortcuts (⌘/Ctrl+K palette, ⌘/Ctrl+, Settings,
  * ⌘/Ctrl+/ Shortcuts, ⌘/Ctrl+Z undo/redo) work everywhere in the
+ * workspace; ⌘/Ctrl+S is listed for reference but only fires inside
+ * the capture editor (Save & close), never in the workspace itself.
  * workspace, including while typing — they never insert or alter text.
  * Single-key shortcuts pause while typing in inputs/textareas/selects/
  * contenteditable. Nothing fires during IME composition, and holding a
@@ -41,6 +43,7 @@ export const SHORTCUTS: ShortcutDef[] = [
   { id: "capture", keys: "P", label: "Capture canvas" },
   { id: "capture-sheet", keys: "⇧P", label: "Capture all frames as a contact sheet" },
   { id: "capture-fullpage", keys: "Alt+P", label: "Capture full page of focused frame" },
+  { id: "editor-save-close", keys: "⌘S / Ctrl+S", label: "Save & close capture editor (while editing)" },
   { id: "escape", keys: "Esc", label: "Close dialog / clear focus" },
 ];
 

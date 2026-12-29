@@ -1,10 +1,14 @@
 /* Capture viewer (v0.3.3, editor v0.3.8, prominent Edit image
-   v0.3.9, editor persistence v0.3.10, explicit Save & close v0.3.11) — bound to the capture id in
+   v0.3.9, editor persistence v0.3.10, explicit Save & close
+   v0.3.11) — bound to the capture id in
    this page's URL (?id=…). A stored record with a different id is
    reported as replaced, never shown; progress/cancel/error states
    render live via storage.onChanged; the image element is cleared
    for every non-done state.
-   Closing the editor SAVES: edits autosave as a small vector doc
+   Save & close SAVES: while the editor is open the top bar shows a
+   primary Save & close button (⌘S / Ctrl+S too), an Edits saved ✓
+   note, and Download flips to Download edited the moment an
+   annotation exists. Edits autosave as a small vector doc
    (annotations + crop + mockup + undo history) in
    chrome.storage.session under a key bound to this capture id —
    never a rendered image, so a 2606x16384 full-page capture stays
@@ -32,6 +36,12 @@
   var cancelBtn = document.getElementById("cancelBtn");
   var previewBtn = document.getElementById("previewBtn");
   var editBtn = document.getElementById("editBtn");
+  var saveHint = document.getElementById("saveHint");
+  /* While the editor is open, its live dirty state drives the top
+     bar (the saved bundle lags by the autosave debounce). */
+  var editorOpen = false;
+  var liveEdits = null;
+  var pendingSave = false;
   var shotScroll = document.getElementById("shotScroll");
   /* Version straight from the manifest, so an old install is
      obvious at a glance (v0.3.9). */
@@ -39,6 +49,10 @@
   if (extVersionEl && chrome.runtime && chrome.runtime.getManifest)
     extVersionEl.textContent =
       "Extension v" + chrome.runtime.getManifest().version;
+  /* Update checker (v0.3.12): banner + manual Check for updates.
+     The daily check itself runs in the background worker; opening
+     this page never fetches. */
+  if (window.EwUpdateCheck) EwUpdateCheck.wireUpdateUi();
   function core() { return window.EwEditorCore || null; }
   function docKey(id) {
     return core() ? core().docStorageKey(id) : "ewEditorDoc:" + id;
@@ -57,6 +71,7 @@
     var parsed = core().parseDocBundle(bundle, cap.id);
     if (!parsed) return;
     savedBundle = parsed;
+    pendingSave = false;
     var payload = {};
     payload[docKey(cap.id)] = core().fitDocBundle(parsed);
     chrome.storage.session.set(payload, function () {
@@ -94,10 +109,13 @@
     syncEditedUi();
     if (cap && cap.dataUrl) { img.src = cap.dataUrl; img.hidden = false; }
   }
-  /* Closed-state UI: edited preview + edited-primary actions when a
-     saved doc has edits; original otherwise. */
+  /* Edited-primary actions when edits exist; original otherwise.
+     While the editor is open the live dirty signal wins (top
+     Download becomes Download edited as soon as an annotation
+     exists) and the hidden preview is not re-flattened on every
+     autosave — it regenerates once, on Save & close. */
   function syncEditedUi() {
-    var edited = hasEdits();
+    var edited = editorOpen && liveEdits !== null ? liveEdits : hasEdits();
     var done = !!(cap && cap.dataUrl &&
       (cap.status || "done") === "done" && !cap.error);
     downloadBtn.textContent = edited
@@ -109,14 +127,26 @@
     shareBtn.hidden = !(edited && done && navigator.share &&
       navigator.canShare);
     if (editsNote) {
-      editsNote.hidden = !edited || !done;
-      editsNote.textContent = edited
-        ? "Edits saved ✓ — this preview, Download, Copy and Share " +
-          "use the edited image. Download original keeps the " +
-          "untouched capture."
-        : "";
+      if (editorOpen && done) {
+        editsNote.hidden = false;
+        editsNote.textContent = edited
+          ? (pendingSave
+              ? "Saving edits…"
+              : "Edits saved ✓ — Download edited (top) uses the " +
+                "edited image now; Save & close (⌘S / Ctrl+S) keeps " +
+                "them on this capture.")
+          : "Autosave on — edits save as you draw (Edits saved ✓); " +
+            "Save & close (⌘S / Ctrl+S) when done.";
+      } else {
+        editsNote.hidden = !edited || !done;
+        editsNote.textContent = edited
+          ? "Edits saved ✓ — this preview, Download, Copy and Share " +
+            "use the edited image. Download original keeps the " +
+            "untouched capture."
+          : "";
+      }
     }
-    if (!done) return;
+    if (!done || editorOpen) return;
     if (!edited) {
       if (editedPreviewUrl) {
         URL.revokeObjectURL(editedPreviewUrl);
@@ -151,17 +181,35 @@
     });
   }
   if (window.EwEditor) EwEditor.init({
-    onToggle: function (open) {
+    onToggle: function (open, reason) {
+      editorOpen = open;
+      if (open) liveEdits = hasEdits();
+      else { liveEdits = null; pendingSave = false; }
       editBtn.setAttribute("aria-expanded", open ? "true" : "false");
       editBtn.textContent = open
-        ? "✓ Save & close"
+        ? "Save & close"
         : hasEdits() ? "✏️ Edit image (edits saved)" : "✏️ Edit image";
+      editBtn.title = open
+        ? "Save & close (⌘S / Ctrl+S) — edits stay on this capture"
+        : "Annotate, crop, blur or redact locally — Save & close " +
+          "(⌘S / Ctrl+S) keeps edits on this capture; the original " +
+          "stays downloadable";
+      if (saveHint) saveHint.hidden = !open;
       shotScroll.hidden = open;
       fitBtn.disabled = open || !cap || !cap.dataUrl;
-      if (!open) syncEditedUi();
+      /* Reset (replaced/new capture) must not sync/flatten: the
+         saved bundle still describes the old capture at this
+         point, and flattening would restore its doc in the editor. */
+      if (reason !== "reset") syncEditedUi();
     },
     onDocChange: saveDoc,
-    onDiscard: discardDoc
+    onDiscard: discardDoc,
+    onDirty: function (dirty, pending) {
+      if (!editorOpen) return;
+      liveEdits = dirty;
+      pendingSave = !!pending && dirty;
+      syncEditedUi();
+    }
   });
   var progressWrap = document.getElementById("progressWrap");
   var progressBar = document.getElementById("progressBar");
@@ -266,7 +314,7 @@
     fitBtn.disabled = !!(window.EwEditor && EwEditor.isOpen());
     editBtn.disabled = !window.EwEditor;
     editBtn.textContent = window.EwEditor && EwEditor.isOpen()
-      ? "✓ Save & close"
+      ? "Save & close"
       : hasEdits() ? "✏️ Edit image (edits saved)" : "✏️ Edit image";
     syncEditedUi();
   }
@@ -281,7 +329,7 @@
         syncEditedUi();
         if (cap && cap.dataUrl && hasEdits())
           editBtn.textContent = window.EwEditor && EwEditor.isOpen()
-            ? "✓ Save & close"
+            ? "Save & close"
             : "✏️ Edit image (edits saved)";
       }
     });
@@ -349,12 +397,20 @@
       meta.textContent += " · edited download failed — original below";
     }).then(function () { downloadBtn.disabled = false; });
   }
+  /* Top-bar actions while editing flush the autosave first, so
+     Download/Copy/Share edited never miss the last annotation. */
+  function flushEditor() {
+    if (editorOpen && window.EwEditor && EwEditor.flushSave)
+      EwEditor.flushSave();
+  }
   downloadBtn.addEventListener("click", function () {
+    flushEditor();
     if (hasEdits()) downloadEdited();
     else downloadOriginal();
   });
   originalBtn.addEventListener("click", downloadOriginal);
   shareBtn.addEventListener("click", function () {
+    flushEditor();
     if (!cap || !hasEdits() || !window.EwEditor) return;
     EwEditor.exportFor(cap, savedBundle, "png").then(function (out) {
       var file = new File([out.blob], out.filename,
@@ -382,6 +438,7 @@
     meta.textContent += " · edits discarded, original shown";
   });
   copyBtn.addEventListener("click", function () {
+    flushEditor();
     if (!cap || !cap.dataUrl) return;
     if (hasEdits() && window.EwEditor) {
       EwEditor.exportFor(cap, savedBundle, "png").then(function (out) {

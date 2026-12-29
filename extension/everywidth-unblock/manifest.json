@@ -71,11 +71,12 @@
     "storage",
     "sidePanel",
     "activeTab",
-    "scripting"
+    "scripting",
+    "alarms"
   ],
   "short_name": "Everywidth \u2014 Preview & Unblock",
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "version": "0.3.11"
+  "version": "0.3.12"
 }

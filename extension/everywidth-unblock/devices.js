@@ -80,6 +80,12 @@ function ewDefaults() {
                                    prefilled only; inert while the
                                    toggle above is off */
     sessionBadge: false,      /* optional cookies permission, presence only */
+    updateCheckDaily: true,   /* update checker (v0.3.12): daily
+                                 chrome.alarms + throttled install/
+                                 startup GitHub latest-release check;
+                                 manual install only. Off = no
+                                 automatic check/badge/banner; the
+                                 Check for updates button still works. */
     scrollTogether: false     /* Scroll together: preview <-> real tab,
                                  proportional. Off by default; needs the
                                  scripting permission on enable. */
