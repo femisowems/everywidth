@@ -59,6 +59,14 @@
         "Declined — Scroll together stays off; everything else works.";
     });
   });
+  var updateCheckChk = document.getElementById("updateCheckChk");
+  ewLoadSettings(function (s) {
+    if (updateCheckChk) updateCheckChk.checked = s.updateCheckDaily !== false;
+  });
+  if (updateCheckChk) updateCheckChk.addEventListener("change", function () {
+    ewSaveSettings({ updateCheckDaily: updateCheckChk.checked }, saved);
+  });
+  if (window.EwUpdateCheck) EwUpdateCheck.wireUpdateUi();
   recentsChk.addEventListener("change", function () {
     var patch = { recentsOptIn: recentsChk.checked };
     if (!recentsChk.checked) patch.recents = [];

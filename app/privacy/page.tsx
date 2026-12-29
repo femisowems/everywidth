@@ -48,7 +48,10 @@ const SECTIONS: [string, ReactNode][] = [
       with no UI injected there. Top-level browsing is untouched and the scope ends when
       the workspace or panel closes. The optional session badge checks cookie{" "}
       <i>presence</i> only; values are never read. Recents in the extension are opt-in and
-      local. The full text ships in the extension zip as{" "}
+      local. Its only network call of its own is the update check: a daily
+      (opt-out in Settings) request to GitHub&apos;s latest-release API for
+      this repo — credentials omitted, no identifiers or tracking, result
+      cached on your machine. The full text ships in the extension zip as{" "}
       <span className="mono">PRIVACY.md</span> — download it from{" "}
       <Link href="/help#install">Help</Link>.
     </>,

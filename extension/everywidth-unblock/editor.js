@@ -1,5 +1,6 @@
 /* Everywidth capture editor (v0.3.8, issue #74; persistence
-   v0.3.10, explicit Save & close v0.3.11) — calm local editor on the capture page. Annotations are
+   v0.3.10; explicit Save & close v0.3.11) — calm local editor on
+   the capture page. Annotations are
    vectors in original image pixels (editor-core.js), so a
    2606×16384 full-page stitch pans/zooms without a second
    full-size canvas; flattening happens on demand at export/preview.
@@ -8,7 +9,11 @@
    never a rendered image) via capture.js, the closed preview /
    Download / Copy / Share use the edited composite, and reopening
    restores annotations, crop, mockup and undo history. Only the
-   explicit Discard edits button removes edits. Everything is
+   explicit Discard edits button removes edits. The sticky header
+   keeps a primary Save & close button, an Edits saved ✓ pill and
+   Download edited visible while editing (tall captures included),
+   and ⌘S / Ctrl+S saves & closes — never the browser Save dialog —
+   even while typing a label. Everything is
    on-device: no network calls, no new permissions, and the
    original capture stays downloadable untouched. */
 (function () {
@@ -52,20 +57,22 @@
   var onToggle = function () {};
   var onDocChange = function () {};
   var onDiscard = function () {};
+  var onDirty = function () {};
   var saveTimer = 0, discarded = false;
   var blurCache = new Map(), miniThumb = null, exporting = false;
 
   /* ---------- DOM ---------- */
   section.innerHTML =
     '<div class="ed-head"><h2>Edit capture</h2>' +
+    '<span class="ed-saved-pill" id="edSaved" role="status">Autosave on</span>' +
     '<span class="muted" id="edDims"></span>' +
-    '<span class="ed-saved-pill" id="edSaved" role="status" aria-live="polite">Edits save automatically</span>' +
+    '<span class="muted ed-save-hint"><kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> saves &amp; closes</span>' +
     '<span class="spacer"></span>' +
-    '<button type="button" class="btn ghost small" id="edDownloadTop">Download edited PNG</button>' +
-    '<button type="button" class="btn small ed-save-close" id="edClose" ' +
+    '<button type="button" class="btn ghost small" id="edDownloadTop" ' +
+    'title="Download the edited PNG now, without closing the editor">Download edited PNG</button>' +
+    '<button type="button" class="btn small" id="edClose" ' +
     'aria-keyshortcuts="Meta+S Control+S" ' +
-    'title="Save your edits and close the editor (⌘S / Ctrl+S)">Save &amp; close</button>' +
-    '<span class="ed-save-hint">⌘S / Ctrl+S saves &amp; closes</span></div>' +
+    'title="Save &amp; close (⌘S / Ctrl+S) — edits stay on the capture">Save &amp; close</button></div>' +
     '<div class="ed-bar" role="toolbar" aria-label="Editor tools" id="edTools"></div>' +
     '<div class="ed-row">' +
       '<div class="ed-group" role="group" aria-label="Colour">' +
@@ -131,7 +138,9 @@
     "<p>Tools: " + C.TOOLS.map(function (t) {
         return "<kbd>" + t.key.toUpperCase() + "</kbd> " + t.label;
       }).join(" · ") + ".</p>" +
-    "<p><kbd>Ctrl/⌘ S</kbd> save &amp; close · <kbd>Ctrl/⌘ Z</kbd> undo · <kbd>Ctrl/⌘ ⇧ Z</kbd> redo · " +
+    "<p><kbd>⌘S</kbd> / <kbd>Ctrl+S</kbd> <b>Save &amp; close</b> " +
+    "(works while typing a label; never opens the browser Save " +
+    "dialog) · <kbd>Ctrl/⌘ Z</kbd> undo · <kbd>Ctrl/⌘ ⇧ Z</kbd> redo · " +
     "<kbd>[</kbd> <kbd>]</kbd> select annotation · arrows move it " +
     "(<kbd>⇧</kbd> faster) · <kbd>Delete</kbd> removes it · " +
     "<kbd>Enter</kbd> edits selected text · <kbd>+</kbd>/<kbd>−</kbd> zoom · " +
@@ -143,7 +152,7 @@
     "edited exports, but the <b>original</b> download still shows everything, " +
     "so share the edited file. Device mockups are explicit and only for " +
     "visible-area or cropped captures; full-page stays plain until cropped. " +
-    "<b>Closing the editor saves your edits</b> onto this capture: the " +
+    "<b>Save &amp; close saves your edits</b> onto this capture: the " +
     "preview, Download, Copy and Share then use the edited image, and " +
     "reopening restores everything (undo history included). Edits " +
     "autosave as a small vector doc in session storage — nothing is " +
@@ -224,20 +233,32 @@
   function currentBundle() {
     return cap && cap.id ? C.makeDocBundle(cap.id, hist) : null;
   }
+  /* The pill near the title is always visible while editing:
+     Autosave on → Saving edits… → Edits saved ✓. */
+  function paintSaved() {
+    var el = $("edSaved");
+    if (!el) return;
+    var dirty = C.isDirty(doc);
+    el.textContent = dirty
+      ? (saveTimer ? "Saving edits…" : "Edits saved ✓")
+      : "Autosave on";
+    el.classList.toggle("is-saved", dirty && !saveTimer);
+  }
   function flushSave() {
     clearTimeout(saveTimer);
-    if (discarded || !cap || !cap.id) return;
+    saveTimer = 0;
+    if (discarded || !cap || !cap.id) { paintSaved(); return; }
     var bundle = currentBundle();
     if (bundle) onDocChange(bundle);
-    var el = $("edSaved");
-    if (el) el.textContent = C.isDirty(doc) ? "✓ Edits saved" : "Edits save automatically";
+    onDirty(C.isDirty(doc), false);
+    paintSaved();
   }
   function scheduleSave() {
     if (discarded || !cap || !cap.id) return;
-    var el = $("edSaved");
-    if (el && C.isDirty(doc)) el.textContent = "Saving edits…";
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flushSave, 250);
+    onDirty(C.isDirty(doc), true);
+    paintSaved();
   }
   function mutate(fn) {
     var before = snapshot();
@@ -268,6 +289,10 @@
     $("edDiscard").hidden = !C.isDirty(doc);
     $("edCropCancel").disabled = !cropPending;
     $("edZoomLabel").textContent = Math.round(view.scale * 100) + "%";
+    /* Live dirty signal: the capture top bar's Download flips to
+       Download edited the moment an annotation exists, without
+       waiting for the autosave debounce. */
+    onDirty(C.isDirty(doc), !!saveTimer);
     canvas.classList.toggle("panning", tool === "pan" || spaceDown);
     var v = C.viewRect(doc, imgW, imgH);
     $("edDims").textContent = imgW
@@ -1184,14 +1209,6 @@
   });
 
   /* ---------- keyboard ---------- */
-  document.addEventListener("keydown", function (e) {
-    if (!isOpen) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      e.stopPropagation();
-      close(true);
-    }
-  }, true);
   section.addEventListener("keydown", function (e) {
     var tag = (e.target && e.target.tagName) || "";
     var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
@@ -1373,7 +1390,7 @@
   }
   function setExportBusy(busy) {
     exporting = busy;
-    ["edPng", "edJpg", "edPdf", "edCopy", "edShare"].forEach(function (id) {
+    ["edPng", "edJpg", "edPdf", "edCopy", "edShare", "edDownloadTop"].forEach(function (id) {
       $(id).disabled = busy;
     });
     if (!busy) syncShare();
@@ -1462,8 +1479,7 @@
     cropPending = false; miniThumb = null;
     if (notify) onDiscard(cap && cap.id);
     syncCropInputs(); syncChrome(); render();
-    var el = $("edSaved");
-    if (el) el.textContent = "Edits save automatically";
+    paintSaved();
     status("Edits discarded — back to the original capture.");
     discarded = false;
   }
@@ -1482,6 +1498,7 @@
     if (cap && cap.id === nextCap.id && img) {
       isOpen = true;
       section.hidden = false;
+      paintSaved();
       onToggle(true);
       fitView("open");
       canvas.focus({ preventScroll: true });
@@ -1509,19 +1526,20 @@
       syncShare();
       fitView("open");
       var restored = C.isDirty(doc);
-      var savedEl = $("edSaved");
-      if (savedEl) savedEl.textContent = restored ? "✓ Edits saved" : "Edits save automatically";
+      paintSaved();
       status(restored
-        ? "Edits restored — closing the editor keeps them saved. " +
-          "Discard edits is the only way to remove them."
+        ? "Edits restored — Save & close (⌘S / Ctrl+S) keeps them " +
+          "saved. Discard edits is the only way to remove them."
         : cap.kind === "full-page"
           ? "Editing the full-page capture (" + imgW + "×" + imgH +
             "px) — plain by default. Pan with the overview strip, " +
             "PageDown, or Space-drag; crop first if you want a mockup. " +
-            "Edits save automatically."
+            "Edits save automatically — Save & close (⌘S / Ctrl+S) " +
+            "when done."
           : "Editing the visible-area capture (" + imgW + "×" + imgH +
             "px). Plain unless you choose a device mockup below. " +
-            "Edits save automatically.");
+            "Edits save automatically — Save & close (⌘S / Ctrl+S) " +
+            "when done.");
       canvas.focus({ preventScroll: true });
     };
     image.onerror = function () {
@@ -1534,7 +1552,7 @@
     image.src = nextCap.dataUrl;
   }
   function close(focusBack) {
-    /* Closing SAVES — commit any open text, flush the doc, and the
+    /* Save & close SAVES — commit any open text, flush the doc, and the
        capture page swaps its preview/download/copy to the edited
        composite. Never a discard prompt here. */
     closeTextBox(true);
@@ -1561,7 +1579,10 @@
     cropPending = false; blurCache.clear(); miniThumb = null;
     isOpen = false;
     section.hidden = true;
-    onToggle(false);
+    /* "reset", not a save-close: capture.js must not re-flatten the
+       edited preview (which would restore this doc via ensureLoaded)
+       for a capture that has just been replaced. */
+    onToggle(false, "reset");
   }
   if (window.ResizeObserver) {
     var resizeTimer = 0;
@@ -1631,12 +1652,28 @@
     });
   }
   window.addEventListener("beforeunload", flushSave);
+  /* ⌘S / Ctrl+S = Save & close while the editor is open. Capture
+     phase on window so it fires wherever focus is — canvas, toolbar,
+     capture top bar, or mid-typing in a label/crop field (the text
+     box stopPropagation()s its own keydowns) — and always
+     preventDefaults the browser's Save page dialog. Closed editor:
+     the shortcut is left alone. */
+  window.addEventListener("keydown", function (e) {
+    if (!isOpen) return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey &&
+        e.key && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) close(true);
+    }
+  }, true);
 
   window.EwEditor = {
     init: function (hooks) {
       if (hooks && hooks.onToggle) onToggle = hooks.onToggle;
       if (hooks && hooks.onDocChange) onDocChange = hooks.onDocChange;
       if (hooks && hooks.onDiscard) onDiscard = hooks.onDiscard;
+      if (hooks && hooks.onDirty) onDirty = hooks.onDirty;
     },
     previewBlob: previewBlob,
     exportFor: exportFor,

@@ -63,3 +63,15 @@ ul{margin:6px 0;padding-left:20px}
 li{margin:4px 0}
 code{background:var(--surface2);border-radius:5px;padding:1px 6px;
   font-family:ui-monospace,Menlo,monospace;font-size:.86em;overflow-wrap:anywhere}
+
+/* Update checker (v0.3.12): banner + badge, manual install only. */
+.update-banner{border:2px solid var(--violet);background:var(--violet-soft);
+  border-radius:14px;padding:12px 14px;margin:12px 0;display:grid;gap:7px}
+.update-banner p{margin:0}
+#updateBannerText{font-weight:800}
+.update-manual{color:var(--muted);font-size:.86rem}
+.update-actions{display:flex;flex-wrap:wrap;gap:7px}
+.update-actions .btn{min-height:40px}
+.update-check{background:none;border:0;padding:4px 2px;color:var(--violet);
+  font-weight:800;cursor:pointer;min-height:36px}
+.update-check:disabled{opacity:.5;cursor:wait}

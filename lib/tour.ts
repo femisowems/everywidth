@@ -40,7 +40,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: "capture",
     target: "capture",
     title: "Capture, then edit",
-    body: "Capture a device visible or full page, then use ✏️ Edit image for text, arrows, crop, blur and pins. Closing the editor saves your edits.",
+    body: "Capture a device visible or full page, then use ✏️ Edit image for text, arrows, crop, blur and pins. Save & close (⌘S / Ctrl+S) keeps your edits — watch for the Edits saved ✓ pill.",
   },
   {
     id: "share",

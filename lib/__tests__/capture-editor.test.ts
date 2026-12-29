@@ -498,14 +498,21 @@ describe("editor-doc persistence (v0.3.10: closing saves)", () => {
       join(process.cwd(), "components/CaptureEditor.tsx"),
       "utf8",
     );
+    // v0.3.11: explicit primary Save & close, saved pill, header
+    // Download edited, ⌘S/Ctrl+S hint + handler (typing-safe).
     expect(editor).toContain("Save &amp; close");
-    expect(editor).toContain("✓ Edits saved");
-    expect(editor).toContain("Edits save automatically");
-    expect(editor).toContain("⌘S / Ctrl+S saves &amp; closes");
-    expect(editor).toContain('aria-keyshortcuts="Meta+S Control+S"');
-    expect(editor).toContain("event.preventDefault()");
+    expect(editor).not.toContain("Close editor — edits saved");
     expect(editor).toContain("editor-saved-pill");
+    expect(editor).toContain("Autosave on");
+    expect(editor).toContain("Saving edits…");
+    expect(editor).toContain("Edits saved ✓");
+    expect(editor).toContain("editor-head-actions");
     expect(editor).toContain("Download edited");
+    expect(editor).toContain("⌘S");
+    expect(editor).toContain("Ctrl+S");
+    expect(editor).toContain('aria-keyshortcuts="Meta+S Control+S"');
+    expect(editor).toContain('window.addEventListener("keydown", handler, true)');
+    expect(editor).toContain("event.preventDefault()");
     expect(editor).toContain("Discard edits");
     expect(editor).not.toContain('title: "Discard edits?",\n        body: "Your annotations and crop will be lost.');
     expect(capture).toContain("Download edited");
@@ -515,37 +522,22 @@ describe("editor-doc persistence (v0.3.10: closing saves)", () => {
     expect(capture).toContain("editedPreview");
     expect(capture).toContain("saveEditorDoc");
     expect(capture).toContain("clearEditorDoc");
-  });
-});
-
-describe("extension update warning (v0.3.11 save UX)", () => {
-  it("warns pre-v0.3.10 installs edits won't save on close", async () => {
-    const { extensionUpdateWarning, EXTENSION_LATEST_VERSION } =
-      await import("../capture");
-    expect(EXTENSION_LATEST_VERSION).toBe("0.3.11");
-    const warn = extensionUpdateWarning("0.3.9");
-    expect(warn).toContain("Update the extension to v0.3.11");
-    expect(warn).toContain("won't save when you close");
-    expect(warn).toContain("v0.3.9");
-    expect(extensionUpdateWarning("0.3.10")).toContain("Save & close");
-    expect(extensionUpdateWarning("0.3.10")).toContain(
-      "already saves edits",
-    );
-    expect(extensionUpdateWarning("0.3.11")).toBeNull();
-    expect(extensionUpdateWarning("")).toBeNull();
-  });
-
-  it("tour and help surface the warning", () => {
-    const tour = readFileSync(
-      join(process.cwd(), "components/GuidedTour.tsx"),
-      "utf8",
-    );
+    // Detected <v0.3.12 warning in sheet, Help and tour check.
+    expect(capture).toContain("extensionUpdateMessage");
+    expect(capture).toContain("dc-update-warning");
+    expect(capture).toContain("Update extension in Help");
+    expect(capture).toContain("GitHub Release v0.3.12");
     const help = readFileSync(
       join(process.cwd(), "components/UnblockHelp.tsx"),
       "utf8",
     );
-    expect(tour).toContain("extensionUpdateWarning(extensionVersion)");
+    expect(help).toContain("extensionUpdateMessage");
+    expect(help).toContain("won't save on close until v0.3.10+");
+    const tour = readFileSync(
+      join(process.cwd(), "components/GuidedTour.tsx"),
+      "utf8",
+    );
+    expect(tour).toContain("extensionUpdateMessage");
     expect(tour).toContain("Update extension");
-    expect(help).toContain("extensionUpdateWarning(extensionVersion)");
   });
 });
