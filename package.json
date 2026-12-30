@@ -39,7 +39,7 @@
     "next": "15.5.31",
     "pg": "^8.23.1",
     "react": "19.1.2",
-    "react-dom": "19.1.2",
+    "react-dom": "19.3.1",
     "zustand": "5.0.5"
   },
   "devDependencies": {
@@ -47,7 +47,7 @@
     "@types/node": "22.15.30",
     "@types/pg": "^8.23.1",
     "@types/react": "19.1.6",
-    "@types/react-dom": "19.1.6",
+    "@types/react-dom": "19.3.0",
     "eslint": "9.28.0",
     "eslint-config-next": "15.5.31",
     "typescript": "5.8.3",
