@@ -6,7 +6,7 @@ import { DocPage } from "@/components/DocPage";
 export const metadata: Metadata = {
   title: "Guide",
   description:
-    "How Everywidth works — enter a site, start with Desktop + iPhone, add widths, scroll together, capture and share. Free, no account.",
+    "How Everywidth works — enter a site, start with Desktop + iPhone, add widths, scroll together, capture, share and revisit local history. Free, account optional.",
   alternates: { canonical: "/guide" },
 };
 
@@ -50,7 +50,7 @@ const STEPS: [string, ReactNode][] = [
       <b>visible</b> result can download as a <b>plain screenshot</b>, a{" "}
       <b>device mockup</b> (phone, laptop/browser or tablet/desktop template on
       transparent, plum or light), or both. A <b>full-page</b> result stays plain:
-      the full tall screenshot, ready to download, copy or share. Either result can open <b>✏️ Edit image</b>: text, crop, shapes and arrows, highlight, blur/redact, numbered pins and freehand, with undo/redo and zoom/pan for tall shots. <b>Save &amp; close</b> (primary button, or <kbd>⌘S</kbd>/<kbd>Ctrl+S</kbd>) keeps your edits on the capture — an <b>Edits saved ✓</b> pill and <b>Download edited</b> stay visible while editing, the preview/Copy/Share use the edited image after, reopening restores annotations, crop and undo history, and only <b>Discard edits</b> removes them (the original stays downloadable). On extension v0.3.9 or older, editor edits won&apos;t save on close until v0.3.10+ — Everywidth warns in the capture sheet and Help when it detects an old install. Mockups inside the editor are explicit-only for visible or cropped captures. <b>Share</b> makes a
+      the full tall screenshot, ready to download, copy or share. Either result can open <b>✏️ Edit image</b>: text, crop, shapes and arrows, highlight, blur/redact, numbered pins and freehand, with undo/redo and zoom/pan for tall shots. <b>Closing the editor saves your edits</b> onto the capture — the preview, <b>Download edited</b>, Copy and Share then use the edited image, reopening restores annotations, crop and undo history, and only <b>Discard edits</b> removes them (the original stays downloadable). Mockups inside the editor are explicit-only for visible or cropped captures. <b>Share</b> makes a
       short readable link (only what differs from the defaults) plus a QR code — both
       made on your device, nothing uploaded.
     </>,
@@ -80,8 +80,7 @@ const CARDS: [string, ReactNode][] = [
       <kbd>⌘K</kbd>/<kbd>Ctrl+K</kbd> palette · <kbd>⌘,</kbd>/<kbd>Ctrl+,</kbd> Settings ·{" "}
       <kbd>?</kbd> or <kbd>⌘/</kbd>/<kbd>Ctrl+/</kbd> shortcut list · <kbd>R</kbd> rotate ·{" "}
       <kbd>S</kbd> sweep · <kbd>M</kbd> preview mode · <kbd>C</kbd> share · <kbd>P</kbd>{" "}
-      capture · <kbd>⌘S</kbd>/<kbd>Ctrl+S</kbd> Save &amp; close in the capture editor ·{" "}
-      <kbd>[</kbd> <kbd>]</kbd> zoom. Modifier shortcuts work while you type and
+      capture · <kbd>[</kbd> <kbd>]</kbd> zoom. Modifier shortcuts work while you type and
       never change your text; single keys pause while typing. Shortcuts can&apos;t fire
       while focus is inside a preview frame — click back into Everywidth first.
     </>,
@@ -95,15 +94,21 @@ const CARDS: [string, ReactNode][] = [
     </>,
   ],
   [
+    "History & optional account",
+    <>
+      <Link href="/history">History</Link> keeps previews, setups and captures on this
+      device — restore a setup, re-download a capture, pause recording, or set retention
+      caps. Optional Google sign-in (when configured) can sync setups, preferences and
+      history metadata between devices; preview URLs need your explicit consent,
+      localhost/tokenised URLs are excluded by default, and capture images never sync.
+    </>,
+  ],
+  [
     "Extension, standalone",
     <>
       <span className="mono">Alt+Shift+E</span> previews the current tab at every width
       without opening Everywidth first; <span className="mono">Alt+Shift+W</span> opens the
-      side panel. Since v0.3.12 it also checks GitHub for a newer release
-      once a day (opt-out in its Settings; <b>Check for updates</b> in the
-      popup, options and capture page) and shows a <b>!</b> badge +
-      banner when one exists — installing stays manual, never
-      auto-installed. <Link href="/help#install">Install guide →</Link>
+      side panel. <Link href="/help#install">Install guide →</Link>
     </>,
   ],
 ];
@@ -114,7 +119,7 @@ export default function GuidePage() {
       current="guide"
       kicker="Guide"
       title="How Everywidth works"
-      lede="Paste a URL, see it at every width. Free, no account, nothing gated — read the short version here, or take the 30-second guided tour in the workspace."
+      lede="Paste a URL, see it at every width. Free, account optional, nothing gated — read the short version here, or take the 30-second guided tour in the workspace."
     >
       <p className="doc-tour-cta">
         <Link className="btn" href="/?tour=1">

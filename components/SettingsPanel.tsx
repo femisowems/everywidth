@@ -5,6 +5,12 @@ import { clearWorkspace, parsePersisted, serializeWorkspace } from "@/lib/persis
 import { SHORTCUTS } from "@/lib/shortcuts";
 import { toWorkspaceData, useEverywidthStore } from "@/lib/store";
 import type { ThemePref } from "@/lib/types";
+import dynamic from "next/dynamic";
+
+const AccountSettings = dynamic(
+  () => import("./AccountSettings").then((mod) => mod.AccountSettings),
+  { loading: () => <p className="sub">Loading account controls…</p> },
+);
 import { useToasts } from "./Toasts";
 
 export type SettingsView = "settings" | "shortcuts";
@@ -130,7 +136,7 @@ export function SettingsPanel({ open, view = "settings", openNonce = 0, onClose 
           ×
         </button>
       </div>
-      <p className="sub">Stored only in this browser. No account, no upload, nothing gated.</p>
+      <p className="sub">Stored in this browser by default. Account sync is optional and off until you turn it on; nothing is gated.</p>
 
       <div className="settings-grid">
         <div className="rowline">
@@ -243,6 +249,18 @@ export function SettingsPanel({ open, view = "settings", openNonce = 0, onClose 
             Reset
           </button>
         </div>
+
+        <div className="rowline">
+          <div>
+            <strong>Local history</strong>
+            <p>Previews, setups and captures recorded on this device — restore, download, pause or prune.</p>
+          </div>
+          <a className="btn ghost small" href="/history">
+            Open history
+          </a>
+        </div>
+
+        <AccountSettings />
 
         <div ref={shortcutsRef} className="settings-shortcuts">
           <strong data-shortcuts-heading tabIndex={-1}>

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: "%s · Everywidth",
   },
   description:
-    "Free responsive preview across phones, tablets, laptops and desktops. No account, nothing gated.",
+    "Free responsive preview across phones, tablets, laptops and desktops. Account optional, nothing gated.",
   applicationName: "Everywidth",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg" },
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary",
     title: "Everywidth — See your site at every width",
-    description: "Free responsive preview across every viewport width. No account, nothing gated.",
+    description: "Free responsive preview across every viewport width. Account optional, nothing gated.",
   },
   robots: { index: true, follow: true },
 };

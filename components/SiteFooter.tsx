@@ -18,10 +18,10 @@ export function SiteFooter() {
         <span className="wm">
           Every<em>width</em>
         </span>
-        <span>See your site at every width. Free · no account · nothing gated.</span>
+        <span>See your site at every width. Free · account optional · nothing gated.</span>
       </div>
       <nav className="footer-nav" aria-label="Footer">
-        {SITE_PAGES.slice(0, 4).map((page) => (
+        {SITE_PAGES.slice(0, 5).map((page) => (
           <Link
             key={page.slug}
             href={page.href}

@@ -6,7 +6,7 @@ import { DocPage } from "@/components/DocPage";
 export const metadata: Metadata = {
   title: "Privacy",
   description:
-    "Everywidth privacy: no account, no uploads, nothing gated. Your setup stays in your browser and the Unblock extension works locally.",
+    "Everywidth privacy: local by default, account optional, nothing gated. History stays in your browser; optional sync sends metadata only, never capture images.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -14,11 +14,12 @@ const SECTIONS: [string, ReactNode][] = [
   [
     "The web app",
     <>
-      Your setup — screens, URL, preferences — is stored <b>in this browser only</b> so it
+      Your setup — screens, URL, preferences — is stored <b>in this browser</b> so it
       restores on reload. Recent sites stay local too, and you can remove them one by one
-      or clear them all in ⌘K. Settings can export, import or reset everything. Nothing is
-      uploaded to Everywidth: previewed sites load directly from their own servers, exactly
-      as if you visited them, so those sites see your visit the usual way.
+      or clear them all in ⌘K. Settings can export, import or reset everything. Unless you
+      sign in and switch sync on (below), nothing is uploaded to Everywidth: previewed
+      sites load directly from their own servers, exactly as if you visited them, so those
+      sites see your visit the usual way.
     </>,
   ],
   [
@@ -48,19 +49,41 @@ const SECTIONS: [string, ReactNode][] = [
       with no UI injected there. Top-level browsing is untouched and the scope ends when
       the workspace or panel closes. The optional session badge checks cookie{" "}
       <i>presence</i> only; values are never read. Recents in the extension are opt-in and
-      local. Its only network call of its own is the update check: a daily
-      (opt-out in Settings) request to GitHub&apos;s latest-release API for
-      this repo — credentials omitted, no identifiers or tracking, result
-      cached on your machine. The full text ships in the extension zip as{" "}
+      local. The full text ships in the extension zip as{" "}
       <span className="mono">PRIVACY.md</span> — download it from{" "}
       <Link href="/help#install">Help</Link>.
     </>,
   ],
   [
+    "Local history",
+    <>
+      <Link href="/history">History</Link> records previews, setups and captures — images
+      included — in this browser&apos;s IndexedDB only. You can search and filter it,
+      restore a setup, re-download a capture, pause recording (effective immediately),
+      set retention days / size / item caps, export metadata as JSON, or clear it all.
+      Capture images in history never leave the device in v1, account or not.
+    </>,
+  ],
+  [
+    "Optional account & sync",
+    <>
+      Sign-in is optional and may not be configured on every deployment — when it
+      isn&apos;t, the account menu says setup is pending and nothing changes. When it is,
+      Google sign-in (openid/email/profile only) enables per-section sync toggles for
+      setups, preferences and history <b>metadata</b>, all off by default. Preview URLs
+      upload only with your explicit consent; localhost/private and tokenised URLs are
+      excluded unless you opt them in separately, and URLs with embedded credentials
+      never sync. Capture images never sync. You can export everything the account
+      holds or delete the account and its synced data from Settings or History;
+      deleting the account does not clear local history, and vice versa.
+    </>,
+  ],
+  [
     "What Everywidth never does",
     <>
-      No account, no analytics profile of the sites you preview, no credential forwarding,
-      and no open proxy. Login-walled and private content stays between you and that site.
+      No required account, no analytics profile of the sites you preview, no credential
+      forwarding, and no open proxy. Login-walled and private content stays between you
+      and that site.
     </>,
   ],
 ];
@@ -71,7 +94,7 @@ export default function PrivacyPage() {
       current="privacy"
       kicker="Privacy"
       title="Private by design"
-      lede="No account, no uploads, nothing gated. Everywidth runs in your browser; the extension works locally on your machine."
+      lede="Local by default, account optional, nothing gated. Everywidth runs in your browser; the extension works locally on your machine."
     >
       <div className="doc-list">
         {SECTIONS.map(([title, body]) => (

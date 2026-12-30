@@ -5,7 +5,7 @@
  * command palette and the sitemap — all reading this one list.
  */
 export interface SitePage {
-  slug: "guide" | "help" | "changelog" | "contact" | "privacy";
+  slug: "guide" | "history" | "help" | "changelog" | "contact" | "privacy";
   label: string;
   href: string;
   description: string;
@@ -17,6 +17,13 @@ export const SITE_PAGES: SitePage[] = [
     label: "Guide",
     href: "/guide",
     description: "How Everywidth works — enter a site, add widths, scroll, capture, share.",
+  },
+  {
+    slug: "history",
+    label: "History",
+    href: "/history",
+    description:
+      "Previews, setups and captures recorded locally in this browser — restore, download, pause or prune.",
   },
   {
     slug: "help",
@@ -41,6 +48,6 @@ export const SITE_PAGES: SitePage[] = [
     slug: "privacy",
     label: "Privacy",
     href: "/privacy",
-    description: "No account, no uploads, nothing gated — what stays on your device.",
+    description: "Local by default, account optional — what stays on your device and what sync sends.",
   },
 ];

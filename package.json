@@ -2,7 +2,7 @@
   "name": "everywidth",
   "version": "1.0.0",
   "private": true,
-  "description": "Everywidth \u2014 see your site at every width. Free responsive preview across phones, tablets, laptops and desktops.",
+  "description": "Everywidth — see your site at every width. Free responsive preview across phones, tablets, laptops and desktops.",
   "license": "MIT",
   "author": "Femi Sowemimo",
   "homepage": "https://everywidth.starterdev.com",
@@ -35,7 +35,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "better-auth": "^1.7.32",
     "next": "15.5.31",
+    "pg": "^8.23.1",
     "react": "19.1.2",
     "react-dom": "19.1.2",
     "zustand": "5.0.5"
@@ -43,6 +45,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "3.3.1",
     "@types/node": "22.15.30",
+    "@types/pg": "^8.23.1",
     "@types/react": "19.1.6",
     "@types/react-dom": "19.1.6",
     "eslint": "9.28.0",
