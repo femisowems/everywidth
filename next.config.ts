@@ -2,9 +2,11 @@ import type { NextConfig } from "next";
 
 /**
  * Everywidth is workspace-only: the root route is the client canvas.
- * The only server routes are the hybrid-router APIs (/api/embed-check,
- * /api/screenshot, /api/proxy); there is no database or account system,
- * and those routes store nothing.
+ * Server routes are the hybrid-router APIs (/api/embed-check,
+ * /api/screenshot, /api/proxy — store nothing) plus optional account
+ * routes (/api/auth, /api/account, /api/sync) that stay 501 until
+ * Google + Neon env vars are configured. The Google avatar host is
+ * the one external image origin, for signed-in account UI only.
  *
  * Security headers are set here so they ship with every deployment.
  * `frame-src https: http:` is deliberate — previewing arbitrary sites in
@@ -24,7 +26,7 @@ const nextConfig: NextConfig = {
               "default-src 'self'",
               "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob:",
+              "img-src 'self' data: blob: https://lh3.googleusercontent.com",
               "font-src 'self'",
               "connect-src 'self'",
               "frame-src https: http:",

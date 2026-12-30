@@ -17,6 +17,7 @@ import { CommandPalette, type PaletteAction } from "./CommandPalette";
 import { CustomViewportPanel } from "./CustomViewportPanel";
 import { DeviceLibrary } from "./DeviceLibrary";
 import { GuidedTour } from "./GuidedTour";
+import { HistoryRecorder } from "./HistoryRecorder";
 import { PresetBar } from "./PresetBar";
 import { SettingsPanel, type SettingsView } from "./SettingsPanel";
 import { ShareDialog } from "./ShareDialog";
@@ -863,7 +864,8 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       ["help", "Help — extension & blocked sites", "Install Unblock, blocked-site fixes, 10-site test list", "help extension unblock blocked install chrome", "shield"],
       ["changelog", "Changelog — what's new", "Web app and extension releases, newest first", "changelog whats new releases updates version", "link"],
       ["contact", "Contact — get in touch", "Report a bug or request a feature on GitHub", "contact bug report feature feedback github starterdev", "link"],
-      ["privacy", "Privacy — private by design", "No account, no uploads; what stays on your device", "privacy private data local uploads account", "shield"],
+      ["history", "History — previews, setups & captures", "Local-only history: restore, download, pause or prune", "history previews setups captures local restore download pause", "clock"],
+      ["privacy", "Privacy — private by design", "Local by default, account optional; what sync sends", "privacy private data local uploads account sync", "shield"],
     ];
     for (const [slug, label, description, keywords, icon] of pageActions) {
       actions.push({
@@ -914,7 +916,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
           the standalone extension is installed.
         </p>
         <div className="pill-row">
-          <span className="pill ok">Free — no account</span>
+          <span className="pill ok">Free — account optional</span>
           <span className="pill">Nothing gated</span>
           <span className="pill">Exact CSS viewports</span>
         </div>
@@ -976,6 +978,7 @@ function WorkspaceAppInner({ initialPreset, initialAdd, initialUrl, initialRoute
       </div>
 
 
+      <HistoryRecorder />
       <BlockedDialog />
       <CommandPalette
         open={paletteOpen}

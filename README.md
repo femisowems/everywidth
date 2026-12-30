@@ -11,7 +11,7 @@ Start simple — Desktop Full HD + iPhone 16 Pro side by side at exact CSS
 viewport sizes. Add devices when you need more widths.
 
 [![Free forever](https://img.shields.io/badge/Free_forever-2e7d46)](https://everywidth.starterdev.com)
-[![No sign-up](https://img.shields.io/badge/No_sign--up-6d28d9)](https://everywidth.starterdev.com)
+[![Account optional](https://img.shields.io/badge/Account_optional-6d28d9)](https://everywidth.starterdev.com)
 [![Phones to desktops](https://img.shields.io/badge/Phones_%E2%86%92_desktops-6d28d9)](https://everywidth.starterdev.com)
 [![Live preview](https://img.shields.io/badge/Live_preview-6d28d9)](https://everywidth.starterdev.com)
 [![Chrome extension](https://img.shields.io/badge/Chrome_extension-171225)](https://github.com/femisowems/everywidth/releases/tag/v0.3.12)
@@ -19,6 +19,7 @@ viewport sizes. Add devices when you need more widths.
 
 **[Open the live workspace →](https://everywidth.starterdev.com)** ·
 [Guide](https://everywidth.starterdev.com/guide) ·
+[History](https://everywidth.starterdev.com/history) ·
 [Help](https://everywidth.starterdev.com/help) ·
 [Changelog](https://everywidth.starterdev.com/changelog) ·
 [Contact](https://everywidth.starterdev.com/contact) ·
@@ -40,7 +41,7 @@ Responsive checks usually mean dragging a browser corner, opening
 DevTools device mode one size at a time, or paying for a preview
 tool. Everywidth puts the same live page at phone, tablet, laptop
 and desktop widths **side by side**, at exact CSS viewport sizes —
-free, with no account and nothing gated.
+free, with an optional account and nothing gated.
 
 Everywidth starts calm: exactly two frames, **Desktop Full HD +
 iPhone 16 Pro**. Paste a URL, watch it reflow, then add devices from
@@ -55,8 +56,10 @@ more widths. Find the exact pixel where it breaks.
 | **Live preview** | Real, interactive pages in every frame — not screenshots of your site. Demo and same-origin pages work instantly; blocked sites load live with the extension (below). |
 | **Scroll together** | In the extension side panel and workspace, scrolling the preview scrolls the real tab — and scrolling the real tab scrolls the preview — proportionally, by percent of page height. Wheel, touch and keyboard all count. |
 | **Sync scroll** | In Preview at every width, scrolling one frame mirrors the others proportionally — demo/same-origin directly, cross-origin through Everywidth — Preview & Unblock v0.3.7+ (quiet, no prompt). Without it, cross-origin frames scroll independently and the canvas says so. |
-| **Screenshots** | Press Capture on a device for visible or full-page (auto-scroll + stitch) with size, format and method shown first — or capture the canvas or a contact sheet. PNG, JPG, WebP or PDF, labelled with device, viewport and URL; download, copy or share the result. Visible captures offer a plain screenshot, a device mockup (phone / laptop-browser / tablet-desktop templates, transparent/plum/light), or both; full-page captures stay plain — just the tall screenshot. Every result can open the **capture editor**: text, crop, shapes/arrows, highlight, blur/redact, numbered pins, freehand, undo/redo, zoom/pan tall shots, edited PNG/JPG/PDF/copy/share (original kept); **Save & close** (primary button, or `⌘S`/`Ctrl+S`) keeps edits on the capture — an **Edits saved ✓** pill and **Download edited** stay visible while editing, preview/Copy/Share use them after, reopening restores them, only Discard edits removes them; mockups explicit-only for visible/cropped. |
+| **Screenshots** | Press Capture on a device for visible or full-page (auto-scroll + stitch) with size, format and method shown first — or capture the canvas or a contact sheet. PNG, JPG, WebP or PDF, labelled with device, viewport and URL; download, copy or share the result. Visible captures offer a plain screenshot, a device mockup (phone / laptop-browser / tablet-desktop templates, transparent/plum/light), or both; full-page captures stay plain — just the tall screenshot. Every result can open the **capture editor**: text, crop, shapes/arrows, highlight, blur/redact, numbered pins, freehand, undo/redo, zoom/pan tall shots, edited PNG/JPG/PDF/copy/share (original kept); **closing the editor saves edits** onto the capture — preview, Download edited, Copy and Share use them, reopening restores them, only Discard edits removes them; mockups explicit-only for visible/cropped. |
 | **Share setup** | A short readable link — `?u=google.com&p=start` — plus a scannable QR code, both made on your device. Nothing is uploaded, no shortener sees your URL, and the link cannot expire. Old long `#s=…` links still restore. |
+| **Local history** | Previews, setups and captures (images included) recorded in this browser's IndexedDB — search/filter, restore a setup, re-download a capture, pause recording instantly, retention days/size/item caps, metadata JSON export. Local only; see `/history`. |
+| **Optional account & sync** | Google sign-in (Better Auth + Neon Postgres) when the deployment configures it — otherwise the UI says setup pending and nothing changes. Sync is opt-in per section (setups / preferences / history metadata), preview URLs need explicit consent, localhost/tokenised URLs are excluded by default, and **capture images never sync**. Setup: `docs/ACCOUNTS.md`. |
 | **Honest by design** | Exact CSS sizes, labelled limits, no fake previews. If a site refuses to embed, Everywidth says why instead of showing a blank frame. |
 
 ## Quick start (web)
@@ -66,7 +69,7 @@ more widths. Find the exact pixel where it breaks.
 3. Start with desktop + phone, add devices from the library, sweep the
    breakpoints, capture what you find.
 
-No install, no sign-up. That is the whole flow.
+No install, no sign-up required. That is the whole flow.
 
 ## Chrome extension — preview any tab, unblock blocked sites
 
@@ -103,15 +106,6 @@ Everywidth tab needed:
 - **Silent device capture in Everywidth**: with v0.3.7+, Capture uses
   the extension and crops to the device — no “Allow this site to see
   this tab?” screen-share prompt. Full page auto-scrolls and stitches.
-- **Update checker (v0.3.12)**: an unpacked install can't update
-  itself, so the extension checks GitHub's latest release once a day
-  (`chrome.alarms` + throttled install/startup check, ETag-cached,
-  rate-limit backoff, opt-out in Settings) and on demand via
-  **Check for updates** (popup, options, capture page). A newer
-  release shows a **!** toolbar badge and a popup/capture banner with
-  direct release + zip links, **Dismiss this version** and
-  **Remind me in 7 days**. Installing stays manual (replace the
-  folder, reload) — never auto-installed.
 
 ### Install (desktop Chrome / Edge / Brave)
 
@@ -122,32 +116,24 @@ Everywidth tab needed:
    **Load unpacked**, and pick the unzipped folder.
 3. Click the Everywidth toolbar icon on any page. Done.
 
-Updating: from v0.3.12 the extension tells you when a newer release
-exists (**!** badge + banner, or tap **Check for updates**). Download
-the zip from the banner, replace the permanent folder's contents
-(keep the same folder) and reload the extension at
-`chrome://extensions` — settings survive, and v0.3.6+ re-injects into
-already-open Everywidth tabs (reload the tab too if it still reports
-the old version). Not available in mobile Chrome/Safari.
-
-> **Editor edits and old installs:** capture-editor edits only save
-> on close from **v0.3.10+** — on v0.3.9 and older, closing the
-> extension capture editor drops annotations from the preview and
-> download (the capture page shows a plain "Download original /
-> Close editor"). **v0.3.11** added the explicit primary **Save &
-> close** button (`⌘S`/`Ctrl+S`), an **Edits saved ✓** pill and
-> **Download edited** while editing. The web app warns in the capture
-> sheet, Help and the guided-tour extension check whenever it detects
-> an install older than v0.3.12, and the extension capture page shows
-> its version prominently at the top.
+Updating: replace the folder contents and reload the extension —
+settings survive, and v0.3.6+ re-injects into already-open Everywidth
+tabs (reload the tab too if it still reports the old version). Not available in mobile Chrome/Safari.
+From **v0.3.12** the extension checks for updates itself (**Check for
+updates** in popup/capture/Settings, at most one daily check on open,
+opt-out in Settings): a newer release shows a banner + ↑ toolbar badge
+with Get update / Remind me later / Dismiss — **manual install only,
+never auto-installed**.
 
 ## Privacy
 
-- No analytics, no accounts, no remote code. The extension's only
-  network call of its own is the update check: a daily (opt-out in
-  Settings) GET to GitHub's latest-release API for this repo —
-  credentials omitted, no identifiers or tracking, ETag-cached.
-  Everything else is the pages you preview.
+- No analytics and no required account. Local history stays in your
+  browser; optional Google sign-in syncs only what you switch on
+  (metadata only — never capture images, preview URLs only with
+  explicit consent). Otherwise the only requests are
+  the pages you preview — plus the extension's update check (GitHub
+  latest-release version, at most daily, credentials omitted, no tab
+  data, opt-out in Settings; manual install only).
 - Frames are viewport sizes **inside your Chrome profile**, not an
   isolated device — a framed site may see your existing session.
   Cookie-free frames and Incognito preview are there for clean
@@ -158,8 +144,9 @@ the old version). Not available in mobile Chrome/Safari.
   `privacy` stay optional and click-requested.
   Scroll together reports scroll position as a percent and reads
   no page content.
-- Recent URLs are stored only if you opt in. Nothing is synced
-  anywhere.
+- Recent URLs in the extension are stored only if you opt in.
+  Web-app history is local by default and syncs nothing unless you
+  sign in and enable it.
 
 ## Honest limits
 
@@ -189,7 +176,11 @@ the old version). Not available in mobile Chrome/Safari.
 - **Web app** — Next.js + React + TypeScript, deployed on Vercel.
   Frames are exact-viewport iframes, scaled to fit; a preview-mode
   router chooses live iframe, extension unblock, screenshot or
-  guided capture per site.
+  guided capture per site. Local history is IndexedDB
+  (`lib/history.ts`); optional accounts are Better Auth + Neon
+  Postgres behind env gating (`lib/server/auth.ts`,
+  `docs/ACCOUNTS.md`), with sync sanitization shared client/server
+  in `lib/sync.ts`.
 - **Extension** — Manifest V3, no build step, system fonts, no
   remote code. A background service worker holds session-scoped
   `declarativeNetRequest` unblock rules per open surface, relays

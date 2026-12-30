@@ -4,9 +4,10 @@ import { SITE_PAGES } from "@/lib/pages";
 import { PALETTE_GROUP_ORDER } from "@/lib/palette";
 
 describe("site pages", () => {
-  it("lists Guide, Help, Changelog, Contact and Privacy once each", () => {
+  it("lists Guide, History, Help, Changelog, Contact and Privacy once each", () => {
     expect(SITE_PAGES.map((page) => page.href)).toEqual([
       "/guide",
+      "/history",
       "/help",
       "/changelog",
       "/contact",
@@ -19,6 +20,7 @@ describe("site pages", () => {
     expect(urls).toEqual([
       "https://everywidth.starterdev.com/",
       "https://everywidth.starterdev.com/guide",
+      "https://everywidth.starterdev.com/history",
       "https://everywidth.starterdev.com/help",
       "https://everywidth.starterdev.com/changelog",
       "https://everywidth.starterdev.com/contact",

@@ -6,7 +6,7 @@ import type { WorkspaceData } from "./types";
  * Local persistence: schema-versioned localStorage with migration.
  *
  * The visitor's setup and preferences live
- * only in their browser. Nothing is uploaded and there is no account.
+ * only in their browser. Nothing is uploaded unless optional account sync is configured and switched on (lib/sync.ts).
  * Schema v1 stored the workspace data flat; v2 wraps it with a version
  * stamp; v3 adds framesCustomized so stale default layouts (the old
  * 8-frame "launch" set) migrate to the calm start-simple default.

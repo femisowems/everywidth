@@ -33,9 +33,6 @@ import {
   deviceCaptureFilename,
   downloadBlob,
   estimateCaptureOutput,
-  extensionUpdateAdvice,
-  extensionUpdateMessage,
-  EXTENSION_RELEASE_URL,
   filenameForFormat,
   frameFilename,
   fullPageFilename,
@@ -70,6 +67,7 @@ import {
 } from "@/lib/mockup";
 import { computePopoverPosition } from "@/lib/popover";
 import { effectiveRouterMode } from "@/lib/router";
+import { makeThumbnailBlob, recordCapture } from "@/lib/history";
 import { useEverywidthStore } from "@/lib/store";
 import type { Frame } from "@/lib/types";
 import { previewLabel } from "@/lib/url";
@@ -324,6 +322,30 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
         if (cancelRef.current.cancelled) throw new CaptureCancelledError();
         resultRef.current?.items.forEach((item) => URL.revokeObjectURL(item.url));
         setResult({ ...produced, retake });
+        // Local history: each result item's PNG blob + a thumbnail go
+        // to IndexedDB on this device only. recordCapture re-checks
+        // the pause flag, so a paused history records nothing.
+        {
+          const store = useEverywidthStore.getState();
+          for (const item of produced.items) {
+            void makeThumbnailBlob(item.canvas).then((thumbnail) =>
+              recordCapture({
+                blob: item.blob,
+                thumbnail,
+                filename: item.filename,
+                captureKind: item.metadata.kind,
+                device: item.metadata.device,
+                viewport: item.metadata.viewport,
+                image: item.metadata.image,
+                method: item.metadata.method,
+                labelled: item.metadata.labelled,
+                notes: item.metadata.notes,
+                url: store.mode === "url" && store.url ? store.url : undefined,
+                mode: store.mode,
+              }),
+            );
+          }
+        }
         setStatus(
           `Capture ready: ${produced.items.map((item) => item.filename).join(", ")}`,
         );
@@ -672,7 +694,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
     (input) => {
       if (method() === "tab") {
         toast(
-          "Update Everywidth — Preview & Unblock to v0.3.12 for silent capture and the ✏️ Edit image editor (editor edits won't save on close until v0.3.10+; v0.3.12 includes Save & close + the update checker), or use a device Capture button and explicitly choose Chrome tab capture there.",
+          "Update Everywidth — Preview & Unblock to v0.3.12 for silent capture and the ✏️ Edit image editor, or use a device Capture button and explicitly choose Chrome tab capture there.",
         );
         return;
       }
@@ -995,8 +1017,8 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
       // capture choice) is the only way forward.
       toast(
         store.extensionDetected
-          ? `Update Everywidth extension (detected v${store.extensionVersion || "old"}) to v0.3.12 for silent capture and the ✏️ Edit image editor — editor edits won't save on close until v0.3.10+, and v0.3.12 includes Save & close + the update checker — or explicitly choose Chrome tab capture in the sheet.`
-          : "Get Everywidth — Preview & Unblock v0.3.12 for silent capture and the ✏️ Edit image editor with Save & close — or explicitly choose Chrome tab capture in the sheet.",
+          ? `Update Everywidth extension (detected v${store.extensionVersion || "old"}) to v0.3.12 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.`
+          : "Get Everywidth — Preview & Unblock v0.3.12 for silent capture and the ✏️ Edit image editor — or explicitly choose Chrome tab capture in the sheet.",
       );
       return;
     }
@@ -1472,7 +1494,7 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
           event.preventDefault();
           // While the editor is open, Escape/backdrop close the
           // editor first — closing SAVES its edits onto the capture
-          // result (v0.3.10), it never discards them.
+          // result (v0.3.11), it never discards them.
           if (dialogRef.current?.querySelector(".capture-editor")) {
             window.dispatchEvent(new Event("ew-capture-editor-back"));
           } else {
@@ -1768,12 +1790,12 @@ function DeviceCaptureSheet({
         };
       case "extension-update":
         return {
-          line: <><b>Update Everywidth extension</b>{extensionVersion ? <> (detected v{extensionVersion})</> : null} — v0.3.12 captures silently (no screen-share prompt) and its capture page has the ✏️ Edit image editor (annotate, crop, blur/redact) with explicit Save & close and an update checker. Editor edits won&apos;t save on close until v0.3.10+ — older installs lose edits from the preview when the editor closes. Reload the extension, then this tab if it was already open.</>,
+          line: <><b>Update Everywidth extension</b>{extensionVersion ? <> (detected v{extensionVersion})</> : null} — v0.3.12 captures silently (no screen-share prompt) and its capture page has the ✏️ Edit image editor (annotate, crop, blur/redact) — closing the editor saves your edits onto the capture. Older installs lose edits from the preview when the editor closes. Reload the extension, then this tab if it was already open.</>,
           why: <>Older versions unblock sites but cannot capture devices. Chrome also leaves the old copy running in tabs that were open during an update, so this tab can still report the old version until it reloads. Everywidth will not fall back to Chrome tab sharing unless you explicitly choose it below.</>,
         };
       case "extension-absent":
         return {
-          line: <><b>Get Everywidth — Preview &amp; Unblock v0.3.12</b> — silent capture, no screen-share prompt, editor with Save &amp; close and an update checker.</>,
+          line: <><b>Get Everywidth — Preview &amp; Unblock v0.3.12</b> — silent capture, no screen-share prompt.</>,
           why: <>A web page cannot screenshot a cross-origin frame silently. The extension can, locally, and crops to this device before anything returns to the page. Everywidth will not use Chrome tab sharing unless you explicitly choose it below.</>,
         };
       case "extension-full":
@@ -1796,17 +1818,6 @@ function DeviceCaptureSheet({
         };
     }
   })();
-
-  /* Detected-but-old extension (v0.3.11/v0.3.12 guidance): silent capture
-     works from v0.3.5, but editor edits only save on close from
-     v0.3.10 — a v0.3.9 install must hear that here, before it
-     annotates on the extension capture page and loses the marks. */
-  const updateAdvice = extensionDetected
-    ? extensionUpdateAdvice(extensionVersion)
-    : "current";
-  const updateMessage = extensionDetected
-    ? extensionUpdateMessage(extensionVersion)
-    : null;
 
   const visibleHint = plan.note === "screenshot" ? "Placeholder — not the live site" : "What you see now";
   const fullHint = methodKind === "render" || methodKind === "extension" ? "Auto-scroll + stitch" : "Guided scroll + stitch";
@@ -1887,25 +1898,6 @@ function DeviceCaptureSheet({
       >
         {note.line}
       </p>
-      {updateMessage && (
-        <div
-          className={`dc-update-warning${
-            updateAdvice === "edits-wont-save" ? " is-strong" : ""
-          }`}
-          role="alert"
-        >
-          <p>
-            <b>⚠ {updateMessage}</b>
-          </p>
-          <p className="dc-update-links">
-            <a href="/help#install">Update extension in Help</a>
-            {" · "}
-            <a href={EXTENSION_RELEASE_URL} target="_blank" rel="noreferrer">
-              GitHub Release v0.3.12 ↗
-            </a>
-          </p>
-        </div>
-      )}
       {note.why && (
         <details className="dc-why">
           <summary>Why permission?</summary>
@@ -2077,7 +2069,7 @@ function CapturePreview({
   onRetake: () => void;
 }) {
   const { toast, confirm } = useToasts();
-  /* Editor docs (v0.3.10): closing the editor saves annotations +
+  /* Editor docs (v0.3.11): closing the editor saves annotations +
      crop onto this capture. The doc is vector JSON bound to the
      capture identity (autosaved to sessionStorage, never a rendered
      image — tall captures stay quota-safe); the composite preview
@@ -2659,7 +2651,7 @@ function CapturePreview({
                     type="button"
                     className="btn small"
                     disabled={busyAction !== null}
-                    title="Annotate, crop, blur or redact locally — Save & close (⌘S / Ctrl+S) keeps edits on this capture; the original stays downloadable"
+                    title="Annotate, crop, blur or redact locally — closing the editor saves your edits onto this capture; the original stays downloadable"
                     onClick={() => setEditing(i)}
                   >
                     {hasEdits(i) ? "✏️ Edit image (edits saved)" : "✏️ Edit image"}

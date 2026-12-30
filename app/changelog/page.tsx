@@ -11,39 +11,46 @@ export const metadata: Metadata = {
 
 const ENTRIES: [string, string, ReactNode][] = [
   [
-    "Dec 29, 2026 · Extension v0.3.12",
-    "Update checker — never silently stale again",
+    "Unreleased · Web app",
+    "Local history + optional Google account",
     <>
-      An unpacked install can&apos;t update itself, so the extension now
-      checks GitHub&apos;s latest release once a day (a{" "}
-      <span className="mono">chrome.alarms</span> timer plus a throttled
-      install/startup check; ETag-cached, rate-limit backoff,
-      offline-silent, no identifiers or tracking, opt-out in Settings) —
-      and on demand via <b>Check for updates</b> in the popup, options
-      and capture page. A newer release puts a <b>!</b> badge on the
-      toolbar icon and a banner in the popup and capture page with the
-      version, direct release + zip links, <b>Dismiss this version</b>{" "}
-      and <b>Remind me in 7 days</b>. Installing stays manual — download
-      the zip, replace your permanent folder&apos;s contents, reload at{" "}
-      <span className="mono">chrome://extensions</span> — nothing
-      auto-installs. Save &amp; close from v0.3.11 is unchanged.
+      <b>History</b> records previews, setups and captures on this device only —
+      search, restore, re-download, pause recording instantly, or set retention
+      caps. Optional Google sign-in can sync setups, preferences and history
+      metadata between devices when a deployment configures it (until then the
+      account menu says setup is pending and nothing is gated). Preview URLs
+      need explicit consent, localhost/tokenised URLs are excluded by default,
+      and capture images never sync.
+    </>,
+  ],
+  [
+    "Dec 29, 2026 · Web app + Extension v0.3.12",
+    "Update checker — banner/badge, manual install",
+    <>
+      The extension can now tell you when a newer release exists:{" "}
+      <b>Check for updates</b> in the popup, capture page and Settings,
+      plus at most one daily check when the popup/capture page opens
+      (opt-out in Settings). A newer version shows a banner and an{" "}
+      <b>↑ toolbar badge</b> with <b>Get update</b>,{" "}
+      <b>Remind me later</b> (7 days) and <b>Dismiss</b> — and
+      installing stays manual: download the zip, replace the folder,
+      reload. Never auto-installed. The check asks GitHub only for the
+      latest version number (credentials omitted, no tab data). The Help
+      popup mockup mirrors the banner.
     </>,
   ],
   [
     "Dec 29, 2026 · Web app + Extension v0.3.11",
-    "Save & close you can see",
+    "Save & close you can actually see",
     <>
-      The capture editor now has an explicit primary{" "}
-      <b>Save &amp; close</b> button in its header — and in the
-      extension capture top bar while editing — instead of a plain
-      ghost Close. <b>⌘S / Ctrl+S</b> saves &amp; closes too (never
-      the browser Save dialog, even mid-label), an{" "}
-      <b>Edits saved ✓</b> pill sits by the title while you edit, and{" "}
-      <b>Download edited</b> is right there in the header; the
-      extension top download flips to Download edited as soon as an
-      annotation exists. Still on v0.3.9 or older? Editor edits
-      won&apos;t save on close until v0.3.10+ — the capture sheet,
-      Help and the tour check now warn you and link the update.
+      Closing the capture editor already saved your edits, but nothing
+      said so obviously. The editor now has a primary{" "}
+      <b>Save &amp; close</b> button, a visible <b>✓ Edits saved</b>{" "}
+      pill while you edit, <b>Download edited</b> in the header too,
+      and <b>⌘S / Ctrl+S</b> saves and closes. The tour and Help also
+      warn if your extension is older than v0.3.11 — on pre-v0.3.10
+      installs, editor edits don&apos;t save on close, so update
+      (replace the permanent folder, reload the extension).
     </>,
   ],
   [
