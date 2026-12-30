@@ -16,6 +16,7 @@ const JUMPS: [string, string][] = [
   ["#standalone-extension", "Standalone features"],
   ["#blocked-fixes", "Blocked sites"],
   ["#other-preview-tools", "Other preview tools"],
+  ["#history-account", "History & account"],
   ["#keyboard", "Keyboard"],
 ];
 
@@ -44,6 +45,20 @@ export default function HelpPage() {
       <div className="help-body">
         <UnblockHelp />
         <BlockedSites />
+        <section id="history-account" aria-labelledby="history-account-title">
+          <h2 id="history-account-title">History &amp; optional account</h2>
+          <p>
+            <Link href="/history">History</Link> records previews, setups and captures
+            locally in your browser — search, restore, download, delete, pause recording
+            or set retention caps there. If the account menu says sign-in setup is
+            pending, Google sign-in simply isn&apos;t configured on this deployment yet;
+            nothing is gated either way. When sign-in is available, sync is opt-in per
+            section (setups / preferences / history metadata), preview URLs need explicit
+            consent, localhost and tokenised URLs are excluded by default, and capture
+            images never sync. Export or delete your account data from Settings or
+            History.
+          </p>
+        </section>
         <section id="keyboard" aria-labelledby="keyboard-title">
           <h2 id="keyboard-title">Keyboard shortcuts</h2>
           <p>
@@ -52,11 +67,7 @@ export default function HelpPage() {
             <kbd>⌘/</kbd> / <kbd>Ctrl+/</kbd> shows the full shortcut list. Those three
             work while you type (including in the URL bar) and never change your text;
             single-key shortcuts like <kbd>R</kbd> rotate and <kbd>P</kbd> capture pause
-            while typing. Inside the capture editor, <kbd>⌘S</kbd> /{" "}
-            <kbd>Ctrl+S</kbd> is <b>Save &amp; close</b> — it keeps your edits
-            on the capture (watch for the Edits saved ✓ pill) and never opens
-            the browser Save dialog, even while typing a label. Pressing a
-            dialog shortcut again closes it, and{" "}
+            while typing. Pressing a dialog shortcut again closes it, and{" "}
             <kbd>Esc</kbd> always closes.
           </p>
           <p>

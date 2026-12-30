@@ -862,18 +862,6 @@ body:has(.device-capture) .toast-region { visibility: hidden; }
   background: var(--red-soft); border: 1px solid var(--red); border-radius: 11px;
   padding: 10px 12px; font-size: 0.88rem; line-height: 1.5; overflow-wrap: anywhere;
 }
-/* Detected extension older than v0.3.12 (esp. pre-v0.3.10, where
-   editor edits won't save on close): unmissable, with update links. */
-.dc-update-warning {
-  background: var(--amber-soft); border: 1px solid var(--amber);
-  border-radius: 11px; padding: 10px 12px; font-size: 0.88rem;
-  line-height: 1.5; overflow-wrap: anywhere; display: grid; gap: 6px;
-}
-.dc-update-warning.is-strong {
-  background: var(--red-soft); border-color: var(--red);
-}
-.dc-update-warning p { margin: 0; }
-.dc-update-links a { font-weight: 800; }
 .dc-error b { color: var(--red); }
 .dc-est {
   margin: 0; align-self: end; padding-bottom: 10px; color: var(--muted);
@@ -1301,44 +1289,26 @@ dialog.app-dialog.capture-dialog:has(.capture-editor) {
   width: min(1180px, calc(100% - 24px));
 }
 .capture-editor { display: grid; gap: 10px; min-width: 0; }
-/* Sticky editor header (v0.3.11): Save & close, the Edits saved ✓
-   pill and Download edited stay visible while scrolling a tall
-   capture's editor — they used to sit at the very top/bottom. */
-.editor-head {
-  position: sticky; top: 0; z-index: 6;
-  background: var(--surface); padding: 8px 0 10px;
-  border-bottom: 1px solid var(--line);
+.editor-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
+.editor-head-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  justify-content: flex-end; min-width: 0;
 }
-.editor-title-block { min-width: 0; flex: 1 1 260px; }
-.editor-head h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.editor-head-actions .btn { min-height: 48px; }
 .editor-saved-pill {
-  display: inline-flex; align-items: center; min-height: 28px;
-  padding: 2px 11px; border-radius: 999px; font-size: 0.82rem;
-  font-weight: 800; color: var(--muted);
-  border: 1px solid var(--line); background: var(--canvas);
+  display: inline-flex; align-items: center; min-height: 40px;
+  padding: 6px 12px; border-radius: 999px; font-weight: 700;
+  font-size: 0.88rem; color: var(--green, #067647);
+  background: var(--green-soft, #e6f4ea); border: 1px solid currentColor;
   white-space: nowrap;
 }
-.editor-saved-pill.is-saved {
-  color: var(--green); border-color: var(--green);
-  background: var(--green-soft);
-}
-.editor-head-actions {
-  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
-  margin-left: auto;
-}
-.editor-head-actions .btn { min-height: 48px; white-space: nowrap; }
-.editor-save-close { font-size: 1rem; padding: 10px 22px; }
-.editor-shortcut-hint { white-space: nowrap; }
-.editor-shortcut-hint kbd, .editor-sub kbd {
-  background: var(--canvas); border: 1px solid var(--line);
-  border-bottom-width: 2px; border-radius: 5px; padding: 0 5px;
-  font-family: ui-monospace, Menlo, monospace; font-size: 0.82em;
-}
+.editor-save-close { font-size: 1rem; padding: 10px 20px; }
+.editor-save-hint { color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
 @media (max-width: 560px) {
-  .editor-head-actions { margin-left: 0; width: 100%; }
+  .editor-head-actions { justify-content: flex-start; width: 100%; }
   .editor-head-actions .btn { flex: 1 1 140px; }
+  .editor-save-hint { flex-basis: 100%; }
 }
-.editor-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; overflow-wrap: anywhere; }
 .editor-toolbar {
   display: flex; flex-wrap: wrap; gap: 6px;
 }
@@ -1618,9 +1588,84 @@ dialog.app-dialog.capture-dialog:has(.capture-editor) {
   color: var(--green); border-color: var(--green); background: var(--green-soft);
   font-weight: 700;
 }
-.tour-extension-status.is-update {
-  border-color: var(--amber); background: var(--amber-soft); color: var(--ink);
+.tour-extension-status.is-warn {
+  color: var(--amber, #b54708); background: var(--amber-soft, #fffaeb);
+  border: 1px solid currentColor; border-radius: 12px; padding: 10px 12px;
+  font-weight: 600;
 }
-.tour-extension-status.is-update a { font-weight: 800; }
 .tour-extension-without { margin: 0; color: var(--muted); font-size: 0.92rem; overflow-wrap: anywhere; }
 .tour-extension-without b { color: var(--ink); }
+
+/* ---------- local history + optional account ---------- */
+.account-menu { position: relative; display: inline-flex; }
+.account-button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font-weight: 700; font-size: 0.92rem;
+  max-width: min(220px, 60vw);
+}
+.account-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-button:hover { border-color: var(--violet); }
+.account-pop {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+  width: min(320px, calc(100vw - 24px)); display: grid; gap: 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow); padding: 14px;
+}
+.account-pop p { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.account-pop a { font-weight: 700; }
+.account-avatar { border-radius: 50%; object-fit: cover; flex: none; }
+.account-avatar.small { width: 24px; height: 24px; }
+.account-avatar-fallback {
+  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--violet-soft); color: var(--violet); font-weight: 800;
+}
+.account-box { display: grid; gap: 12px; min-width: 0; }
+.account-box > p { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 62ch; }
+.account-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.account-head > div { flex: 1 1 auto; min-width: 0; }
+.account-head p { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.account-toggles { gap: 10px; }
+.account-consent {
+  display: flex; gap: 10px; align-items: flex-start; cursor: pointer;
+  font-size: 0.92rem; color: var(--muted); max-width: 68ch;
+}
+.account-consent input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--violet); }
+.account-consent strong { color: var(--ink); }
+.account-note { margin: 0; color: var(--muted); font-size: 0.88rem; max-width: 68ch; }
+.account-danger { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; }
+.account-danger p { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 62ch; }
+
+.history-page { display: grid; gap: 22px; min-width: 0; }
+.history-page h2 { margin: 0 0 12px; font-size: 1.25rem; }
+.history-controls h2 { margin-bottom: 4px; }
+.history-retention {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+}
+.history-retention label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.history-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.history-filter input[type="search"] { flex: 1 1 min(320px, 100%); }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.history-item {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 14px;
+}
+.history-thumb {
+  width: 96px; height: 72px; object-fit: cover; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--canvas); flex: none;
+}
+.history-kind {
+  flex: none; min-width: 72px; text-align: center; padding: 8px 10px;
+  border-radius: 999px; background: var(--violet-soft); color: var(--violet);
+  font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.history-main { flex: 1 1 260px; min-width: 0; }
+.history-main strong { overflow-wrap: anywhere; }
+.history-main p { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+.history-url { font-size: 0.8rem; }
+.history-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+@media (max-width: 640px) {
+  .history-actions { margin-left: 0; }
+  .history-thumb { width: 72px; height: 56px; }
+  .account-pop { right: auto; left: 0; }
+}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountMenu } from "./AccountMenu";
 
 /**
  * Site header: brand plus Guide / Help. Everything else lives in
@@ -27,9 +28,13 @@ export function TopBar() {
           <Link href="/guide" aria-current={pathname === "/guide" ? "page" : undefined}>
             Guide
           </Link>
+          <Link href="/history" aria-current={pathname === "/history" ? "page" : undefined}>
+            History
+          </Link>
           <Link href="/help" aria-current={pathname === "/help" ? "page" : undefined}>
             Help
           </Link>
+          <AccountMenu />
         </nav>
       </div>
     </header>

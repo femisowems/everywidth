@@ -8,48 +8,49 @@ All notable changes to Everywidth are documented here. The format follows
 
 ### Added
 
-- **Extension update checker + extension v0.3.12**: an unpacked
-  install can't update itself, so the extension now checks GitHub's
-  latest-release API for femisowems/everywidth once a day
-  (`chrome.alarms`, plus a throttled install/startup check; ETag-cached,
-  403/429 backoff, offline-silent, no identifiers/tracking, opt-out in
-  Settings) and also on demand via **Check for updates** in the popup,
-  options and capture page. A newer release sets a **!** toolbar badge
-  and a popup/capture banner with the version, direct release + zip
-  links, **Dismiss this version** and **Remind me in 7 days** (7-day
-  snooze per version). Installing stays manual — download the zip,
-  replace the permanent folder's contents, reload at
-  `chrome://extensions` — and is never claimed to auto-install.
-  Editor Save & close from v0.3.11 is unchanged; the web app now
-  distinguishes a detected v0.3.11 (Save & close works, no checker)
-  from older installs. New permission: `alarms` only (the existing
-  `<all_urls>` host access already covers `api.github.com`).
+- **Local history + optional Google account**: `/history` records
+  previews, setups (debounced, deduped) and captures (image +
+  thumbnail) in this browser's IndexedDB only — search/filter by
+  type, restore a setup/preview, download a capture, delete, clear
+  all (confirmed), pause recording (immediate), retention days /
+  max MB / max items pruning, storage-quota estimate and metadata
+  JSON export. Linked from the header, footer, Settings and ⌘K.
+  Optional Google sign-in via Better Auth + Neon Postgres is
+  env-gated: unconfigured deployments say setup is pending and
+  `/api/auth/*` answers 501 with the core tool untouched. Sync is
+  opt-in per section (setups / preferences / history metadata),
+  preview URLs need explicit consent, localhost/private and
+  tokenised URLs are excluded by default, capture images never
+  sync, first sign-in prompts merge/keep-account/keep-local, and
+  account export/delete are built in. Provider comparison and
+  exact setup steps: `docs/ACCOUNTS.md`; schema:
+  `db/migrations/001_accounts_sync.sql`.
 
-### Changed
+- **Update checker + extension v0.3.12**: popup/capture/Settings
+  **Check for updates**, at most one daily GitHub latest-release
+  check on popup/capture open (opt-out in Settings), newer-version
+  **banner + ↑ toolbar badge** with Get update / Remind me later
+  (7 days) / Dismiss (per version) — **manual install only, never
+  auto-installed**; credentials omitted, no tab data, no new
+  permission. Help's popup mockup mirrors the banner/badge. Web
+  update guidance now targets v0.3.12 (v0.3.11 installs get the
+  update-checker note; pre-v0.3.10 still warned edits won't save).
 
-- **Save & close you can see + extension v0.3.11**: the capture
-  editor (web results and the extension capture page) now has an
-  explicit primary **Save & close** button in its sticky header —
-  and, on the extension capture page, in the capture top bar while
-  the editor is open — instead of a plain ghost "Close editor".
-  **⌘S / Ctrl+S** saves & closes (never the browser Save dialog,
-  works while typing a label, and the label is committed into the
-  saved doc). A visible **Edits saved ✓** pill sits by the editor
-  title while editing (Autosave on → Saving edits… → Edits saved ✓),
-  and **Download edited** is in the header while editing — the
-  extension top-bar download flips from Download original to
-  Download edited the moment an annotation exists, and top-bar
-  Download/Copy/Share flush the autosave first so the last mark is
-  never missed. Autosave persistence, confirmed Discard edits and
-  full-page-plain-by-default are unchanged; the hidden edited
-  preview no longer re-flattens on every autosave while editing.
-- **Old-extension warning (detected < v0.3.11)**: a v0.3.9 install
-  still captures silently, but its editor edits **won't save on
-  close until v0.3.10+** — the web capture sheet, Help and the
-  guided-tour extension check now say so plainly (detected version
-  named, v0.3.10 distinguished from pre-v0.3.10) with Update links
-  to Help and the GitHub Release. The extension capture page header
-  shows its installed version as a prominent pill.
+### Added
+
+- **Explicit Save & close in the capture editor + extension
+  v0.3.11**: closing already saved edits (v0.3.10), but nothing in
+  the editor said so obviously. The editor header now has a primary
+  **Save & close** button, a visible **✓ Edits saved** pill while
+  editing (Saving edits… / Edits save automatically before the first
+  edit), **Download edited** in the header as well as the export
+  bar, and a **⌘S / Ctrl+S saves & closes** hint — the shortcut
+  saves and closes with `preventDefault`, including while typing.
+  Discard edits (confirmed) and persistence are unchanged. The
+  guided tour's extension check and Help now warn detected
+  extensions older than v0.3.11 to update, and say plainly that on
+  pre-v0.3.10 installs (e.g. v0.3.9) capture-editor edits won't
+  save when the editor closes.
 
 ### Added
 
