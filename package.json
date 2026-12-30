@@ -43,7 +43,7 @@
     "zustand": "5.0.5"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "3.3.1",
+    "@eslint/eslintrc": "3.3.7",
     "@types/node": "22.15.30",
     "@types/pg": "^8.23.1",
     "@types/react": "19.1.6",
